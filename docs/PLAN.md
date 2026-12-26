@@ -2,7 +2,7 @@
 
 A drift game for desktop browsers. One mountain road, Mount Haruna in Japan, 7.7 km long, driven downhill at sunset in 3D pixel art.
 
-Status: **approved. Stage 1, second round: arcade drifting, racing line and shorter runs, after your first test drive.** Version 2: real drifting with spins, manual gearbox, parking area at the top.
+Status: **approved. Stage 1, third round: first drift mechanic again but a bit easier, calm brake, handbrake with more grip, racing line and shorter runs.** Version 2: real drifting with spins, manual gearbox, parking area at the top.
 Research behind this plan: [driving](../research/driving.md), [sound](../research/sound.md), [models](../research/models.md), [route](../research/route.md). Car model rules: [CAR-MODEL-GUIDE.md](CAR-MODEL-GUIDE.md).
 
 Marks used here: **measured** = calculated from real map data. **calculated** = real map data plus my guess for grip. **starting value** = a guess that nobody has driven yet, to be tuned in your test drives.
@@ -132,7 +132,7 @@ You choose **automatic or manual** in the parking area. It is saved.
 
 ### Drifting
 
-- **Start:** handbrake, clutch kick, a hard flick left and right, braking late into the corner, or simply too much throttle in second gear.
+- **Start:** handbrake, clutch kick, a hard flick left and right, or simply too much throttle in second gear.
 - **Hold:** more throttle gives more angle and a wider line. Less throttle brings the car back. Counter-steer to catch it.
 - **Connect:** lift off, let the weight swing over, catch it on the other side.
 - **Mistakes:** too much throttle or a late counter-steer ends in a spin. Lifting off suddenly makes the car snap back. A spin costs time and the open points, nothing else.
@@ -146,15 +146,13 @@ Keys are only on or off, so a fully real car would be undriveable. The game help
 3. **A soft edge.** From about 50 degrees the car resists turning further. From about 65 degrees it spins.
 4. **Tyres lose grip gently** past their limit, not suddenly.
 
-### Arcade layer (added after your first test drive: "drifting is so hard")
+### After your test drives
 
-- **Start:** steer and tap the handbrake, or brake while you steer and then press the throttle. Braking in a straight line never starts a slide.
-- **Hold:** the car keeps its angle by itself. Steering into the corner makes the slide tighter, steering out makes it wider. You do not need to counter-steer.
-- **End:** let go of the throttle, or the road gets straight. A short lift does not end it.
-- **Brakes:** they stop the car in less than 40 m from 100 km/h and never upset the steering.
-- **Parking area:** a circle holds its own speed there, about 43 km/h.
+A full arcade layer was tried and taken out again: you liked the first drift mechanic better. What stays from your wishes:
 
-The strength of all help is **one number**, from 0 to 1, starting at 0.7. At 0 there is no arcade layer and the car spins if you do not counter-steer.
+- **A bit easier:** help is **one number**, from 0 to 1. It now starts at 0.45, the first version had 0.3.
+- **Foot brake:** it only makes the car slower. It never turns the car and never starts a slide.
+- **Handbrake:** the rear wheels do not lock fully, so the rear keeps more grip. A short pull gives a smaller angle, a one-second pull no longer spins the car.
 
 ### Racing line
 
@@ -275,7 +273,7 @@ Base: your pixel kit from Coralin. One art pixel is 2 screen pixels, 960 x 540 o
 |---|---|
 | Road | Drawn by the shader from distance and side position: centre line, edge lines, grooves in corners, patches, old tyre marks. No texture needed, always sharp |
 | Ground | Real height map. Fine (2.5 m) near the road, coarse (20 m) far away. Close to the road the ground is pulled to road height, so it never pokes through |
-| Trees | Cedars built from code, maples and rocks from a free set. Thousands of copies, simple flat ones far away. Fallen leaves on the road edge that fly up behind the car |
+| Trees | Cedars built from code. **Cherry trees in pink (your wish)** and maples from the twisted trees of the Stylized Nature MegaKit, bushes, ferns and rocks from the same pack. Loose petals in the air. The season is open again: cherries bloom in spring, not in autumn. Thousands of copies, simple flat ones far away. Fallen leaves on the road edge that fly up behind the car |
 | Roadside | Guardrails, concrete walls, gutter, orange corner mirrors, arrow signs, poles with wires, Japanese road signs |
 | Places | Water tower at the start, Takane viewpoint with parking and vending machines, bridge at 7.3 km, stone steps and small inns with warm lights at the finish |
 | Far away | Real mountain shapes in flat violet layers, and the cone of Haruna-Fuji |
@@ -370,6 +368,7 @@ Your OK on this plan covers this list. Anything else, I ask first.
 |---|---|---|---|
 | AE86 type model | [Poly Pizza, IvOfficial](https://poly.pizza/m/ZEFWmOPSgh) | CC BY 3.0 | not shown, I tell you |
 | R34 type model | Sketchfab, Mitya Petrov (**you download**) | CC BY 4.0 | shown on the page |
+| Stylized Nature MegaKit, in `incoming/` (you approved it) | [Quaternius, itch.io](https://quaternius.itch.io/stylized-nature-megakit) | CC0 | 99 MB, only the used plants go into the game |
 | Maples, pine, rock, pole, cone | [Poly Pizza, Quaternius](https://poly.pizza/m/iGFtQd0PJO) and others in the research file | CC0 | not shown, I tell you |
 | Height map tiles, about 13 fine ones, and a few coarse ones for far mountains | Japan's map office (GSI) | free with credit, see section 13 | about 1 to 3 MB |
 | Vending machine | [Poly Pizza, Don Carson](https://poly.pizza/m/0CX6wj64Swu) | CC BY | not shown, I tell you. If it has drink brands, I build one |

@@ -1,5 +1,5 @@
 // The racing line: the smoothest way through the road, and how fast each place can be taken. No graphics in here.
-const EVERY = 2, ROOM = 1.75, HOLD = 11.5, BRAKE = 9.5; // points per step of the road; metres kept from the edge; cornering and braking in m/s2, a little less than the cars can do
+const EVERY = 2, ROOM = 1.75, HOLD = 7.7, BRAKE = 9.5; // points per step of the road; metres kept from the edge; cornering and braking in m/s2, a little less than the cars can do
 export function racingLine(road) {
   const n = Math.floor((road.N - 1) / EVERY) + 1, L = road.step * EVERY, C = [], M = [], W = [], d = new Float64Array(n), { hypot, max, min, abs, sqrt } = Math;
   for (let i = 0; i < n; i++) { const s = Math.min(i * L, road.length - 0.01), p = road.point(s), t = road.dir(s); C.push([p[0], p[2]]); M.push([t[1], -t[0]]); W.push(road.halfAt(s) - ROOM); }

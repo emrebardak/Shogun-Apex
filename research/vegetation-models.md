@@ -27,3 +27,7 @@ Rejected: proctree.js (no licence), ffish.asia scans (26k to 1.6M faces), pampas
 - Leaf cards would fill with ink lines. Try alpha 0.5 for crowns, which should keep only the outer line, and alpha 1 for grass, which has no lines.
 - Directions from a sphere around the crown, and do not flip them on the back of a card.
 - New ramps: red, orange, gold, cream. Few large leaf shapes in one colour; photo leaves would flicker.
+
+## Measured in the MegaKit (68 free models)
+- Twisted trees: 9,100 to 10,100 triangles, 16 to 19 m high. Best shape for cherry trees and maples. Too heavy for many copies, so the crown needs a lighter version.
+- Common trees 3,200 to 6,300, pines 1,600 to 5,000, bushes 900 to 1,400, fern 288, rocks 240 to 520, petals 13.
