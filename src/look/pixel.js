@@ -1,0 +1,149 @@
+// The pixel art look (WebGL2, Three.js r184). From the game Coralin, changed for one long road at sunset.
+// The rule of tones and ramps, and several ramps, come from github.com/aimrdy/dotta-experiments (MIT, see lib/dotta-LICENSE.txt).
+import * as THREE from '../../lib/three.module.min.js';
+
+// 1. COLOURS. Each ramp has seven tones, dark to light. Dark ones lean to violet and blue, light ones to yellow.
+const hex = s => s.split(' ').map(c => [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16)));
+export const RAMPS = {
+  stone: hex('120f1b 211d2c 373242 53505f 777580 a09fa4 cfcfca'),
+  white: hex('1e2229 3b424d 636d7a 8f9aa5 bcc5ca e2e7e6 ffffff'),
+  dark: hex('08090d 111318 1c1f27 2b3039 414853 626b76 9da7af'),
+  sand: hex('3d2c3a 6a4c50 98735f c0986f dfbf8c f3dcae fdf3d6'),
+  bark: hex('140d19 271a29 41303c 604853 82686b a88e85 cfb9a6'),
+  wood: hex('13070d 290e14 45181b 662823 8a3f2f b1613f d8925f'),
+  clay: hex('190c10 30181b 4f2927 733f35 996048 c18a66 e6bd93'),
+  skin: hex('2e1420 5a2a2c 8f4a3a c07450 e09e72 f6c99c ffecd0'),
+  yellow: hex('2b1a08 5a3a0c 98660f d3981c f3c53e ffe486 fff8d6'),
+  orange: hex('3b1220 6f1f22 ab3a22 e0622a fa9342 ffc477 ffedc0'),
+  red: hex('2a070e 5a0f1b 971a26 e03338 ff6a56 ffa98e fff0e4'),
+  pink: hex('560f42 8c1c5c bf3478 e25795 fb84b2 ffb6d0 ffe3ec'),
+  purple: hex('1b1038 35206a 5a3aa4 8560d6 b18cf2 d8bffd f6ecff'),
+  indigo: hex('090d24 121b45 1e2f6e 2f4c9c 4f75c4 8aace4 dbeafc'),
+  blue: hex('0a1240 14237a 1f42bb 3070ec 5ea2fb a2cefd e6f4ff'),
+  teal: hex('08222f 0d4150 146a6c 249a88 5acba5 a2e8c0 e4fbe4'),
+  moss: hex('0e1d1c 183226 284d30 40703a 659745 98bf58 d3e58f'),
+  leaf: hex('0b2a22 125034 1f7a3c 45a546 86cc52 c6e873 f3fbb8'),
+  // asked for by name only, never found from a colour: see `seat` in pixelate
+  road: hex('191428 2b2540 443b5b 5f5672 7d7489 a1989f cfc3bd'),
+  cedar: hex('0b1626 10263a 163c42 22584a 3a7850 6a9c58 b3c878'),
+  spring: hex('152033 1f3a3c 2f5c3c 4d8540 7fae46 b7d058 ecee94'),
+  sakura: hex('3f1c4e 6f2f68 ab4f86 df7fa6 f8a9c2 ffcdd9 fff1ee'),
+  sea: hex('071430 0c2a55 124a80 1a76a8 2aa6c4 66d2d6 d2f7ee'),
+  sky: hex('142350 1d3f86 2a66b8 4390d6 73b9e8 a8daf2 dcf3f8'),
+  dusk: hex('2a1d4e 4c2a68 85407a c25a74 ee8463 fdb768 ffe9a6'),
+};
+const KEYS = Object.keys(RAMPS), BY_NAME = new Set(['road', 'cedar', 'spring', 'sakura', 'sea', 'sky', 'dusk']);
+export const ID = Object.fromEntries(KEYS.map((k, i) => [k, `${i}.0`])); // ready for GLSL: tone(${ID.sea}, 3.0)
+if (KEYS.length > 32) throw Error('The ramp picture holds 32 ramps');
+
+const lin = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+function lab(r, g, b) { // OKLab with colour weighted 1.5 times, so hue decides before brightness
+  r = lin(r); g = lin(g); b = lin(b);
+  const l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0515 * b), m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.63 * b);
+  return [0.2105 * l + 0.7936 * m - 0.0041 * s, (1.978 * l - 2.4286 * m + 0.4506 * s) * 1.5, (0.026 * l + 0.7828 * m - 0.8088 * s) * 1.5];
+}
+function nearest(P, keys, c) { // which ramp a colour belongs to, and where on it (0..6)
+  let best = [9, 0, 0]; const own = Math.hypot(c[1], c[2]);
+  for (const j of keys) {
+    const mid = P[j][3], loud = 0.6 * Math.max(0, Math.hypot(mid[1], mid[2]) - own * 1.25 - 0.02) ** 2; // a dull colour must not land on a loud ramp
+    for (let i = 0; i < 6; i++) {
+      const a = P[j][i], d = P[j][i + 1].map((v, k) => v - a[k]), t = Math.min(1, Math.max(0, d.reduce((s, v, k) => s + v * (c[k] - a[k]), 0) / d.reduce((s, v) => s + v * v, 0)));
+      const e = d.reduce((s, v, k) => s + (a[k] + v * t - c[k]) ** 2, loud); if (e < best[0]) best = [e, j, i + t];
+    }
+  }
+  return best;
+}
+function tables() { // every colour (32 x 32 x 32) looked up once at the start, so the shader only reads
+  const P = KEYS.map(k => RAMPS[k].map(c => lab(...c))), all = KEYS.map((_, j) => j), some = all.filter(j => !BY_NAME.has(KEYS[j])), lut = new Uint8Array(1024 * 32 * 4), ramp = new Uint8Array(8 * 32 * 4);
+  for (let b = 0; b < 32; b++) for (let g = 0; g < 32; g++) for (let r = 0; r < 32; r++) { const c = lab(r / 31 * 255, g / 31 * 255, b / 31 * 255), x = nearest(P, some, c); lut.set([x[1], x[2] * 40, 0, 255], (g * 1024 + r + b * 32) * 4); }
+  KEYS.forEach((k, j) => { for (let i = 0; i < 8; i++) ramp.set([...RAMPS[k][Math.min(i, 6)], 255], (j * 8 + i) * 4); });
+  const picture = (d, w, h) => { const t = new THREE.DataTexture(d, w, h); t.needsUpdate = true; return t; };
+  return { uLut: { value: picture(lut, 1024, 32) }, uRamp: { value: picture(ramp, 8, 32) } };
+}
+
+// 2. SHARED BY ALL SHADERS. uSunPower is colour x intensity of the sun, so brightness 1 means "fully lit" at any hour.
+export const U = { uTime: { value: 0 }, uSunPower: { value: new THREE.Vector3(1, 1, 1) }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uHaze: { value: 0.00042 }, uMist: { value: new THREE.Vector2(640, 900) }, ...tables() };
+const BAYER = 'float bay(){ ivec2 p = ivec2(gl_FragCoord.xy) & 3; int a = p.x ^ p.y; return (float(((a & 1) << 3) | ((p.y & 1) << 2) | (a & 2) | ((p.y & 2) >> 1)) + 0.5) / 16.0; }'; // even 4 x 4 pattern, 0..1
+export const HEAD = `
+uniform sampler2D uLut, uRamp; uniform float uTime, uHaze; uniform vec2 uMist; uniform vec3 uSunPower, uSunDir;
+${BAYER}
+vec3 tone(float id, float t){ return pow(texelFetch(uRamp, ivec2(clamp(int(floor(t)), 0, 6), int(id)), 0).rgb, vec3(2.2)); }
+vec3 soft(float id, float t){ t = clamp(floor(t * 2.0) / 2.0, 0.0, 6.0); vec3 a = texelFetch(uRamp, ivec2(int(t), int(id)), 0).rgb, b = texelFetch(uRamp, ivec2(min(int(t) + 1, 6), int(id)), 0).rgb; return pow(mix(a, b, fract(t)), vec3(2.2)); } // half tones too: for wide calm areas such as the sky
+vec2 seat(vec3 c){ ivec3 i = ivec3(pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)) * 31.0 + 0.5); vec4 e = texelFetch(uLut, ivec2(i.r + i.b * 32, i.g), 0) * 255.0; return vec2(floor(e.x + 0.5), e.y / 40.0); } // ramp, place on it
+float steps(float f, float n){ return clamp(floor(f * n + bay()) / n, 0.0, 1.0); }
+float hash(vec2 p){ p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+vec3 skyAt(vec3 d){ float y = max(d.y, 0.0), near = dot(normalize(d.xz + 1e-5), normalize(uSunDir.xz)) * 0.5 + 0.5, s = max(dot(d, uSunDir), 0.0), b = (bay() - 0.5) * 0.5; // gold beside the sun, rose and violet away from it, blue above
+  float t = mix(3.3, 5.0, near * near) - 4.4 * pow(y, 0.62) + pow(s, 10.0) * 1.3 + b; vec3 c = soft(${ID.dusk}, t); return mix(c, soft(${ID.indigo}, 3.2 - 1.6 * y + b), steps(smoothstep(0.22, 0.75, y), 8.0)); }
+vec3 haze(vec3 c, vec3 p){ vec3 v = p - cameraPosition; float L = length(v), low = 1.0 - smoothstep(uMist.x, uMist.y, p.y), f = 1.0 - exp(-max(L - 50.0, 0.0) * uHaze * (1.0 + 2.2 * low)); return mix(c, skyAt(normalize(vec3(v.x, 0.03 * L, v.z))), min(steps(f, 12.0), 0.96)); } // thicker down in the valley
+`;
+
+// 3. SURFACES. Give any MeshStandardMaterial this look. lift: brighter or darker, range: contrast, sat: colour strength.
+// color: GLSL that may change diffuseColor.rgb, with vW as the place in the world. seat: GLSL that sets st, the ramp and the place on it (0..6), without looking for a colour.
+// vary: more varyings. vert: GLSL after the place is known. ink: 'full' outlines, 'soft' only around the shape (leaves), 'none' (grass).
+export function pixelate(m, { color = '', head = '', vary = '', vert = '', seat = '', ink = 'full', lift = 0, range = 5.6, sat = 1.35, uniforms = {} } = {}) {
+  const f = n => Number(n).toFixed(3); m.roughness = Math.max(m.roughness, 0.4); m.metalness = 0;
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U, uniforms);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;\nuniform float uTime;\n' + vary).replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwp = instanceMatrix * wp;\n#endif\nvW = (modelMatrix * wp).xyz;\n' + vert);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;\n${HEAD}\n${vary.replace(/attribute [^;]*;/g, '')}\n${head}`).replace('#include <map_fragment>', `#include <map_fragment>\n${color}`)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.diffuseColor = vec3(1.0); material.diffuseContribution = vec3(1.0);') // light is measured without the colour
+      .replace('#include <opaque_fragment>', `
+        vec3 raw = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, ${f(sat)}), 0.0); vec2 st = seat(raw); float more = 0.0; ${seat} vec3 nw = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+        float full = max(dot(uSunPower, vec3(0.3333)), 0.01), day = dot(reflectedLight.directDiffuse, vec3(0.3333)) * 3.14159 / full, shine = dot(reflectedLight.directSpecular, vec3(0.3333)) / full, glow = dot(totalEmissiveRadiance, vec3(0.4));
+        float t = min(day, 1.35) * 0.46 + 0.27 + nw.y * 0.07 + smoothstep(0.12, 0.5, shine) * 0.3 + glow + more + ${f(lift)};
+        float at = clamp(st.y + 0.5 + (t - 0.5) * ${f(range)}, 0.0, 6.0); vec3 c = tone(st.x, at);
+        c *= at >= 3.0 ? vec3(1.08, 0.86, 0.76) : vec3(0.74, 0.62, 0.92); // sunset: light tones warm, dark tones violet
+        outgoingLight = haze(c, vW);
+        #include <opaque_fragment>
+        gl_FragColor.a = ${ink === 'none' ? '1.0;' : ink === 'soft' ? '0.5;' : ''} ${ink === 'full' ? '' : '//'} 1.0 + floor((normal.x * 0.5 + 0.5) * 31.0 + 0.5) * 32.0 + floor((normal.y * 0.5 + 0.5) * 31.0 + 0.5); // the direction of the surface, for the outlines`);
+  };
+  m.customProgramCacheKey = () => 'pixel' + [color, head, vary, vert, seat, ink, lift, range, sat].join('|'); return m;
+}
+
+// 4. THE PICTURE. pixel: width of one art pixel on the screen (2 = pixel art, 1 = finer, needs a stronger graphics chip).
+export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 } = {}) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  const BOX = 80, MAP = 4096, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fov, 1, 0.4, 16000), sun = new THREE.DirectionalLight(0xffffff, 3); camera.rotation.order = 'YXZ';
+  sun.castShadow = true; sun.shadow.mapSize.set(MAP, MAP); renderer.shadowMap.autoUpdate = false; sun.shadow.normalBias = 0.05; Object.assign(sun.shadow.camera, { left: -BOX, right: BOX, top: BOX, bottom: -BOX, near: 1, far: 420 }); scene.add(sun, sun.target);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = (projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position * 100.0, 1.0)).xyww; }',
+    fragmentShader: `${HEAD} varying vec3 vD; void main(){ vec3 d = normalize(vD); float s = dot(d, uSunDir); vec3 c = skyAt(d);
+      if (d.y > 0.0) { vec2 p = d.xz / (d.y + 0.16), q = vec2(dot(p, vec2(0.94, 0.34)), dot(p, vec2(-0.34, 0.94)) * 2.6) * 0.8 + uTime * 0.003; float n = noise(q) * 0.55 + noise(q * 2.3 + 7.0) * 0.3 + noise(q * 5.1) * 0.15, under = noise(q + vec2(0.0, 0.16)) * 0.55 + noise((q + vec2(0.0, 0.16)) * 2.3 + 7.0) * 0.3 + noise(q * 5.1) * 0.15, on = smoothstep(0.02, 0.1, d.y) * (1.0 - smoothstep(0.5, 0.9, d.y)); // long flat clouds, lit from below
+        if (n * on > 0.53) { float light = clamp((n - under) * 9.0 + 0.5, 0.0, 1.0), near = pow(max(s, 0.0), 3.0); c = soft(${ID.dusk}, 2.2 + light * 1.7 + near * 1.6 - d.y * 1.2 + (bay() - 0.5) * 0.4); } }
+      if (s > 0.99915) c = vec3(1.0, 0.93, 0.72); else if (s > 0.9985) c = max(c, vec3(1.0, 0.76, 0.42)); gl_FragColor = vec4(c, 0.0); }` })); sky.frustumCulled = false; sky.renderOrder = -1; scene.add(sky);
+
+  const world = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); // half float: alpha carries numbers up to 1024
+  const end = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: world.texture }, tDepth: { value: world.depthTexture }, uRes: { value: new THREE.Vector2() }, uNF: { value: new THREE.Vector2(camera.near, camera.far) }, uFar: { value: outlineFar }, uSunV: { value: new THREE.Vector3() } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `
+    varying vec2 vUv; uniform sampler2D t, tDepth; uniform vec2 uRes, uNF; uniform float uFar; uniform vec3 uSunV; ${BAYER}
+    float inv(vec2 o){ float z = texture2D(tDepth, o).r; return (uNF.y - z * (uNF.y - uNF.x)) / (uNF.x * uNF.y); } // 1 / distance: straight over a flat surface, so only real edges bend it
+    vec3 face(float a){ a -= 1.0; vec2 n = vec2(floor(a / 32.0), mod(a, 32.0)) / 31.0 * 2.0 - 1.0; return vec3(n, sqrt(max(0.0, 1.0 - dot(n, n)))); }
+    void main(){ vec2 px = 1.0 / uRes, uv = (floor(vUv * uRes) + 0.5) / uRes; vec4 s = texture2D(t, uv); vec3 col = s.rgb; float w0 = inv(uv), z = 1.0 / w0;
+      if (abs(s.a - 1.0) > 0.25) { bool solid = s.a > 1.25; float behind = 0.0, front = 0.0, crease = 0.0; vec3 n = face(s.a); // alpha exactly 1 means "no outlines here" (water)
+        for (int i = 0; i < 4; i++) { vec2 o = (i == 0 ? vec2(1, 0) : i == 1 ? vec2(-1, 0) : i == 2 ? vec2(0, 1) : vec2(0, -1)) * px; float wq = inv(uv + o), wo = inv(uv - o), bend = (wq + wo - 2.0 * w0) * z; vec4 q = texture2D(t, uv + o); if (abs(q.a - 1.0) < 0.25) continue;
+          if (wq > w0 && (solid ? bend > 0.05 : wq * z > 1.06)) behind = max(behind, smoothstep(uFar, uFar * 0.35, 1.0 / wq)); // something nearer beside it: dark line, on the thing behind
+          else if (solid && q.a > 1.25 && abs(bend) < 0.03) { vec3 m = face(q.a); crease = max(crease, step(dot(n, m), 0.8) * step(0.06, dot(n - m, uSunV))); } // an edge that turns to the sun: light line
+          if (i == 2 && solid && bend < -0.05 && wq < w0) front = 1.0; } // upper rim of a shape: light line
+        col *= 1.0 - behind * (1.0 - vec3(0.13, 0.12, 0.2)); col *= 1.0 + 0.42 * max(crease, front) * smoothstep(uFar * 0.7, uFar * 0.2, z) * (1.0 - behind); }
+      gl_FragColor = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0); }` });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), end); quad.frustumCulled = false; const flat = new THREE.Scene(), eye = new THREE.Camera(); flat.add(quad);
+
+  function resize() { // whole screen pixels per art pixel, also on screens with 125 or 150 percent scaling
+    const d = devicePixelRatio || 1, cell = Math.max(1, Math.round(pixel * d)) / d, w = Math.ceil(innerWidth / cell) + 2, h = Math.ceil(innerHeight / cell) + 2;
+    Object.assign(canvas.style, { position: 'fixed', imageRendering: 'pixelated', width: w * cell + 'px', height: h * cell + 'px', left: -cell + 'px', top: -cell + 'px' });
+    camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); world.setSize(w, h); end.uniforms.uRes.value.set(w, h);
+  }
+  // The sun. The light comes a little higher than the sun you see, or the forest would put everything in shadow
+  const side = new THREE.Vector3(), top = new THREE.Vector3(), light = new THREE.Vector3(), last = new THREE.Vector3(1e9, 0, 0);
+  function setSun(turn, high, lightHigh) { const at = (v, e) => v.set(Math.sin(turn) * Math.cos(e), Math.sin(e), -Math.cos(turn) * Math.cos(e)); at(U.uSunDir.value, high); at(light, lightHigh); sun.color.setRGB(1, 0.8, 0.6); sun.intensity = 3; U.uSunPower.value.set(1, 0.8, 0.6).multiplyScalar(3); side.set(0, 1, 0).cross(light).normalize(); top.copy(light).cross(side); }
+  function focus(p) { // nothing that casts a shadow moves, so the shadow picture is only made again after 8 m. Whole texels, so edges do not crawl
+    if (last.distanceTo(p) < 8) return; last.copy(p); const cell = BOX * 2 / MAP, a = Math.round(p.dot(side) / cell) * cell, b = Math.round(p.dot(top) / cell) * cell; sun.target.position.set(0, 0, 0).addScaledVector(side, a).addScaledVector(top, b).addScaledVector(light, p.dot(light)); sun.position.copy(sun.target.position).addScaledVector(light, 260); renderer.shadowMap.needsUpdate = true; }
+  function render(time) {
+    U.uTime.value = time; camera.updateMatrixWorld(); end.uniforms.uSunV.value.copy(U.uSunDir.value).transformDirection(camera.matrixWorldInverse);
+    renderer.setRenderTarget(world); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(flat, eye);
+  }
+  // Call behind the loading screen, with everything in the scene: a graphics card finishes a shader at its first use, and later that is a visible stop
+  async function warm() {
+    const seen = []; scene.traverse(o => { seen.push([o, o.visible]); o.visible = true; }); renderer.setRenderTarget(world); await renderer.compileAsync(scene, camera); render(0); renderer.getContext().finish(); seen.forEach(([o, v]) => { o.visible = v; });
+  }
+  resize(); setSun(-0.35, 0.16, 0.42); addEventListener('resize', resize); return { renderer, scene, camera, sun, render, resize, setSun, focus, warm };
+}

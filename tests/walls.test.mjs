@@ -1,4 +1,0 @@
-// Nose in the wall: full throttle and steering away must free the car without reversing.
-import assert from 'node:assert/strict'; import { road, step, STEP, none } from './drivers.mjs'; import { newCar } from '../src/rules/car.js';
-for (const kind of ['ae86', 'r34']) for (const steer of [0, 1, -1]) { let bad = 0, sum = 0, n = 0; for (let s = 200; s < 7600; s += 190) for (const turn of [1.4, -1.4]) { const c = newCar(kind, road, s, 0, turn); let t = 0; for (; t < 1.6; t += STEP) step(c, { ...none(), gas: 1 }, road); const from = c.s; for (; t < 8 && Math.abs(c.s - from) < 5; t += STEP) step(c, { ...none(), gas: 1, steer: c.touch > 0 ? steer : 0 }, road); n++; sum += t - 1.6; bad += t >= 8; } if (process.env.V) console.log(kind, 'steer', steer, 'stuck', bad, 'of', n, 'mean s', (sum / n).toFixed(1)); assert.ok(bad <= n * 0.05 && sum / n < 4, `${kind} ${steer}: ${bad} stuck, ${sum / n} s`); }
-console.log('walls ok');

@@ -1,10 +1,10 @@
 # Touge
 
-A driving game (drifting comes later) for desktop browsers on a real mountain road, Mount Haruna in Japan. Work in progress: stage 1, the driving. See [docs/PLAN.md](docs/PLAN.md).
+A real mountain road in Japan, Mount Haruna, in the browser: 3D pixel art, spring, sunset. Work in progress: only the map for now. See [docs/PLAN.md](docs/PLAN.md).
 
 ```
 npm run dev     # then open http://localhost:8125   (needs Node 22 or newer, nothing to install)
-npm test        # road, driving, walls, racing line, languages
+npm test        # road, languages
 ```
 
 ## Credits

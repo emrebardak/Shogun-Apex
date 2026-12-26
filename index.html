@@ -10,22 +10,15 @@
 * { box-sizing: border-box; } html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1d4e; color: var(--cream); font: 22px/1.15 Jersey, monospace; user-select: none; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .box { background: #1b1424d9; box-shadow: 4px 4px 0 #0006; padding: 12px 14px; }
-#dash { position: fixed; right: 24px; bottom: 22px; display: flex; gap: 16px; align-items: flex-end; text-align: right; pointer-events: none; text-shadow: 3px 3px 0 var(--ink); }
-#gear { font-size: 92px; line-height: .8; color: var(--sun); min-width: 52px; text-align: center; } #kmh { font-size: 64px; line-height: .8; min-width: 92px; } #dash small { font-size: 22px; }
-#revs { width: 230px; height: 14px; background: var(--ink); margin-top: 10px; box-shadow: 3px 3px 0 #0006; } #revs i { display: block; height: 100%; width: 0; background: var(--cream); } #revs.hot i { background: #ff5a48; }
-#left { position: fixed; left: 24px; bottom: 22px; pointer-events: none; text-shadow: 3px 3px 0 var(--ink); } #slide { font-size: 56px; line-height: .9; } #time { font-size: 32px; }
-#panel { position: fixed; left: 24px; top: 20px; width: 356px; } #panel div { display: flex; gap: 6px; align-items: center; margin: 5px 0; flex-wrap: wrap; } #panel b { font-weight: 400; min-width: 74px; color: var(--sun); }
-button { font: inherit; color: var(--cream); background: #43335c; border: 0; padding: 3px 9px 4px; cursor: pointer; } button:hover { background: #5b4579; } button.on { background: var(--sun); color: var(--ink); } button:focus-visible, input:focus-visible { outline: 2px solid var(--cream); }
-input[type=range] { flex: 1; min-width: 90px; accent-color: var(--sun); } #panel table { border-spacing: 0; margin-top: 8px; font-size: 20px; } #panel td:first-child { color: var(--sun); padding-right: 12px; white-space: nowrap; }
-#say { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); pointer-events: none; font-size: 32px; text-shadow: 3px 3px 0 var(--ink); }
+#panel { position: fixed; left: 24px; top: 20px; width: 340px; } #panel div { display: flex; gap: 6px; align-items: center; margin: 5px 0; flex-wrap: wrap; } #panel b { font-weight: 400; min-width: 74px; color: var(--sun); }
+button { font: inherit; color: var(--cream); background: #43335c; border: 0; padding: 3px 9px 4px; cursor: pointer; } button:hover { background: #5b4579; } button.on { background: var(--sun); color: var(--ink); } button:focus-visible { outline: 2px solid var(--cream); }
 #cover { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: #2a1d4ed0; font-size: 40px; } #cover small { font-size: 24px; display: block; } [hidden] { display: none !important; }
+#panel table { border-spacing: 0; margin: 8px 0; font-size: 20px; } #panel td:first-child { color: var(--sun); padding-right: 12px; white-space: nowrap; }
 </style>
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="left"><div id="slide"></div><div id="time"></div></div>
-<div id="dash"><div><span id="kmh">0</span> <small>km/h</small><div id="revs"><i></i></div></div><div id="gear">1</div></div>
-<div id="panel" class="box"></div><div id="say"></div><div id="cover"></div>
+<div id="panel" class="box"></div><div id="cover"></div>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>
