@@ -2,7 +2,7 @@
 
 A drift game for desktop browsers. One mountain road, Mount Haruna in Japan, 7.7 km long, driven downhill at sunset in 3D pixel art.
 
-Status: **approved. Stage 1 is built and waits for your test drive.** Version 2: real drifting with spins, manual gearbox, parking area at the top.
+Status: **approved. Stage 1, second round: arcade drifting, racing line and shorter runs, after your first test drive.** Version 2: real drifting with spins, manual gearbox, parking area at the top.
 Research behind this plan: [driving](../research/driving.md), [sound](../research/sound.md), [models](../research/models.md), [route](../research/route.md). Car model rules: [CAR-MODEL-GUIDE.md](CAR-MODEL-GUIDE.md).
 
 Marks used here: **measured** = calculated from real map data. **calculated** = real map data plus my guess for grip. **starting value** = a guess that nobody has driven yet, to be tuned in your test drives.
@@ -146,7 +146,23 @@ Keys are only on or off, so a fully real car would be undriveable. The game help
 3. **A soft edge.** From about 50 degrees the car resists turning further. From about 65 degrees it spins.
 4. **Tyres lose grip gently** past their limit, not suddenly.
 
-The strength of this help is **one number**, from 0 to 1, starting at 0.3. Above about 0.5 even full throttle without counter-steering no longer spins, so that is "too easy". That is how we find "not too easy, not too hard" in your test drive.
+### Arcade layer (added after your first test drive: "drifting is so hard")
+
+- **Start:** steer and tap the handbrake, or brake while you steer and then press the throttle. Braking in a straight line never starts a slide.
+- **Hold:** the car keeps its angle by itself. Steering into the corner makes the slide tighter, steering out makes it wider. You do not need to counter-steer.
+- **End:** let go of the throttle, or the road gets straight. A short lift does not end it.
+- **Brakes:** they stop the car in less than 40 m from 100 km/h and never upset the steering.
+- **Parking area:** a circle holds its own speed there, about 43 km/h.
+
+The strength of all help is **one number**, from 0 to 1, starting at 0.7. At 0 there is no arcade layer and the car spins if you do not counter-steer.
+
+### Racing line
+
+Arrows on the road along the smoothest way. Green: throttle. Yellow: lift. Red: brake now. The colour compares your real speed with the speed the corner allows, so it also shows where braking must begin. During a slide it allows more speed. Key L turns it off.
+
+### Runs
+
+Upper half (0.09 to 3.8 km), lower half (3.8 to 7.7 km, with the hairpins) and the whole road. Each keeps its own best time for each car.
 
 ### The two cars (starting values)
 

@@ -4,7 +4,7 @@ A drift game for desktop browsers on a real mountain road, Mount Haruna in Japan
 
 ```
 npm run dev     # then open http://localhost:8125   (needs Node 22 or newer, nothing to install)
-npm test        # road, driving, walls, languages
+npm test        # road, driving, walls, racing line, languages
 ```
 
 ## Credits
