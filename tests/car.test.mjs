@@ -13,7 +13,7 @@ for (const kind of ['ae86', 'r34']) {
   // any keys at all: no broken numbers, never off the road, and it always drives on
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; c = newCar(kind, road, 4900, 0);
   for (let i = 0; i < 10000; i++) { if (i === 5000) c.manual = true; const k = { gas: +(rnd() < 0.7), brake: +(rnd() < 0.15), steer: (rnd() * 3 | 0) - 1, hand: rnd() < 0.15, up: rnd() < 0.1, down: rnd() < 0.1, kick: rnd() < 0.1 }; for (let j = 0; j < 30; j++) step(c, k, road); assert.ok([c.x, c.z, c.y, c.a, c.vx, c.vy, c.r, c.w, c.rpm].every(Number.isFinite), 'broken number'); assert.ok(road.hold(c.s, c.d, 0.8) === null, `off the road ${c.s} ${c.d}`); assert.ok(speed(c) < 80); }
-  c.manual = false; putBack(c, road); const from = c.s; for (t = 0; t < 12; t += STEP) step(c, calm(c), road); assert.ok(c.s > from + 60, 'drives on');
+  c.manual = false; putBack(c, road, Math.min(c.s, 7000)); const from = c.s; for (t = 0; t < 12; t += STEP) step(c, calm(c), road); assert.ok(c.s > from + 60, `drives on ${from} ${c.s}`);
   // gears
   c = newCar(kind, flat); c.manual = true; for (t = 0; t < 3; t += STEP) step(c, { ...none(), gas: 1 }, flat); assert.equal(c.gear, 1); assert.ok(c.rpm > CARS[kind].red * 0.95 && c.rpm < CARS[kind].red * 1.12, 'rev limit ' + c.rpm);
   assert.ok(shift(c, 1)); assert.equal(c.gear, 2); c.wait = 0; for (t = 0; t < 4; t += STEP) step(c, { ...none(), gas: 1 }, flat); assert.equal(shift(c, -1), false, 'no first gear at high speed'); assert.ok(c.refused > 0);

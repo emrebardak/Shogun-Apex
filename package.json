@@ -1,1 +1,1 @@
-{ "name": "touge", "private": true, "type": "module", "scripts": { "dev": "node tools/dev.mjs", "test": "node tests/road.test.mjs && node tests/car.test.mjs" } }
+{ "name": "touge", "private": true, "type": "module", "scripts": { "dev": "node tools/dev.mjs", "test": "node --test tests/road.test.mjs tests/car.test.mjs tests/walls.test.mjs tests/lang.test.mjs" } }

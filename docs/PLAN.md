@@ -2,7 +2,7 @@
 
 A drift game for desktop browsers. One mountain road, Mount Haruna in Japan, 7.7 km long, driven downhill at sunset in 3D pixel art.
 
-Status: **waiting for your OK. No game code exists yet.** Version 2: real drifting with spins, manual gearbox, parking area at the top.
+Status: **approved. Stage 1 is built and waits for your test drive.** Version 2: real drifting with spins, manual gearbox, parking area at the top.
 Research behind this plan: [driving](../research/driving.md), [sound](../research/sound.md), [models](../research/models.md), [route](../research/route.md). Car model rules: [CAR-MODEL-GUIDE.md](CAR-MODEL-GUIDE.md).
 
 Marks used here: **measured** = calculated from real map data. **calculated** = real map data plus my guess for grip. **starting value** = a guess that nobody has driven yet, to be tuned in your test drives.
@@ -141,12 +141,12 @@ You choose **automatic or manual** in the parking area. It is saved.
 
 Keys are only on or off, so a fully real car would be undriveable. The game helps in four places:
 
-1. **Front wheels turn partly into the slide by themselves,** as they do in a real car when you loosen the wheel. About half of the counter-steer is done for you, the rest is yours.
+1. **Front wheels turn partly into the slide by themselves,** as they do in a real car when you loosen the wheel. About a third of the counter-steer is done for you, the rest is yours.
 2. **Keys work softly.** Steering and throttle move quickly but not at once.
 3. **A soft edge.** From about 50 degrees the car resists turning further. From about 65 degrees it spins.
 4. **Tyres lose grip gently** past their limit, not suddenly.
 
-The strength of this help is **one number**, from 0 to 1, starting at 0.5. That is how we find "not too easy, not too hard" in your test drive.
+The strength of this help is **one number**, from 0 to 1, starting at 0.3. Above about 0.5 even full throttle without counter-steering no longer spins, so that is "too easy". That is how we find "not too easy, not too hard" in your test drive.
 
 ### The two cars (starting values)
 
@@ -155,10 +155,10 @@ The strength of this help is **one number**, from 0 to 1, starting at 0.5. That 
 | Character | Light and nervous. Swings quickly, needs speed and good timing | Heavy and strong. Slides wide, pulls itself out with all four wheels |
 | Weight, wheelbase | 940 kg, 2.40 m | 1560 kg, 2.665 m |
 | Power | 180 PS. The real one has 130, too little to hold long slides | 280 PS, as on paper |
-| Driven wheels | Rear | Rear. Up to 40 % goes to the front when the rear slips |
+| Driven wheels | Rear | Rear. Up to 22 % goes to the front when the rear slips |
 | Highest revs | 7700 | 8000 |
 | Gears | 3.587, 2.022, 1.384, 1.000, 0.861, final 4.30 | 3.827, 2.360, 1.685, 1.312, 1.000, 0.793, final 3.545 |
-| Tyre grip front, rear | 1.05, 1.00 g | 1.10, 1.08 g |
+| Tyre grip front, rear | 1.06, 1.00 g | 1.08, 1.00 g |
 | Grip left when sliding | 85 % | 85 % |
 | Most steering | 40° | 36° |
 | Easier for | playing after some practice | the first runs |

@@ -3,7 +3,7 @@
 // x east, z south, a: where the nose points, forward is (sin a, cos a). vx forward, vy to the left, r turning speed, all positive to the left.
 export const CARS = {
   ae86: { name: 'Suzume 1600', mass: 940, base: 2.40, front: 0.53, tall: 0.46, spin: 1350, torque: 196, peak: 5600, red: 7700, idle: 900, gears: [3.587, 2.022, 1.384, 1.0, 0.861], final: 4.3, tyre: 0.30, grip: [1.06, 1.0], lock: 0.70, drag: 0.42, awd: 0 },
-  r34: { name: 'Raijin GT', mass: 1560, base: 2.665, front: 0.55, tall: 0.48, spin: 2300, torque: 392, peak: 4600, red: 8000, idle: 950, gears: [3.827, 2.36, 1.685, 1.312, 1.0, 0.793], final: 3.545, tyre: 0.33, grip: [1.08, 0.94], lock: 0.63, drag: 0.55, awd: 0.22 },
+  r34: { name: 'Raijin GT', mass: 1560, base: 2.665, front: 0.55, tall: 0.48, spin: 2100, torque: 392, peak: 4600, red: 8000, idle: 950, gears: [3.827, 2.36, 1.685, 1.312, 1.0, 0.793], final: 3.545, tyre: 0.33, grip: [1.08, 1.0], lock: 0.63, drag: 0.55, awd: 0.22 },
 };
 export const HELP = { now: 0.3 }; // how much the game helps, 0 to 1
 export const STEP = 1 / 240;
@@ -13,7 +13,7 @@ const bite = p => p < 1 ? sin(p * PI / 2) : SLIDE + (1 - SLIDE) * exp(-(p - 1) *
 
 export function newCar(kind, road, s = 30, d = 14, turn = 0) {
   const p = road.point(s, d), t = road.dir(s);
-  return { kind, spec: CARS[kind], x: p[0], y: p[1], z: p[2], a: atan2(t[0], t[1]) + turn, vx: 0, vy: 0, r: 0, steer: 0, wheel: 0, gas: 0, brake: 0, w: 0, gear: 1, rpm: 900, wait: 0, kick: 0, push: 0, s, d, manual: false, hit: 0, scrape: 0, slip: 0, slipF: 0, refused: 0, limit: false, still: 0 };
+  return { kind, spec: CARS[kind], x: p[0], y: p[1], z: p[2], a: atan2(t[0], t[1]) + turn, vx: 0, vy: 0, r: 0, steer: 0, wheel: 0, gas: 0, brake: 0, w: 0, gear: 1, rpm: 900, wait: 0, kick: 0, push: 0, s, d, manual: false, hit: 0, scrape: 0, slip: 0, slipF: 0, refused: 0, limit: false, still: 0, touch: 0, nx: 0, nz: 0 };
 }
 export const speed = c => hypot(c.vx, c.vy), angle = c => c.vx > 2 ? atan2(-c.vy, c.vx) : 0; // angle: positive when the nose points left of the way the car goes
 const ratio = (c, g) => (g < 0 ? -c.spec.gears[0] : g ? c.spec.gears[g - 1] : 0) * c.spec.final;
@@ -34,7 +34,7 @@ export function step(c, keys, road, dt = STEP) {
   c.gas = near(c.gas, gas, dt * (gas > c.gas ? 6 : 9)); c.brake = near(c.brake, brake, dt * (brake > c.brake ? 7 : 12));
   const to = keys.steer; c.steer = near(c.steer, to, dt * (to === 0 ? 7 : to * c.steer < 0 ? 11 : 5.5));
   if (c.manual) { if (keys.up) shift(c, 1); if (keys.down) shift(c, -1); } if (keys.kick) c.kick = 0.22;
-  for (const t of ['wait', 'kick', 'refused', 'hit']) c[t] = max(0, c[t] - dt * (t === 'hit' ? 2 : 1));
+  for (const t of ['wait', 'kick', 'refused', 'hit', 'touch']) c[t] = max(0, c[t] - dt * (t === 'hit' ? 2 : 1));
 
   // 2. front wheels: enough lock for the grip there is, plus the part that falls into the slide by itself
   const slow = max(v, 4), reach = min(k.lock, 1.15 * ACROSS + L * k.grip[0] * G / (slow * slow)), fall = c.vx > 3 ? atan2(c.vy + b1 * c.r, c.vx) : 0;
@@ -48,7 +48,7 @@ export function step(c, keys, road, dt = STEP) {
   const free = c.wait > 0 || !c.gear; c.rpm = near(c.rpm, max(on ? turn : c.w * i * 9.549, launch), dt * (free ? 9000 : 40000)); c.limit = turn > k.red;
   let drive = 0; if (on) drive = (c.limit ? 0 : power(k, clamp(max(turn, launch), 0, k.red)) * c.gas) - k.torque * 0.2 * (1 - c.gas) * min(1, turn / k.red * 1.6) * (turn > k.idle ? 1 : 0); // engine brake
   let Tr = drive * i * 0.9; if (c.kick > 0 && c.gas > 0.2 && on) Tr += k.torque * i * 1.5 * (c.kick / 0.22);
-  const stop = k.mass * 11 * c.brake, Bf = stop * 0.66; let Br = stop * 0.34 * k.tyre; if (keys.hand) Br += N * 0.75 * k.tyre;
+  const stop = k.mass * 11 * c.brake, Bf = stop * 0.72; let Br = stop * 0.28 * k.tyre; if (keys.hand) Br += N * 0.75 * k.tyre;
 
   // 5. tyres. Pushing and holding sideways share one grip, so spinning wheels slide out
   const ref = max(abs(c.vx), 3.5), R = k.tyre, sideR = c.vy - b2 * c.r, along = (c.w * R - c.vx) / ref / ALONG, across = sideR / ref / ACROSS, slip = hypot(along, across) || 1e-6;
@@ -74,13 +74,15 @@ export function step(c, keys, road, dt = STEP) {
 
   // 7. automatic gears: never in the middle of a slide
   if (!c.manual && c.gear > 0 && on && !keys.hand) { const real = max(0, c.vx) / R * i * 9.549, sliding = abs(beta) > 0.2 || along > 1.5; const down = c.gear > 1 && c.vx / R * ratio(c, c.gear - 1) * 9.549;
-    if (!sliding && real > k.red * 0.94 && c.gear < k.gears.length) { c.gear++; c.wait = 0.18; } else if (c.gear > 1 && down < k.red * (c.gas > 0.5 ? 0.72 : 0.62) && (!sliding || real < k.red * 0.28)) { c.gear--; c.wait = 0.15; } }
+    if (!sliding && real > k.red * 0.94 && c.gear < k.gears.length) { c.gear++; c.wait = 0.18; } else if (c.gear > 1 && down < k.red * (c.gear === 2 ? 0.3 : c.gas > 0.5 ? 0.72 : 0.62) && (!sliding || real < k.red * 0.2)) { c.gear--; c.wait = 0.15; } }
 
   // 8. move, find the place on the road, stay inside the borders
+  if (c.touch > 0 && v < 7 && keys.gas && -(sa * c.nx + ca * c.nz) > 0.15) c.a += dt * 1.1 * (keys.steer || sign(c.nx * ca - c.nz * sa) || 1); // nose in the wall: throttle and steering turn it free
   const nsa = sin(c.a += dt * c.r), nca = cos(c.a); let wx = c.vx * nsa + c.vy * nca, wz = c.vx * nca - c.vy * nsa; c.x += dt * wx; c.z += dt * wz;
   let at = road.find(c.x, c.z, c.s); const t = road.dir(at.s), lie = abs(nsa * t[1] - nca * t[0]), h = road.hold(at.s, at.d, 0.92 + 1.25 * lie); c.scrape = 0;
   if (h) {
-    let nx = (h.d - at.d) * t[1] + (h.s - at.s) * t[0], nz = -(h.d - at.d) * t[0] + (h.s - at.s) * t[1]; const l = hypot(nx, nz) || 1; nx /= l; nz /= l; const p = road.point(h.s, h.d); c.x = p[0]; c.z = p[2]; at = h;
+    let nx = (h.d - at.d) * t[1] + (h.s - at.s) * t[0], nz = -(h.d - at.d) * t[0] + (h.s - at.s) * t[1]; c.x += nx; c.z += nz; const l = hypot(nx, nz) || 1; nx /= l; nz /= l; at = h; // only pushed out, never put on a point of the road: that would pin the car there
+    c.touch = 0.2; c.nx = nx; c.nz = nz;
     const into = -(wx * nx + wz * nz); if (into > 0) { const all = hypot(wx, wz), hard = into / max(all, 0.1); if (into > 1.2) { c.hit = min(1, max(c.hit, into / 12)); }
       let tx = wx + nx * into, tz = wz + nz * into; const keep = into > 1.2 ? 1 - 0.5 * hard * hard : 1; tx *= keep; tz *= keep; const m = hypot(tx, tz); if (m > 1) { const loss = min(m, dt * 2.5) / m; tx -= tx * loss; tz -= tz * loss; c.scrape = 1; }
       wx = tx + nx * into * 0.12; wz = tz + nz * into * 0.12; c.vx = wx * nsa + wz * nca; c.vy = wx * nca - wz * nsa;
