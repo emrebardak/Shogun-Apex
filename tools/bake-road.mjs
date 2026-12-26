@@ -1,0 +1,27 @@
+// Makes data/road.json from the real map: a smooth line with a point every 2 m.   node tools/bake-road.mjs
+// x is east, z is south, y is up, all in metres from the start at Yaseone Pass.
+import fs from 'node:fs'; import { spawnSync } from 'node:child_process';
+const R = 'research/route/', STEP = 2, END = 7760, deg = Math.PI / 180, { hypot, abs, max, min, sqrt, exp, round } = Math;
+const raw = JSON.parse(fs.readFileSync(R + 'line_yaseone_ikaho.json')), line = raw.line || raw.points || raw, O = line[0], KX = Math.cos(36.49 * deg) * 111320, KZ = 110950;
+const P = line.map(([la, lo]) => [(lo - O[1]) * KX, -(la - O[0]) * KZ]);
+// 1. a centripetal Catmull-Rom curve through the points, walked in even steps
+const fine = []; const lerp = (a, b, x, y, t) => [0, 1].map(c => ((y - t) * a[c] + (t - x) * b[c]) / (y - x)), gap = (a, b) => sqrt(max(1e-4, hypot(a[0] - b[0], a[1] - b[1])));
+const ends = [[2 * P[0][0] - P[1][0], 2 * P[0][1] - P[1][1]], ...P, [2 * P.at(-1)[0] - P.at(-2)[0], 2 * P.at(-1)[1] - P.at(-2)[1]]];
+for (let i = 1; i < ends.length - 2; i++) { const [a, b, c, d] = ends.slice(i - 1, i + 3), t1 = gap(a, b), t2 = t1 + gap(b, c), t3 = t2 + gap(c, d), n = Math.ceil(hypot(c[0] - b[0], c[1] - b[1]) / 0.4);
+  for (let j = 0; j < n; j++) { const t = t1 + (t2 - t1) * j / n, A = lerp(a, b, 0, t1, t), B = lerp(b, c, t1, t2, t), C = lerp(c, d, t2, t3, t); fine.push(lerp(lerp(A, B, 0, t2, t), lerp(B, C, t1, t3, t), t1, t2, t)); } }
+const even = (p, st) => { const o = [p[0]]; let left = st; for (let i = 1; i < p.length; i++) { let a = p[i - 1]; const b = p[i]; let l = hypot(b[0] - a[0], b[1] - a[1]); while (l >= left) { a = [0, 1].map(c => a[c] + (b[c] - a[c]) * left / l); o.push(a); l = hypot(b[0] - a[0], b[1] - a[1]); left = st; } left -= l; } return o; };
+let L = even(fine, STEP); for (let k = 0; k < 5; k++) L = L.map((p, i) => i && i < L.length - 1 ? [0, 1].map(c => 0.25 * L[i - 1][c] + 0.5 * p[c] + 0.25 * L[i + 1][c]) : p); L = even(L, STEP).slice(0, END / STEP + 1);
+const N = L.length, at = (a, i) => a[max(0, min(a.length - 1, i))], blur = (a, r) => a.map((_, i) => { let s = 0, w = 0; for (let k = -2 * r; k <= 2 * r; k++) { const g = exp(-k * k / (r * r)); s += g * at(a, i + k); w += g; } return s / w; });
+// 2. height, bend, width, tilt
+const E = JSON.parse(fs.readFileSync(R + 'elevation_10m_bridges_fixed.json')), y = blur(L.map((_, i) => { const d = i * STEP, j = min(E.length - 2, d / 10 | 0); return E[j].h + (E[j + 1].h - E[j].h) * (d - E[j].d) / 10; }), 8);
+const bend = blur(L.map((p, i) => { const a = at(L, i - 2), b = at(L, i + 2), x = (p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]), m = hypot(p[0] - a[0], p[1] - a[1]) * hypot(b[0] - p[0], b[1] - p[1]) * hypot(b[0] - a[0], b[1] - a[1]); return i < 2 || i > N - 3 || !m ? 0 : -2 * x / m; }), 2); // positive: to the left
+const half = blur(bend.map(k => 4 + max(0, min(1, (abs(k) - 1 / 40) / (1 / 18 - 1 / 40)))), 6), tilt = blur(bend.map((k, i) => i * STEP < 110 ? 0 : max(-0.075, min(0.075, k * 1.6))), 6);
+// 3. what stands at the edge: a wall where the ground rises beside the road, a guardrail where it falls
+const tiles = {}, tile = (tx, ty) => tiles[tx + '_' + ty] ??= (() => { const f = `${R}dem/dem5a_png_15_${tx}_${ty}.png`; return fs.existsSync(f) ? spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1e7 }).stdout : 0; })();
+const ground = (x, z) => { const la = O[0] - z / KZ, lo = O[1] + x / KX, X = (lo + 180) / 360 * 2 ** 15, Y = (1 - Math.asinh(Math.tan(la * deg)) / Math.PI) / 2 * 2 ** 15, d = tile(X | 0, Y | 0); if (!d) return NaN; const i = ((Y % 1 * 256 | 0) * 256 + (X % 1 * 256 | 0)) * 3, v = d[i] * 65536 + d[i + 1] * 256 + d[i + 2]; return v === 2 ** 23 ? NaN : (v < 2 ** 23 ? v : v - 2 ** 24) * 0.01; };
+const side = s => blur(L.map((p, i) => { const a = at(L, i - 1), b = at(L, i + 1), l = hypot(b[0] - a[0], b[1] - a[1]), n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l], v = [9, 13].map(d => ground(p[0] + n[0] * d * s, p[1] + n[1] * d * s) - y[i]).filter(v => !isNaN(v)); return v.length ? v.reduce((q, w) => q + w) / v.length : 0; }), 6);
+const left = side(1), right = side(-1), r = (a, k) => a.map(v => round(v * k) / k);
+const out = { credit: 'Road line © OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright', step: STEP, start: 90, finish: 7700, x: r(L.map(p => p[0]), 1000), z: r(L.map(p => p[1]), 1000), bend: r(bend, 1e5), half: r(half, 100), tilt: r(tilt, 1e4) };
+fs.writeFileSync('data/road.json', JSON.stringify(out)); // heights stay in a file of their own: they come from another source, with another licence
+fs.writeFileSync('data/heights.json', JSON.stringify({ credit: '国土地理院 地理院タイル（標高タイル）を加工して作成', y: r(y, 1000), left: r(left, 10), right: r(right, 10) }));
+console.log(N, 'points; tightest', (1 / max(...bend.map(abs))).toFixed(1), 'm; steepest', (max(...y.map((v, i) => i ? abs(v - y[i - 1]) / STEP : 0)) * 100).toFixed(1), '%; walls left', left.filter(v => v > 1).length * STEP, 'right', right.filter(v => v > 1).length * STEP, 'm; start heading', L.slice(0, 60).filter((_, i) => i % 10 === 0).map((p, i) => Math.atan2(L[i * 10 + 1][0] - p[0], -(L[i * 10 + 1][1] - p[1])) / deg | 0).join(' '), '; beside start left', left.slice(5, 50).filter((_, i) => i % 5 === 0).join(' '), 'right', right.slice(5, 50).filter((_, i) => i % 5 === 0).map(v => v.toFixed(1)).join(' '));

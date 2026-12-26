@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Car sheet</title><style>body{margin:0;background:#caa}</style>
+<script type="module">
+// Four views of a car file:  /tools/car-sheet.html?f=/incoming/x.glb
+import * as THREE from '../lib/three.module.min.js'; import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.setClearColor(0xd8b8a8); r.autoClear = false; document.body.append(r.domElement);
+const s = new THREE.Scene(), g = (await new GLTFLoader().loadAsync(new URLSearchParams(location.search).get('f'))).scene; s.add(g, new THREE.HemisphereLight(0xffffff, 0x887799, 2)); const d = new THREE.DirectionalLight(0xffffff, 3); d.position.set(3, 5, 4); s.add(d);
+const cams = []; g.traverse(o => { if (o.isCamera) cams.push(o); }); cams.forEach(c => c.removeFromParent()); g.updateMatrixWorld(true);
+const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()), R = Math.max(z.x, z.y, z.z); document.title = JSON.stringify(z.toArray().map(v => +v.toFixed(2)));
+const W = innerWidth / 2, H = innerHeight / 2, cam = new THREE.PerspectiveCamera(30, W / H, R / 100, R * 10); r.setScissorTest(true); r.clear();
+[[1, 0.45, 1], [-1, 0.45, -1], [1, 0.1, 0], [0, 0.15, 1]].forEach((v, i) => { cam.position.copy(new THREE.Vector3(...v).normalize().multiplyScalar(R * 2.1)).add(c); cam.lookAt(c); const x = (i % 2) * W, y = i < 2 ? H : 0; r.setViewport(x, y, W, H); r.setScissor(x, y, W, H); r.render(s, cam); });
+document.body.className = 'ready';
+</script>
