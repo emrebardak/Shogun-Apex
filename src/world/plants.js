@@ -1,9 +1,10 @@
 // Trees, bushes, grass and flowers. All shapes are made here in code; one material draws them all.
 import * as THREE from '../../lib/three.module.min.js'; import { pixelate, ID, HEAD, U } from '../look/pixel.js'; import { GRASS } from './street.js'; import { noise, seeded } from './land.js';
 const { sin, cos, PI, max, min, floor, hypot, sqrt } = Math, R = k => parseFloat(ID[k]);
+export { R };
 
 // 1. SHAPES. `leaf` holds: ramp, place on the ramp, how much it moves in the wind, 1 for a card
-class Shape {
+export class Shape {
   p = []; n = []; t = []; l = []; i = [];
   add(P, N, uv, leaf) { this.p.push(...P); this.n.push(...N); this.t.push(...uv); this.l.push(...leaf); return this.p.length / 3 - 1; }
   tube(path, radii, sides, ramp, place) { // a trunk or a branch
@@ -15,6 +16,9 @@ class Shape {
   card(c, face, size, light, cell, ramp, place, sway, spin, tall = 1) { // one flat picture of many leaves, with one light for all of it
     const f = new THREE.Vector3(...face).normalize(), a = new THREE.Vector3(0, 1, 0).cross(f); if (a.lengthSq() < 0.01) a.set(1, 0, 0); a.normalize(); const b = f.clone().cross(a), u = a.clone().multiplyScalar(cos(spin)).addScaledVector(b, sin(spin)), v = b.multiplyScalar(cos(spin)).addScaledVector(a, -sin(spin)), first = this.p.length / 3;
     for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) this.add([0, 1, 2].map(k => c[k] + (u.getComponent(k) * x + v.getComponent(k) * y * tall) * size / 2), light, [(cell + (x + 1) / 2) / 4 * 0.996 + 0.001, (y + 1) / 2], [ramp, place, sway, 1]); this.i.push(first, first + 1, first + 2, first, first + 2, first + 3); return this; }
+  box([x, y, z], [w, h, d], ramp, place, spin = 0) { // spin: turned around the z axis
+    const c = cos(spin), s = sin(spin); for (const [a, b, n] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) for (const e of [1, -1]) { const N = [0, 0, 0]; N[n] = e; const f = this.p.length / 3; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = [0, 0, 0]; q[a] = u * [w, h, d][a] / 2; q[b] = v * [w, h, d][b] / 2; q[n] = e * [w, h, d][n] / 2; this.add([x + q[0] * c - q[1] * s, y + q[0] * s + q[1] * c, z + q[2]], [N[0] * c - N[1] * s, N[0] * s + N[1] * c, N[2]], [0.97, 0.5], [ramp, place, 0, 0]); } this.i.push(...(e > 0 ? [f, f + 1, f + 2, f, f + 2, f + 3] : [f, f + 2, f + 1, f, f + 3, f + 2])); } return this; }
+  disc([x, y, z], r, ramp, place, sides = 14, n = 1) { const f = this.p.length / 3; for (let k = 0; k < sides; k++) { const a = (k + 0.5) / sides * 2 * PI; this.add([x + cos(a) * r, y + sin(a) * r, z], [0, 0, n], [0.97, 0.5], [ramp, place, 0, 0]); } for (let k = 1; k < sides - 1; k++) this.i.push(f, f + k, f + k + 1); return this; }
   done() { const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.t, 2], ['leaf', this.l, 4]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
 }
 const unit = v => { const l = hypot(...v) || 1; return v.map(x => x / l); }, ball = r => { const y = r() * 2 - 1, a = r() * 2 * PI, q = sqrt(1 - y * y); return [cos(a) * q, y, sin(a) * q]; };
@@ -23,7 +27,7 @@ function crown(seed, { high, wide, lumps, cards, size, tone, inner, trunk, lean 
   const r = seeded(seed), g = new Shape(), fork = high * 0.3, mid = [lean * 0.4, fork, (r() - 0.5) * 0.4], heads = [];
   for (let k = 0; k < lumps; k++) { const a = k * 2.4 + r() * 0.7, q = k === 0 ? 0.1 : wide * (0.42 + 0.34 * r()), y = high * (k === 0 ? 0.82 : 0.56 + r() * 0.22); heads.push([lean + cos(a) * q, y, sin(a) * q, wide * (0.4 + r() * 0.16)]); }
   const [tr, tp] = trunk, w = high * 0.032; g.tube([[0, -0.6, 0], [lean * 0.1, fork * 0.4, 0], mid], [w * 1.5, w * 1.1, w * 0.9], 6, tr, tp); heads.forEach((h, k) => { if (k < 6) g.tube([mid, [(mid[0] * 0.5 + h[0] * 0.5) + (r() - 0.5) * 0.5, fork + (h[1] - fork) * 0.42, (mid[2] + h[2]) * 0.5], [h[0], h[1], h[2]]], [w * 0.62, w * 0.42, w * 0.16], 4, tr, tp); });
-  const c = [lean, high * 0.62, 0]; for (const h of heads) { const s = h[3]; g.blob(h, [s * 0.62, s * 0.62 * flat, s * 0.62], 0, inner[0], inner[1], 0.02, 0.3, r);
+  const c = [lean, high * 0.62, 0]; for (const h of heads) { const s = h[3]; g.blob(h, [s * 0.52, s * 0.52 * flat, s * 0.52], 0, inner[0], inner[1], 0.02, 0.3, r);
     for (let k = 0; k < cards; k++) { const o = ball(r); const at = [h[0] + o[0] * s * 0.9, h[1] + o[1] * s * 0.9 * flat, h[2] + o[2] * s * 0.9], out = unit([at[0] - c[0], (at[1] - c[1]) * 1.4, at[2] - c[2]]), n = unit([o[0] + out[0], o[1] * 1.3 + out[1] + 0.15, o[2] + out[2]]), j = ball(r); g.card(at, [o[0] + j[0] * 0.7, o[1] + j[1] * 0.7, o[2] + j[2] * 0.7], size * (0.7 + r() * 0.5), n, cell, tone[0], tone[1] + (r() - 0.5) * 0.9 + (o[1] < -0.2 ? -0.6 : 0), 0.05 + r() * 0.05, r() * 6); } }
   return g.done(); }
 function cedar(seed, high, wide) { // the straight dark trees of Japan's mountains
@@ -50,7 +54,8 @@ const VARY = 'attribute vec4 leaf; varying vec4 vLeaf; varying vec2 vRoot;', BEN
 root = instanceMatrix[3].xyz; grow = length(instanceMatrix[1].xyz);
 #endif
 vRoot = root.xz; float wind = sin(uTime * 1.1 + dot(root.xz, vec2(0.11, 0.07))) * 0.6 + sin(uTime * 2.7 + dot(root.xz + position.xz, vec2(0.9, 1.3))) * 0.4; transformed.xz += vec2(wind, wind * 0.6) * leaf.z;`;
-export const leafMaterial = () => pixelate(new THREE.MeshStandardMaterial({ map: atlas(), alphaTest: 0.5, side: THREE.DoubleSide }), { calm: true, ink: 'soft', vary: VARY, bend: BEND, seat: `st = vec2(vLeaf.x, vLeaf.y + (hash(floor(vRoot * 3.0)) - 0.5) * 0.7); if (vLeaf.w > 0.5) st.y += (diffuseColor.r - 0.5) * 3.4; else if (vLeaf.w > 0.2) { float q = noise(vW.xz * 1.7 + vW.y * 1.3); st.y += q > 0.62 ? 0.8 : q < 0.36 ? -0.8 : 0.0; } vec3 V = normalize(cameraPosition - vW); more += pow(max(dot(-V, uSunDir), 0.0), 3.0) * 0.2 * vLeaf.w; // leaves let the sun through` });
+export const leafMaterial = () => pixelate(new THREE.MeshStandardMaterial({ map: atlas(), alphaTest: 0.5, side: THREE.DoubleSide }), { calm: true, ink: 'soft', vary: VARY, bend: BEND, seat: `st = vec2(vLeaf.x, vLeaf.y + (hash(floor(vRoot * 3.0)) - 0.5) * 0.7); if (vLeaf.w > 0.5) st.y += (diffuseColor.r - 0.5) * 3.4; else if (vLeaf.w > 0.2) { float q = noise(vW.xz * 2.6 + vW.y * 2.9); st.y += q > 0.6 ? 0.9 : q < 0.4 ? -0.6 : 0.0; } vec3 V = normalize(cameraPosition - vW); more += pow(max(dot(-V, uSunDir), 0.0), 3.0) * 0.2 * vLeaf.w; // leaves let the sun through` });
+export const thingMaterial = () => pixelate(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), { vary: VARY, bend: 'vLeaf = leaf; vRoot = vec2(0.0);', seat: 'st = vLeaf.xy; more += vLeaf.z;' }); // z: shines by itself
 export const grassMaterial = () => pixelate(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), { calm: true, ink: 'none', vary: VARY, bend: BEND, head: GRASS, seat: `if (vLeaf.x > 0.5) st = vLeaf.xy; else { st = grass(vRoot); st.y += vLeaf.y * 1.5 - 0.35; } more += smoothstep(0.02, 0.2, day) * 0.1; vec3 V = normalize(cameraPosition - vW); more += pow(max(dot(-V, uSunDir), 0.0), 3.0) * 0.2 * vLeaf.y;` });
 
 // 3. MANY COPIES, in squares, so what is behind you or far away is not drawn. each: [x, y, z, turn, size]

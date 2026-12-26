@@ -4,7 +4,7 @@ export const keep = (k, v) => { try { localStorage.setItem('touge-' + k, v); } c
 export const LANG = kept('lang') || (/^tr/i.test(navigator.language || '') ? 'tr' : 'en');
 export const TR = {
   'Loading': 'Yükleniyor', 'The game could not start': 'Oyun başlatılamadı',
-  'Go to': 'Git', 'Parking area': 'Otopark', 'First bend': 'İlk viraj', 'The view': 'Manzara', 'Hairpins': 'Keskin virajlar', 'Down to Ikaho': 'Ikaho\'ya iniş',
+  'Go to': 'Git', 'Cherry road': 'Kirazlı yol', 'First hairpin': 'İlk keskin viraj', 'Second hairpin': 'İkinci keskin viraj', 'Cedar bend': 'Sedirli viraj', 'From above': 'Yukarıdan',
   'Glide': 'Süzül', 'On': 'Açık', 'Off': 'Kapalı', 'Walk': 'Yürü', 'Step aside': 'Yana geç', 'Up, down': 'Yukarı, aşağı', 'Faster': 'Daha hızlı', 'Mouse': 'Fare', 'Hold and look around': 'Basılı tut ve etrafa bak', 'Hide this': 'Bunu gizle',
 };
 export const t = s => LANG === 'tr' ? TR[s] ?? s : s;

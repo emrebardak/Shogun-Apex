@@ -2,7 +2,7 @@
 
 A real mountain road in Japan in the browser: Mount Haruna, 7.7 km, at sunset in spring, in 3D pixel art. Desktop only.
 
-Status: **only the map is being made now.** All car mechanics were removed at your wish, from the code and from this plan. They will be planned new, from zero, when the map is finished. Research: [route](../research/route.md), [plants](../research/vegetation-models.md), [dense forests](../research/vegetation-rendering.md), [models](../research/models.md), [sound](../research/sound.md). Car model rules: [CAR-MODEL-GUIDE.md](CAR-MODEL-GUIDE.md).
+Status: **only the map is being made now. Stage 1, the hairpin stretch from 4.7 to 6.0 km, is ready to look at.** All car mechanics were removed at your wish, from the code and from this plan. They will be planned new, from zero, when the map is finished. Research: [route](../research/route.md), [plants](../research/vegetation-models.md), [dense forests](../research/vegetation-rendering.md), [models](../research/models.md), [sound](../research/sound.md). Car model rules: [CAR-MODEL-GUIDE.md](CAR-MODEL-GUIDE.md).
 
 ## 1. Decisions
 

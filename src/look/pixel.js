@@ -104,7 +104,7 @@ export function pixelate(m, { color = '', head = '', vary = '', bend = '', seat 
 
 // 4. THE PICTURE. pixel: width of one art pixel on the screen (2 = pixel art, 1 = finer, needs a stronger graphics chip).
 export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.BasicShadowMap;
   const BOX = 80, MAP = 4096, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fov, 1, 0.4, 16000), sun = new THREE.DirectionalLight(0xffffff, 3); camera.rotation.order = 'YXZ';
   sun.castShadow = true; sun.shadow.mapSize.set(MAP, MAP); renderer.shadowMap.autoUpdate = false; sun.shadow.normalBias = 0.05; Object.assign(sun.shadow.camera, { left: -BOX, right: BOX, top: BOX, bottom: -BOX, near: 1, far: 420 }); scene.add(sun, sun.target);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = (projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position * 100.0, 1.0)).xyww; }',

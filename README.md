@@ -4,7 +4,7 @@ A real mountain road in Japan, Mount Haruna, in the browser: 3D pixel art, sprin
 
 ```
 npm run dev     # then open http://localhost:8125   (needs Node 22 or newer, nothing to install)
-npm test        # road, languages
+npm test        # road, ground, languages
 ```
 
 ## Credits

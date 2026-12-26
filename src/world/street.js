@@ -3,16 +3,16 @@ import * as THREE from '../../lib/three.module.min.js'; import { pixelate, ID } 
 const { max, min, abs, floor, ceil, hypot } = Math;
 export const GRASS = `vec2 grass(vec2 p){ float g = noise(p * 0.3), q = noise(p * 1.1 + 9.0); return vec2(${ID.spring}, 2.7 + (g > 0.6 ? 0.8 : g < 0.36 ? -0.7 : 0.0) + (q > 0.7 ? 0.5 : 0.0)); } // the same for ground and blades, so they melt together`;
 const HEADER = `${GRASS}
-bool petal(vec2 p, float much){ if (much < 0.02) return false; float w = max(length(dFdx(p)), length(dFdy(p))), c = 0.11 * exp2(max(0.0, ceil(log2(w * 0.8 / 0.11)))); return hash(floor(p / c)) < much * 0.55; }`;
+bool petal(vec2 p, float much){ if (much < 0.02) return false; float w = max(length(dFdx(p)), length(dFdy(p))), c = 0.075 * exp2(max(0.0, ceil(log2(w * 0.8 / 0.075)))); return hash(floor(p / c)) < much * 0.55; }`;
 const SEAT = `float kind = vWay.x, u = vWay.y, s = vWay.z, w = vWay.w; vec2 p = vW.xz; float sunny = smoothstep(0.02, 0.2, day);
 if (kind < 0.5) { // asphalt. u: metres from the middle, s: metres along, w: half the width
   float a = abs(u), px = fwidth(u), big = noise(vec2(u * 0.3, s * 0.05)), track = min(abs(a - 1.0), abs(a - 2.7)); st = vec2(${ID.road}, 2.8 + (big > 0.62 ? 0.5 : big < 0.3 ? -0.45 : 0.0) - (track < 0.24 ? 0.3 : 0.0));
   float cell = floor(s / 17.0), h1 = hash(vec2(cell, 3.0)); if (h1 < 0.4 && w < 9.0) { vec2 q = vec2(u - (h1 * 14.0 - 2.8), mod(s, 17.0) - 5.0); if (abs(q.x) < 1.35 && q.y > 0.0 && q.y < 3.0 + h1 * 16.0) st.y = 2.2; } // mended places
-  vec2 cr = vec2(u + noise(vec2(s * 0.7, 2.0)) * 1.6, s * 0.35); if (abs(noise(cr * 1.3) - 0.5) < 0.012 && noise(cr * 0.21 + 5.0) > 0.6 && px < 0.05) st.y -= 1.2;
+  float run = u - 1.9 - noise(vec2(s * 0.5, 2.0)) * 1.3 - noise(vec2(s * 2.7, 6.0)) * 0.35; if (abs(run) < 0.018 && noise(vec2(s * 0.09, 5.0)) > 0.66 && px < 0.05) st.y -= 1.2; // a long crack here and there
   float worn = noise(vec2(u * 6.0, s * 1.7)); if (w < 9.0) { if (abs(a - w + 0.42) < max(0.075, px * 0.7) && worn > 0.2) st = vec2(${ID.white}, 4.6); if (a < max(0.085, px * 0.7) && worn > 0.17) st = vec2(${ID.yellow}, 3.6); }
   else if (u > 7.5 && u < 13.0 && abs(mod(s, 2.9) - 1.45) < max(0.06, fwidth(s) * 0.6)) st = vec2(${ID.white}, 4.4);
   vec3 V = normalize(cameraPosition - vW); float mirror = max(dot(reflect(-V, normalize(nw + vec3(noise(p * 2.3) - 0.5, 0.0, noise(p * 2.3 + 40.0) - 0.5) * 0.22)), uSunDir), 0.0); more += sunny * (0.1 + pow(mirror, 7.0) * 0.3); if (petal(p, vPink * smoothstep(2.6, 0.2, w - a) + vPink * vPink * 0.16)) st = vec2(${ID.sakura}, 4.6);
-} else if (kind < 1.5) { st = vec2(${ID.stone}, u < 0.1 || u > 0.42 ? 3.4 : 0.9); if (abs(mod(s, 6.0) - 3.0) < 0.35) st.y = 2.6; if (petal(p, vPink * 0.9)) st = vec2(${ID.sakura}, 4.0); // gutter
+} else if (kind < 1.5) { st = vec2(${ID.stone}, u < 0.1 || u > 0.42 ? 3.4 : 0.9); if (abs(mod(s, 6.0) - 3.0) < 0.35) st.y = 2.6; if (u > 0.12 && u < 0.4 && petal(p, vPink * 0.9)) st = vec2(${ID.sakura}, 4.0); // gutter
 } else if (kind < 2.5) { // wall. u: metres above the road, w: height of the wall here
   float part = hash(vec2(floor(s / 74.0), 8.0)); vec2 q = vec2(s, u) / 0.62, d = vec2(q.x + q.y, q.x - q.y) * 0.72, f = fract(d); float joint = max(0.09, fwidth(d.x) * 0.55);
   if (part < 0.55) { st = vec2(${ID.stone}, 3.25 + floor(hash(floor(d)) * 3.0) * 0.4 - 0.4); if ((f.x < joint || f.y < joint) && joint < 0.45) st.y = 1.7; } else { st = vec2(${ID.stone}, 3.7); if (abs(mod(s, 4.0) - 2.0) < 0.05 || abs(u - 1.25) < 0.035) st.y = 2.0; if (abs(mod(s, 2.0) - 1.0) < 0.07 && abs(u - 0.6) < 0.07) st.y = 0.8; }

@@ -17,7 +17,7 @@ export function makeLand(road, data) {
   const wallAt = (s, side) => road.val(wall[side > 0 ? 0 : 1], s), halfOn = (s, side) => side > 0 && s > PARK.s0 && s < PARK.s1 ? PARK.d : road.halfAt(s);
   function legs(x, z) { // every piece of road close to this place: where on it, and how far outside its edge
     const c = [], out = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of cells.get(key(x + a * CELL, z + b * CELL)) || []) c.push([(road.x[i] - x) ** 2 + (road.z[i] - z) ** 2, i]);
-    c.sort((p, q) => p[0] - q[0]); for (const [q, i] of c) { if (out.length > 2 || q > 900 && out.length) break; if (out.some(o => abs(o.i - i) < 14)) continue; const f = road.find(x, z, i * road.step), side = sign(f.d) || 1; out.push({ i, s: f.s, d: f.d, side, e: abs(f.d) - halfOn(f.s, side) }); }
+    c.sort((p, q) => p[0] - q[0]); for (const [q, i] of c) { if (out.length > 2 || q > 900 && out.length) break; if (out.some(o => abs(o.i - i) < 14)) continue; const f = road.find(x, z, i * road.step), side = sign(f.d) || 1; if (out.some(o => abs(o.s - f.s) < 26)) continue; /* the same piece again */ out.push({ i, s: f.s, d: f.d, side, e: abs(f.d) - halfOn(f.s, side) }); }
     return out;
   }
   const pull = e => { const k = clamp(1 - e / 20, 0, 1), q = max(e - 2.3, 0); return k * k / (q * q * 0.06 + 0.015); };
