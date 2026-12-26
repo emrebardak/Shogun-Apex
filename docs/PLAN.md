@@ -1,0 +1,367 @@
+# Touge: game plan
+
+A drift game for desktop browsers. One mountain road, Mount Haruna in Japan, 8 metres wide and 7.7 km long, driven downhill at sunset in 3D pixel art.
+
+Status: **waiting for your OK. No game code exists yet.**
+Research behind this plan: [driving](../research/driving.md), [sound](../research/sound.md), [models](../research/models.md), route data in `research/route/`. Car model rules: [CAR-MODEL-GUIDE.md](CAR-MODEL-GUIDE.md).
+
+Marks used here: **measured** = calculated from real map data. **starting value** = a guess that nobody has driven yet, to be tuned in your test drives.
+
+---
+
+## 1. What I need from you
+
+### Decisions (my choice is first, an "OK" accepts all of them)
+
+| # | Question | My choice | Why | Other option |
+|---|---|---|---|---|
+| 1 | Where is the finish? | **7.7 km**, at the top of Ikaho's old stone steps | Most natural end, and before the town with its traffic lights | 8.6 km, at the Ikaho traffic light |
+| 2 | How wide is the road? | **8 m, and 10 m in hairpins.** The line of the road stays exact | A 4.5 m car that slides sideways needs room. This is a little wider than a normal two-lane mountain road | Real width, clearly harder |
+| 3 | Where is the sun? | **Chosen for the picture:** low in the north-north-west | The real sun is behind the driver, and the mountain keeps most of the road in shadow. With my choice the sun is in view in about a third of the whole road and in more than half of the hairpin part (measured) | True midsummer sun: seen much less |
+| 4 | Which season? | **Early autumn:** red and orange maples between dark green cedars, golden grass | Most colour, which you asked for. This replaces the midsummer idea from my earlier message | Midsummer, all green, with the evening cicadas |
+| 5 | Which cars first? | **Two free models, cleaned up by me** (section 6). If they are not good enough, I build the cars myself | You asked for free models first, and a real modeller's car usually looks better than one built from code | Build both from the start |
+| 6 | Downloads | The list in section 11 | | |
+
+### Things only you can do
+
+1. **Download one car model** (R34 type) from Sketchfab, because it needs a free account. I tell you where to click. If you don't want an account, I build that car.
+2. **Test drive** at the end of stages 1, 2, 4 and 5, and say what feels wrong.
+3. **Listen** to the sound test page in stage 3. I cannot hear.
+4. **Read the Turkish text** once in stage 5.
+
+---
+
+## 2. The game in short
+
+- You choose a car and a colour, and start at the pass, 1170 m high. You drift down to Ikaho.
+- **Drift run:** points and a clock. Best score and best time are saved in the browser, for each car.
+- **Free drive:** no points, no clock, start at one of four places on the road.
+- A perfect run would take about 5 minutes (measured from the real corners). A normal one will take 6 to 8.
+- The road has four sections with a time for each, so a long run has small goals:
+
+| Section | From, to | What it is like |
+|---|---|---|
+| 1. The pass | 0 to 2.6 km | Water tower, first hairpin at 0.75 km, forest |
+| 2. The view | 2.6 to 4.9 km | Takane viewpoint, open valley side, fast corners, sharp turn at 4.3 km |
+| 3. The hairpins | 4.9 to 5.8 km | Four hairpins in a row, the heart of the map |
+| 4. Down to Ikaho | 5.8 to 7.7 km | Faster and wider, a bridge at 7.3 km, one last hairpin, the town lights |
+
+**Not in the first version:** customizing cars, other drivers, traffic, damage, manual gears, gamepad, phones, online scores, night, rain, a second map.
+
+---
+
+## 3. The road
+
+**Measured facts**
+
+| | |
+|---|---|
+| Length start to finish | 7.7 km |
+| Height | 1170 m down to 721 m |
+| Steepest part | 11.8 % over 50 m |
+| Bends of 30 degrees or more | 45 before the finish |
+| Tightest corner | 9.5 to 10 m radius after smoothing |
+| The four hairpins | near 5.05, 5.27, 5.36 and 5.65 km, radius 10 to 13 m |
+| Closest two pieces of road | 21 m apart, with several metres of height between them |
+
+**How it is made**
+
+1. `tools/bake-road.mjs` reads the OpenStreetMap line, draws a smooth curve through it and puts a point every 2 metres. The one kink at 1.96 km is smoothed.
+2. Heights come from Japan's 5 m height map. They are smoothed over 30 m. At the bridge at 7.3 km the height map shows the ground below, so the road height is drawn straight across there.
+3. Every point gets: position, height, width, tilt (up to 5 degrees into corners), and what stands on its left and right side.
+4. Output: `data/road.json` (road line, from OpenStreetMap) and `data/heights.bin` (ground). They stay **separate files**, because their licences differ.
+
+**What stands at the edge.** Every metre has a border, so you can never fall off:
+
+- valley side: white guardrail
+- hill side: concrete wall with a gutter in front, or rock
+- long straights: kerb and grass bank
+
+Mapped guardrails are used where the map has them. The rest follows the slope.
+
+**Risks already checked:** at 10 m width the edges do not cross each other even in the tightest corner. Hairpin legs lie close together, so the game searches your place on the road only near your last place. Otherwise the car could jump to the road next to it.
+
+---
+
+## 4. Driving
+
+**Idea:** no tyre simulation. The drift angle is something the game controls directly. The car cannot spin out, leaving a drift is always smooth, and a slope never pulls you sideways.
+
+### Keys
+
+| Key | What it does |
+|---|---|
+| `W` / `↑` | Throttle |
+| `S` / `↓` | Brake, then reverse |
+| `A` `D` / `←` `→` | Steer |
+| `Space` | Handbrake |
+| `R` | Back on the road, or restart when held |
+| `Esc` / `P` | Pause |
+| `M` | Sound off and on |
+
+Gears are automatic.
+
+### Drifting
+
+- **Start:** steer + tap handbrake. Or steer hard + tap brake. Or lift off and press the throttle again while steering.
+- **Hold:** keep the throttle down. The game counter-steers for you, and the front wheels show it.
+- **Shape:** steering into the corner tightens the line and gives more angle. Steering against it opens the line. With no key, the game helps a little to follow the road.
+- **Change side:** steer the other way + tap handbrake.
+- **End:** let go of steering, or counter-steer for half a second.
+- **Reward:** after a clean drift of 1.5 seconds or more, the car gets a short extra push with a flame from the exhaust. So drifting is not only pretty, it also saves time.
+
+### The two cars (starting values)
+
+| | AE86 type "Suzume 1600" | R34 type "Raijin GT" |
+|---|---|---|
+| Character | Light and playful. Changes side quickly, big angles | Heavy and strong. Calm, wide, pulls hard out of corners |
+| Real base | 940 kg, 130 PS, rear wheels | 1560 kg, 280 PS, all wheels |
+| Top speed | 195 km/h | 248 km/h |
+| Acceleration limit | 5 m/s² | 8 m/s² |
+| Cornering grip, drifting | 13, 11.5 m/s² | 15, 13 m/s² |
+| Drift angle low / normal / high | 15 / 32 / 52° | 10 / 24 / 40° |
+| Speed of angle change | fast (7) | slower (5) |
+| Highest revs | 7700 | 8000 |
+
+The names are invented (sparrow, and thunder god). You can change them.
+
+### The rules inside
+
+- The driving runs 120 times a second, apart from the picture, so it feels the same on every screen.
+- State: position, speed, direction of travel, drift angle, how fast the angle changes, steering, grip or drift, side.
+- Order in each step: keys, steering, place on road, mode, speed, direction and angle, position, border, points.
+- Grip: `turn = steer * min(grip/speed, speed*tan(wheel angle)/wheelbase)`
+- Drift: `turn = side * driftGrip * (0.6 + 0.55*into) / speed`, where `into` goes from -1 (steering against) to 1 (steering into the corner). With no key pressed, 35 % of the turn follows the road.
+  This differs from the researcher's formula. With that one, the car would always turn at almost full grip and hit the inside of gentle corners.
+- Angle: a spring moves it to its target. It never jumps.
+- A drift can start above 9 m/s (32 km/h) and ends below 6 m/s.
+- Slope: 60 % of real gravity, only along the direction of travel.
+
+**A risk to watch:** real hairpins are slow, about 45 km/h even when driven perfectly. If that feels boring in your test drive, I raise the grip or the width there, not the shape of the road.
+
+### Hitting the border
+
+You slide along it. A light touch costs little speed, a hard hit up to half. Scraping slows you slowly. Hits over 45 degrees end the drift. If the car stands still for 3 seconds against a border, a hint shows `R`.
+
+---
+
+## 5. Camera
+
+One chase camera, as you asked.
+
+- 6 m behind the car, 2.2 m up (starting values).
+- It follows a mix: 65 % direction of travel, 35 % direction of the car's nose. So in a drift you see the side of the car, and the camera swings to the outside.
+- It looks partly to the point where the road will be in half a second, so it turns into the corner before you do.
+- The view opens with speed: 56° to 64°.
+- A small roll in drifts, a short shake on hits. A setting turns shake and roll off, for people who get sick.
+- It never goes through walls, rock or ground.
+- Everything is smoothed in a way that does not depend on the frame rate.
+
+---
+
+## 6. Cars
+
+**Plan A, free models with licence CC BY (author named in the credits):**
+
+| | Model | Why this one |
+|---|---|---|
+| R34 type | [Mitya Petrov](https://sketchfab.com/models/ed93a7945368404285b16cffb5888a43/embed), 6.2k triangles | Four separate wheels, no textures, no logo seen, no sign of being taken from a game |
+| AE86 type | [IvOfficial](https://poly.pizza/m/ZEFWmOPSgh), 12k triangles | Many separate parts, right size. Has real lettering, which I remove |
+
+I look at each file before using it: hidden logos, holes, part names, and any sign that it comes from another game. Then `tools/bake-car.mjs` gives parts and materials the names from the model guide and removes lettering.
+
+**Plan B:** I build the car from code, with the real measurements. **Plan C, later:** your own model.
+
+All three go through the same door: `assets/cars/ae86.glb` and `r34.glb`, checked by `tools/check-car.mjs`. Changing the model never changes the driving.
+
+**Colours:** four per car. AE86 type: white and black, red and black, silver, mint. R34 type: deep blue, white, silver, sunset orange.
+
+**What moves:** wheels spin and steer, body leans in corners and dips under braking, brake lights glow, pop-up lights are up, exhaust flames.
+
+**Honest note:** free models found under this licence can still be copies of something, and I can only look for signs. The credits page will also show the original model names, which contain real car names.
+
+---
+
+## 7. Look
+
+Base: your pixel kit from Coralin. One art pixel is 2 screen pixels, 960 x 540 on your screen. WebGL2, and the same Three.js version as Coralin (r184), because the kit changes that version's shaders.
+
+### Changes to the kit
+
+| What | Now | New |
+|---|---|---|
+| Sun direction | Fixed inside `setTime` | Given by the map: about 340° (north-north-west), 11° high |
+| Time of day | Noon, sunset, night | Only sunset, so loading is shorter |
+| Shadows | 30 m around one point | About 45 m, moving with the car in whole texels |
+| View distance | 800 m | 3000 m |
+| Fog | Starts at 20 m, far too thick for driving | Starts at 60 m and much thinner, in steps, warm towards the sun and violet away from it |
+| Outlines | Up to 60 m | About 90 m, then fading |
+| Sky | Smooth colour steps | Also long flat clouds lit from below |
+| New colour ramps | | Asphalt (violet grey), cedar (blue green), dry grass (gold) |
+
+### The world
+
+| Part | How |
+|---|---|
+| Road | Drawn by the shader from distance and side position: centre line, edge lines, grooves in corners, patches, old tyre marks. No texture needed, always sharp |
+| Ground | Real height map. Fine (2.5 m) near the road, coarse (20 m) far away. Close to the road the ground is pulled to road height, so it never pokes through |
+| Trees | Cedars built from code, maples and rocks from a free set. Thousands of copies, simple flat ones far away. Fallen leaves on the road edge that fly up behind the car |
+| Roadside | Guardrails, concrete walls, gutter, orange corner mirrors, arrow signs, poles with wires, Japanese road signs |
+| Places | Water tower at the start, Takane viewpoint with parking and vending machines, bridge at 7.3 km, stone steps and small inns with warm lights at the finish |
+| Far away | Real mountain shapes in flat violet layers, and the cone of Haruna-Fuji |
+
+Yellow centre line, mirrors and wall positions are typical for such roads but not checked on photos of this one.
+
+### Tyre smoke
+
+- Up to 256 soft round puffs. Each rear wheel sends more of them the bigger the angle is.
+- They grow from half a metre to over two metres in 0.9 s, slow down, rise a little and drift in the wind.
+- Shaded like balls with our tones: warm white in the light, violet in the shade, **bright gold edge when the sun is behind them**.
+- Solid in the middle, breaking into the even dot pattern at the edge. No half see-through pixels, so it stays pixel art.
+- Smoke hides outlines behind it, fades where it touches the road, and shows a little of the brake light red.
+- Dark tyre marks stay on the road, the oldest disappear first.
+
+### Screen texts
+
+Pixel font Jersey 10 (has Turkish letters), square corners, hard shadows, one accent colour: sunset orange. While driving you see: speed, revs, drift points with multiplier, time, and a small line of the road with your place on it. Nothing in the middle of the screen.
+
+---
+
+## 8. Sound
+
+Real recordings only, cut from the files in section 11.
+
+- **Engine:** idle, four loops under throttle and three without, for each car. Two neighbours are mixed by revs. Gear changes drop the revs like the real gear ratios.
+- **R34 type:** turbo whine is inside the recording, blow-off sound when you lift.
+- **Drift:** a light and a hard screech, mixed by slip, never quite the same twice.
+- **Also:** exhaust pops with the push, handbrake, gear click, scraping and hits, wind that grows with speed, forest and birds when you are slow. The evening cicada only if you choose summer.
+- **Missing for now:** clean turbo whistle and tyre rolling. I leave them out rather than make them from noise.
+- **Weak point:** the engines are other cars of the same type (a Renault four-cylinder, a Toyota Supra). The Supra page warns of some distortion.
+- **Music:** off the list for now. Three free synthwave options are saved in the research if you want it.
+
+---
+
+## 9. Points
+
+- Points each second: `100 x speed (0.5 to 2) x angle (0.5 to 1.7)`, from 10° and 29 km/h.
+- Multiplier: plus 1 for every 2 seconds of drift, up to x5. You have 1.5 seconds to connect the next drift.
+- Close to the guardrail: x1.5 under 1 m, x2 under 40 cm.
+- When a chain ends cleanly, its points are banked. A hard hit loses the open chain, never the banked points.
+- Saved in the browser: best score, best time and best section times for each car. If the browser blocks saving, the game still runs.
+
+---
+
+## 10. How it is built
+
+Plain JavaScript, no build step, like Coralin. Copied from there: Three.js, the small local server, the language system, the font.
+
+```
+index.html
+data/    road.json, heights.bin, ROAD-LICENSE.txt
+assets/  cars, trees, sound, font
+lib/     three r184 and loaders
+src/
+  main.js            start, loop, game states
+  keys.js  camera.js  sound.js
+  rules/   road.js  car.js  score.js        no graphics, tested alone
+  look/    kit.js  smoke.js  marks.js
+  world/   ground.js  roadside.js  trees.js  places.js
+  cars/    cars.js                          numbers of both cars, loading, moving parts
+  ui/      menu.js  hud.js  lang.js
+tools/   dev.mjs  bake-road.mjs  bake-car.mjs  check-car.mjs  cut-sound.mjs
+tests/   road  car  score  lang
+```
+
+**Rule:** `src/rules` knows nothing about graphics. It gets keys and time and gives back numbers.
+
+**Tests (`npm test`)**
+
+- Road: length, no crossing edges, no step in height, place search never jumps to the neighbour road.
+- Car: 10,000 random key presses never give a broken number, never leave the road, never pass the angle limit. Same result at 60 and 165 pictures a second. A simple computer driver gets both cars from start to finish.
+- Points: chains, multiplier, loss on a hit.
+- Languages: every text has a Turkish version.
+
+**Speed goals**, measured on your computer's built-in AMD chip, not on the RTX:
+
+- under 8 ms per picture at 1920 x 1080
+- at most 600,000 triangles and 250 draw calls at once
+- first load under 10 s and under 15 MB, no visible stop while driving
+- on screens faster than 120 Hz the game draws every second picture (82 on your 165 Hz screen), for less heat
+
+---
+
+## 11. Downloads
+
+Your OK on this plan covers this list. Anything else, I ask first.
+
+| What | From | Licence | Size |
+|---|---|---|---|
+| AE86 type model | [Poly Pizza, IvOfficial](https://poly.pizza/m/ZEFWmOPSgh) | CC BY 3.0 | not shown, I tell you |
+| R34 type model | Sketchfab, Mitya Petrov (**you download**) | CC BY 4.0 | shown on the page |
+| Maples, pine, rock, pole, cone | [Poly Pizza, Quaternius](https://poly.pizza/m/iGFtQd0PJO) and others in the research file | CC0 | not shown, I tell you |
+| Height map tiles, about 13 more | Japan's map office (GSI) | free with credit, see section 13 | about 1 to 2 MB |
+| 14 sound recordings as MP3 previews | Freesound, no login needed | CC0, four of them CC BY 4.0 | about 16 MB together, about 2 MB after cutting |
+| Evening cicada, only for summer | Wikimedia, Σ64 | CC BY 4.0 | 1.1 MB |
+| Japanese font for signs, only used to draw pictures of signs | Google Fonts, DotGothic16 | OFL | a few MB, not shipped |
+
+The original Freesound files sound better than previews but need an account. If an engine sounds dull in stage 3, I ask you to download just those two.
+
+---
+
+## 12. Stages
+
+Each stage ends with something you open and try. **I stop there and wait for you.**
+
+### Stage 1: driving feel
+Only the hairpin part, 4.9 to 5.8 km, with real heights. Grey road, simple box car, both sets of car values, camera, borders, tests.
+**You:** drive it. Is it easy to start and hold a drift? Too slow? Wide enough? Camera good? We repeat until it is fun. Everything else depends on this.
+
+### Stage 2: the look
+The same part finished: sunset, ground, trees, walls, rails, smoke, tyre marks, both cars.
+**You see:** pictures from the road, and each car turning slowly. Then you drive it.
+**You decide:** colours, pixel size, cars good enough or plan B.
+
+### Stage 3: sound
+First a simple page with a button for every sound and a slider for engine revs. You mark good and bad. Only then the sounds go into the game.
+
+### Stage 4: the whole mountain
+All 7.7 km with the four sections and their places. A full run by the computer driver, speed measured on the weak chip, every place looked at once.
+**You:** drive from top to bottom. Which part is boring, which corner is unfair?
+
+### Stage 5: the game around it
+Menu with car choice, drift run and free drive, points, saved bests, result screen, pause, settings (sound, shake, detail), a short tutorial that ends each step when you really do it, English and Turkish, credits.
+**You:** play as a new player, and read the Turkish.
+
+### Stage 6: finish
+Faster loading, checks in Chrome, Edge and Firefox, clean-up, README. What I could not test is listed for you.
+
+### Later, each only if you want it
+Going online, garage with parts, rival or ghost, second road, music, night.
+
+---
+
+## 13. Before it goes online
+
+None of this stops us from building and playing on your computer.
+
+1. **Height data.** Japan's map office allows use with credit, but a public game with processed heights inside may need an application. **Way out:** Europe's free Copernicus height map. I checked that the file for this area exists (2 MB). It is coarser (30 m), so the road would need more smoothing, and the ground would be softer. `bake-road.mjs` can use either one. We ask the office or switch, before going online.
+2. **Road line.** OpenStreetMap must be named in the game with a link, and `road.json` stays available under its licence (ODbL). Our code and art are not affected.
+3. **Credits page** for every CC BY model and sound, with a note that they were changed.
+4. **Names.** No real car names in the game itself, and nothing from Initial D: not "Akina", not the tofu shop, not the car's lettering.
+5. Private repository, security check and link preview, as in your earlier games.
+
+This is not legal advice.
+
+---
+
+## 14. Biggest risks
+
+| Risk | What I do |
+|---|---|
+| Driving is not fun | Stage 1 has nothing else in it. All values are in one place and quick to change |
+| Free cars look bad or have hidden problems | Seen in stage 2, plan B is ready. For plan B I would ask you to install Blender (free) |
+| Hairpins too narrow or slow | Width and grip are single numbers |
+| Far trees and rails flicker while moving | Thick shapes, simple far versions, and I compare pictures in a row, not single ones |
+| Engine sound is poor | Test page first. One file per loop, easy to replace |
+| Too slow on weak computers | Measured in stages 2 and 4, a "light" setting if needed |
+| A 7-minute run is too long | Section times, and free drive can start at any section. A single-section run is easy to add |
