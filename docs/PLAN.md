@@ -2,7 +2,7 @@
 
 A drift game for desktop browsers. One mountain road, Mount Haruna in Japan, 7.7 km long, driven downhill at sunset in 3D pixel art.
 
-Status: **approved. Stage 1, fourth round: new handling in the manner of CarX, new racing line.** Version 2: real drifting with spins, manual gearbox, parking area at the top.
+Status: **approved. Stage 1, fourth round: new handling in the manner of CarX, new racing line; slides now also start from the throttle.** Version 2: real drifting with spins, manual gearbox, parking area at the top.
 Research behind this plan: [driving](../research/driving.md), [sound](../research/sound.md), [models](../research/models.md), [route](../research/route.md). Car model rules: [CAR-MODEL-GUIDE.md](CAR-MODEL-GUIDE.md).
 
 Marks used here: **measured** = calculated from real map data. **calculated** = real map data plus my guess for grip. **starting value** = a guess that nobody has driven yet, to be tuned in your test drives.
@@ -134,8 +134,8 @@ You choose **automatic or manual** in the parking area. It is saved.
 
 Goal, in your words: smooth, easy for everyone, between arcade and real, like CarX. The car has two ways to drive that flow into each other.
 
-- **Gripping:** the rear never lets go by itself, also with full throttle at the corner exit.
-- **Sliding, only on purpose:** hold the arrow into the corner and the throttle, tap the handbrake (or the clutch kick). The front wheels then steer into the slide by themselves and hold an angle of about 38 degrees.
+- **Gripping:** on straights and at the corner exit the rear never lets go, also with full throttle. Short taps of the arrow also keep the grip.
+- **Sliding:** hold the arrow into the corner and the throttle for a moment. The handbrake or the clutch kick start it sooner, and everywhere. A very short tap counts, and it does not matter which key comes first. The front wheels then steer into the slide by themselves and hold an angle of about 38 degrees.
 - **Arrow into the corner:** more angle, tighter. **No arrow:** less angle, faster. **Arrow the other way:** small angle, or a change into the next corner.
 - **End:** let go of the arrow. The car is straight again in about 0.6 seconds, without a swing to the other side.
 - **Fast corners:** smaller angle, more speed.
