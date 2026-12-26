@@ -24,7 +24,7 @@ export const RAMPS = {
   moss: hex('0e1d1c 183226 284d30 40703a 659745 98bf58 d3e58f'),
   leaf: hex('0b2a22 125034 1f7a3c 45a546 86cc52 c6e873 f3fbb8'),
   // asked for by name only, never found from a colour: see `seat` in pixelate
-  road: hex('191428 2b2540 443b5b 5f5672 7d7489 a1989f cfc3bd'),
+  road: hex('1d1830 332b4b 4b4262 675c76 8b7b88 b59f9b dfcbb4'),
   cedar: hex('0b1626 10263a 163c42 22584a 3a7850 6a9c58 b3c878'),
   spring: hex('152033 1f3a3c 2f5c3c 4d8540 7fae46 b7d058 ecee94'),
   sakura: hex('3f1c4e 6f2f68 ab4f86 df7fa6 f8a9c2 ffcdd9 fff1ee'),
@@ -80,17 +80,18 @@ vec3 haze(vec3 c, vec3 p){ vec3 v = p - cameraPosition; float L = length(v), low
 
 // 3. SURFACES. Give any MeshStandardMaterial this look. lift: brighter or darker, range: contrast, sat: colour strength.
 // color: GLSL that may change diffuseColor.rgb, with vW as the place in the world. seat: GLSL that sets st, the ramp and the place on it (0..6), without looking for a colour.
-// vary: more varyings. vert: GLSL after the place is known. ink: 'full' outlines, 'soft' only around the shape (leaves), 'none' (grass).
-export function pixelate(m, { color = '', head = '', vary = '', vert = '', seat = '', ink = 'full', lift = 0, range = 5.6, sat = 1.35, uniforms = {} } = {}) {
+// `more` there makes it lighter, `day` says how much sun arrives. vary: attributes and varyings. bend: GLSL that moves `transformed` and fills them. calm: both sides of a leaf keep the same light. ink: 'full' outlines, 'soft' only around the shape (leaves), 'none' (grass).
+export function pixelate(m, { color = '', head = '', vary = '', bend = '', seat = '', ink = 'full', calm = false, lift = 0, range = 5.6, sat = 1.35, uniforms = {} } = {}) {
   const f = n => Number(n).toFixed(3); m.roughness = Math.max(m.roughness, 0.4); m.metalness = 0;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, uniforms);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;\nuniform float uTime;\n' + vary).replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwp = instanceMatrix * wp;\n#endif\nvW = (modelMatrix * wp).xyz;\n' + vert);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;\nuniform float uTime;\n' + vary).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + bend).replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwp = instanceMatrix * wp;\n#endif\nvW = (modelMatrix * wp).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;\n${HEAD}\n${vary.replace(/attribute [^;]*;/g, '')}\n${head}`).replace('#include <map_fragment>', `#include <map_fragment>\n${color}`)
+      .replace('#include <normal_fragment_begin>', calm ? 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;' : '#include <normal_fragment_begin>')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.diffuseColor = vec3(1.0); material.diffuseContribution = vec3(1.0);') // light is measured without the colour
       .replace('#include <opaque_fragment>', `
-        vec3 raw = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, ${f(sat)}), 0.0); vec2 st = seat(raw); float more = 0.0; ${seat} vec3 nw = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
-        float full = max(dot(uSunPower, vec3(0.3333)), 0.01), day = dot(reflectedLight.directDiffuse, vec3(0.3333)) * 3.14159 / full, shine = dot(reflectedLight.directSpecular, vec3(0.3333)) / full, glow = dot(totalEmissiveRadiance, vec3(0.4));
+        vec3 raw = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, ${f(sat)}), 0.0); vec2 st = seat(raw); float more = 0.0; vec3 nw = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+        float full = max(dot(uSunPower, vec3(0.3333)), 0.01), day = dot(reflectedLight.directDiffuse, vec3(0.3333)) * 3.14159 / full, shine = dot(reflectedLight.directSpecular, vec3(0.3333)) / full, glow = dot(totalEmissiveRadiance, vec3(0.4)); ${seat}
         float t = min(day, 1.35) * 0.46 + 0.27 + nw.y * 0.07 + smoothstep(0.12, 0.5, shine) * 0.3 + glow + more + ${f(lift)};
         float at = clamp(st.y + 0.5 + (t - 0.5) * ${f(range)}, 0.0, 6.0); vec3 c = tone(st.x, at);
         c *= at >= 3.0 ? vec3(1.08, 0.86, 0.76) : vec3(0.74, 0.62, 0.92); // sunset: light tones warm, dark tones violet
@@ -98,7 +99,7 @@ export function pixelate(m, { color = '', head = '', vary = '', vert = '', seat 
         #include <opaque_fragment>
         gl_FragColor.a = ${ink === 'none' ? '1.0;' : ink === 'soft' ? '0.5;' : ''} ${ink === 'full' ? '' : '//'} 1.0 + floor((normal.x * 0.5 + 0.5) * 31.0 + 0.5) * 32.0 + floor((normal.y * 0.5 + 0.5) * 31.0 + 0.5); // the direction of the surface, for the outlines`);
   };
-  m.customProgramCacheKey = () => 'pixel' + [color, head, vary, vert, seat, ink, lift, range, sat].join('|'); return m;
+  m.customProgramCacheKey = () => 'pixel' + [color, head, vary, bend, seat, ink, calm, lift, range, sat].join('|'); return m;
 }
 
 // 4. THE PICTURE. pixel: width of one art pixel on the screen (2 = pixel art, 1 = finer, needs a stronger graphics chip).
@@ -145,5 +146,5 @@ export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 }
   async function warm() {
     const seen = []; scene.traverse(o => { seen.push([o, o.visible]); o.visible = true; }); renderer.setRenderTarget(world); await renderer.compileAsync(scene, camera); render(0); renderer.getContext().finish(); seen.forEach(([o, v]) => { o.visible = v; });
   }
-  resize(); setSun(-0.35, 0.16, 0.42); addEventListener('resize', resize); return { renderer, scene, camera, sun, render, resize, setSun, focus, warm };
+  resize(); setSun(-0.35, 0.16, 0.5); addEventListener('resize', resize); return { renderer, scene, camera, sun, render, resize, setSun, focus, warm };
 }

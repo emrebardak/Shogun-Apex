@@ -1,0 +1,67 @@
+// Everything you see of road and ground: asphalt, gutters, walls, rails, verges, slopes and far mountains, in one material.
+import * as THREE from '../../lib/three.module.min.js'; import { pixelate, ID } from '../look/pixel.js'; import { VERGE } from './land.js'; import { PARK } from '../rules/road.js';
+const { max, min, abs, floor, ceil, hypot } = Math;
+export const GRASS = `vec2 grass(vec2 p){ float g = noise(p * 0.3), q = noise(p * 1.1 + 9.0); return vec2(${ID.spring}, 2.7 + (g > 0.6 ? 0.8 : g < 0.36 ? -0.7 : 0.0) + (q > 0.7 ? 0.5 : 0.0)); } // the same for ground and blades, so they melt together`;
+const HEADER = `${GRASS}
+bool petal(vec2 p, float much){ if (much < 0.02) return false; float w = max(length(dFdx(p)), length(dFdy(p))), c = 0.11 * exp2(max(0.0, ceil(log2(w * 0.8 / 0.11)))); return hash(floor(p / c)) < much * 0.55; }`;
+const SEAT = `float kind = vWay.x, u = vWay.y, s = vWay.z, w = vWay.w; vec2 p = vW.xz; float sunny = smoothstep(0.02, 0.2, day);
+if (kind < 0.5) { // asphalt. u: metres from the middle, s: metres along, w: half the width
+  float a = abs(u), px = fwidth(u), big = noise(vec2(u * 0.3, s * 0.05)), track = min(abs(a - 1.0), abs(a - 2.7)); st = vec2(${ID.road}, 2.8 + (big > 0.62 ? 0.5 : big < 0.3 ? -0.45 : 0.0) - (track < 0.24 ? 0.3 : 0.0));
+  float cell = floor(s / 17.0), h1 = hash(vec2(cell, 3.0)); if (h1 < 0.4 && w < 9.0) { vec2 q = vec2(u - (h1 * 14.0 - 2.8), mod(s, 17.0) - 5.0); if (abs(q.x) < 1.35 && q.y > 0.0 && q.y < 3.0 + h1 * 16.0) st.y = 2.2; } // mended places
+  vec2 cr = vec2(u + noise(vec2(s * 0.7, 2.0)) * 1.6, s * 0.35); if (abs(noise(cr * 1.3) - 0.5) < 0.012 && noise(cr * 0.21 + 5.0) > 0.6 && px < 0.05) st.y -= 1.2;
+  float worn = noise(vec2(u * 6.0, s * 1.7)); if (w < 9.0) { if (abs(a - w + 0.42) < max(0.075, px * 0.7) && worn > 0.2) st = vec2(${ID.white}, 4.6); if (a < max(0.085, px * 0.7) && worn > 0.17) st = vec2(${ID.yellow}, 3.6); }
+  else if (u > 7.5 && u < 13.0 && abs(mod(s, 2.9) - 1.45) < max(0.06, fwidth(s) * 0.6)) st = vec2(${ID.white}, 4.4);
+  vec3 V = normalize(cameraPosition - vW); float mirror = max(dot(reflect(-V, normalize(nw + vec3(noise(p * 2.3) - 0.5, 0.0, noise(p * 2.3 + 40.0) - 0.5) * 0.22)), uSunDir), 0.0); more += sunny * (0.1 + pow(mirror, 7.0) * 0.3); if (petal(p, vPink * smoothstep(2.6, 0.2, w - a) + vPink * vPink * 0.16)) st = vec2(${ID.sakura}, 4.6);
+} else if (kind < 1.5) { st = vec2(${ID.stone}, u < 0.1 || u > 0.42 ? 3.4 : 0.9); if (abs(mod(s, 6.0) - 3.0) < 0.35) st.y = 2.6; if (petal(p, vPink * 0.9)) st = vec2(${ID.sakura}, 4.0); // gutter
+} else if (kind < 2.5) { // wall. u: metres above the road, w: height of the wall here
+  float part = hash(vec2(floor(s / 74.0), 8.0)); vec2 q = vec2(s, u) / 0.62, d = vec2(q.x + q.y, q.x - q.y) * 0.72, f = fract(d); float joint = max(0.09, fwidth(d.x) * 0.55);
+  if (part < 0.55) { st = vec2(${ID.stone}, 3.25 + floor(hash(floor(d)) * 3.0) * 0.4 - 0.4); if ((f.x < joint || f.y < joint) && joint < 0.45) st.y = 1.7; } else { st = vec2(${ID.stone}, 3.7); if (abs(mod(s, 4.0) - 2.0) < 0.05 || abs(u - 1.25) < 0.035) st.y = 2.0; if (abs(mod(s, 2.0) - 1.0) < 0.07 && abs(u - 0.6) < 0.07) st.y = 0.8; }
+  float run = noise(vec2(s * 1.9, u * 0.25)); if (run > 0.66) st.y -= 0.7; float moss = noise(vec2(s * 0.5, u * 1.4)) + smoothstep(0.7, 0.0, w - u) * 0.3; if (moss > 0.86) st = vec2(${ID.moss}, moss > 1.02 ? 3.1 : 2.5); more += sunny * 0.06;
+} else if (kind < 3.5) { st = vec2(${ID.stone}, 4.2); if (noise(p * 1.4) > 0.55) st = vec2(${ID.moss}, 3.2); more += sunny * 0.08; if (petal(p, vPink)) st = vec2(${ID.sakura}, 4.6);
+} else if (kind < 4.5) { // ground. u: metres outside the edge of the road
+  st = grass(p); float wild = noise(p * 0.22 + 4.0); if (u < 0.5 + wild * 0.5) st = vec2(${ID.sand}, 1.9 + (noise(p * 3.0) > 0.6 ? 0.5 : 0.0)); more += sunny * 0.1;
+  if (u > 5.0 + wild * 7.0) { st = vec2(${ID.bark}, wild > 0.55 ? 2.5 : 2.0); if (noise(p * 0.8) > 0.6) st = vec2(${ID.moss}, 2.3); }
+  if (nw.y < 0.74 + wild * 0.08) { float band = noise(vec2(vW.y * 1.5 + wild * 3.0, dot(p, vec2(0.12)))); st = vec2(${ID.stone}, 2.4 + (band > 0.6 ? 0.8 : band < 0.33 ? -0.8 : 0.0)); if (noise(p * 0.5 + vW.y * 0.4) > 0.62) st = vec2(${ID.moss}, 2.7); }
+  if (petal(p, vPink * 0.9)) st = vec2(${ID.sakura}, 4.5);
+} else if (kind < 5.5) { st = vec2(${ID.white}, 4.3); if (abs(mod(s, 4.0)) < 0.16) st.y = 2.8; if (noise(vec2(s * 2.1, u * 22.0)) > 0.86) st = vec2(${ID.clay}, 3.4); more += sunny * 0.05; // rail
+} else { // far forest: crowns as spots, light on the side of the sun
+  float L = length(cameraPosition - vW), k = L < 900.0 ? 0.11 : L < 2600.0 ? 0.045 : 0.016; vec2 q = p * k, o = normalize(uSunDir.xz) * 0.35; float n = noise(q), l = noise(q + o) * 0.6 + noise((q + o) * 2.1) * 0.4 - n * 0.6 - noise(q * 2.1) * 0.4, sort = noise(p * 0.006) + noise(p * 0.05) * 0.35;
+  st = sort > 0.86 ? vec2(${ID.spring}, 2.6) : vec2(${ID.cedar}, 2.5); if (noise(p * 0.03 + 30.0) > 0.8) st = vec2(${ID.sakura}, 3.0); st.y -= clamp(l * 5.0, -1.0, 1.0); }`;
+export const streetMaterial = () => pixelate(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), { vary: 'attribute vec4 way; attribute float pink; varying vec4 vWay; varying float vPink;', bend: 'vWay = way; vPink = pink;', head: HEADER, seat: SEAT });
+
+class Pile { // many strips in one mesh
+  p = []; n = []; w = []; k = []; i = [];
+  strip(rows, way, pinkAt, flip) { // rows of points; way(row, column) gives the four numbers for the shader
+    const W = rows[0].length, first = this.p.length / 3, v = rows.flat(), nor = v.map(() => [0, 0, 0]); for (let a = 0; a < rows.length - 1; a++) for (let b = 0; b < W - 1; b++) { const q = a * W + b, t = flip ? [q, q + W, q + 1, q + 1, q + W, q + W + 1] : [q, q + 1, q + W, q + W, q + 1, q + W + 1];
+      for (let j = 0; j < 6; j += 3) { const [A, B, C] = [v[t[j]], v[t[j + 1]], v[t[j + 2]]], x = B[0] - A[0], y = B[1] - A[1], z = B[2] - A[2], X = C[0] - A[0], Y = C[1] - A[1], Z = C[2] - A[2], c = [y * Z - z * Y, z * X - x * Z, x * Y - y * X]; for (let m = 0; m < 3; m++) { const o = nor[t[j + m]]; o[0] += c[0]; o[1] += c[1]; o[2] += c[2]; this.i.push(first + t[j + m]); } } }
+    rows.forEach((r, a) => r.forEach((P, b) => { const o = nor[a * W + b], l = hypot(...o) || 1; this.p.push(...P); this.n.push(o[0] / l, o[1] / l, o[2] / l); this.w.push(...way(a, b)); this.k.push(pinkAt ? pinkAt(P[0], P[2]) : 0); })); }
+  mesh(m) { const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['way', this.w, 4], ['pink', this.k, 1]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); g.setIndex(this.i); g.computeBoundingSphere(); const o = new THREE.Mesh(g, m); o.receiveShadow = true; return o; }
+}
+export function makeStreet(scene, road, land, material, pinkAt, from, to) {
+  const PART = 60, posts = [], rowsOf = (a, b) => { const r = []; for (let s = a; s <= b + 0.01; s += 2) r.push(min(s, road.length - 0.01)); return r; }, P = (s, side, e, y) => { const h = road.halfAt(s), q = road.point(s, side * (h + e)); q[1] = road.height(s, side * h) + y; return q; };
+  for (let a = from; a < to; a += PART) { const S = rowsOf(a, min(to, a + PART)), pile = new Pile(), high = new Pile(), park = S.some(s => s > PARK.s0 - 2 && s < PARK.s1 + 2);
+    pile.strip(S.map(s => [-1, -0.5, 0, 0.5, 1].map(k => road.point(s, -k * road.halfAt(s)))), (i, j) => [0, -(j / 2 - 1) * road.halfAt(S[i]), S[i], road.halfAt(S[i])], pinkAt);
+    for (const side of [1, -1]) { const W = S.map(s => land.wallAt(s, side)), G = (s, y) => { const q = P(s, side, VERGE, 0); q[1] = land.height(q[0], q[2]) - 0.12; return q; };
+      if (side > 0 && park) continue;
+      for (let i = 0; i < S.length; ) { const wall = W[i] > 0.15, j0 = i; while (i < S.length && (W[i] > 0.15) === wall) i++; const b = min(S.length, i + 1), R = S.slice(j0, b), H = W.slice(j0, b); if (R.length < 2) continue; // stretches with a wall, stretches without
+        if (wall) { const lean = h => 0.5 + h * 0.13; pile.strip(R.map(s => [[0, 0], [0.06, -0.24], [0.44, -0.24], [0.5, 0]].map(([e, y]) => P(s, side, e, y))), (r, c) => [1, [0, 0.1, 0.4, 0.5][c], R[r], 0], pinkAt, side > 0);
+          high.strip(R.map((s, r) => [P(s, side, 0.5, -0.02), P(s, side, lean(H[r]), H[r])]), (r, c) => [2, c * H[r], R[r], H[r]], null, side > 0); high.strip(R.map((s, r) => [P(s, side, lean(H[r]), H[r]), P(s, side, lean(H[r]) + 0.34, H[r])]), (r, c) => [3, c, R[r], 0], pinkAt, side > 0);
+          pile.strip(R.map((s, r) => [P(s, side, lean(H[r]) + 0.34, H[r] - 0.05), P(s, side, 2.4, H[r]), G(s)]), (r, c) => [4, 1.6 + c, 0, 0], pinkAt, side > 0); }
+        else pile.strip(R.map(s => [P(s, side, 0, 0), P(s, side, 0.9, -0.05), P(s, side, 2.4, -0.2), G(s)]), (r, c) => [4, [0, 0.9, 2.4, 3.4][c], 0, 0], pinkAt, side > 0); }
+      for (let i = 0; i < S.length - 1; ) { if (W[i] >= 0.9) { i++; continue; } const j0 = i; while (i < S.length && W[i] < 0.9) i++; const R = S.slice(j0, i); if (R.length < 2) continue; high.strip(R.map(s => [[0.5, 0.4], [0.42, 0.47], [0.42, 0.52], [0.5, 0.58], [0.42, 0.64], [0.42, 0.69], [0.5, 0.76]].map(([e, y]) => P(s, side, e, y))), (r, c) => [5, c * 0.06, R[r], 0], null, side > 0); for (const s of R) if (s % 4 < 0.01) posts.push([...P(s, side, 0.6, 0), s]); }
+    }
+    if (park) { const R = S.filter(s => s >= PARK.s0 && s <= PARK.s1); if (R.length > 1) pile.strip(R.map(s => [PARK.d + 1, 30, 20, 10, road.halfAt(s)].map(d => { const q = road.point(s, d); q[1] = road.val(road.y, s) - (d < 6 ? 0 : 0.0); return q; })), (r, c) => [0, [PARK.d + 1, 30, 20, 10, 4][c], R[r], 40], pinkAt); }
+    scene.add(pile.mesh(material)); if (high.i.length) { const o = high.mesh(material); o.castShadow = true; scene.add(o); } }
+  return { posts };
+}
+// The ground: fine squares beside the road, larger ones behind, the real mountains to the horizon
+export function makeGround(scene, road, land, material, pinkAt, box) {
+  const T = 40, tiles = new Map(), near = new Map(); for (let i = 0; i < road.N; i++) { const x = floor(road.x[i] / T), z = floor(road.z[i] / T); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const X = (x + a) * T, Z = (z + b) * T, d = hypot(max(X - road.x[i], 0, road.x[i] - X - T), max(Z - road.z[i], 0, road.z[i] - Z - T)), k = `${x + a},${z + b}`; near.set(k, min(near.get(k) ?? 99, d)); } }
+  const patch = (pile, x0, z0, n, c, kind, h, skip) => { const M = n + 3, H = [], at = (i, j) => H[j * M + i], first = pile.p.length / 3; for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) H.push(h(x0 + (i - 1) * c, z0 + (j - 1) * c)); // one ring more on each side: for the light, and as a skirt that closes gaps
+    for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const I = max(1, min(n + 1, i)), J = max(1, min(n + 1, j)), x = x0 + (I - 1) * c, z = z0 + (J - 1) * c, nx = at(I - 1, J) - at(I + 1, J), nz = at(I, J - 1) - at(I, J + 1), l = hypot(nx, 2 * c, nz); pile.p.push(x, at(I, J) - (i !== I || j !== J ? c * 0.9 : 0), z); pile.n.push(nx / l, 2 * c / l, nz / l); pile.w.push(kind, kind < 5 ? land.outside(x, z) : 0, 0, 0); pile.k.push(kind < 5 && c < 2 ? pinkAt(x, z) : 0); }
+    for (let j = 0; j < M - 1; j++) for (let i = 0; i < M - 1; i++) { if (skip?.(x0 + (i - 0.5) * c, z0 + (j - 0.5) * c)) continue; const q = first + j * M + i; pile.i.push(q, q + M, q + 1, q + 1, q + M, q + M + 1); } };
+  const inside = (x, z, m = 0) => x > box[0] - m && z > box[1] - m && x < box[2] + m && z < box[3] + m;
+  for (const [k, d] of near) { const [i, j] = k.split(',').map(Number); if (!inside((i + 0.5) * T, (j + 0.5) * T)) continue; const c = d < 9 ? 1.25 : 5, pile = new Pile(); patch(pile, i * T, j * T, T / c, c, 4, (x, z) => land.height(x, z, false)); const o = pile.mesh(material); o.castShadow = true; scene.add(o); tiles.set(k, 1); }
+  const covered = (x, z) => tiles.has(`${floor(x / T)},${floor(z / T)}`), N = land.near, B = 480; for (let x = -880; x < 2560; x += B) for (let z = -2880; z < 880; z += B) { const n = min(B, 2560 - x) / 20, pile = new Pile(); patch(pile, x, z, B / 20, 20, 6, (a, b) => land.raw(a, b) + (tiles.has(`${floor(a / T)},${floor(b / T)}`) ? 0 : 4), covered); scene.add(pile.mesh(material)); }
+  const F = land.far, wide = F.step * 2; for (let x = 0; x < 11; x += 2) for (let z = 0; z < 11; z += 2) { const pile = new Pile(); patch(pile, F.x0 + x * 10 * wide, F.z0 + z * 10 * wide, 20, wide, 6, (a, b) => land.raw(a, b) - (land.inNear(a, b) ? 25 : 0), (a, b) => a > -700 && a < 2300 && b > -2700 && b < 700); scene.add(pile.mesh(material)); }
+}
