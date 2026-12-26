@@ -2,7 +2,7 @@
 
 A drift game for desktop browsers. One mountain road, Mount Haruna in Japan, 7.7 km long, driven downhill at sunset in 3D pixel art.
 
-Status: **waiting for your OK. No game code exists yet.**
+Status: **waiting for your OK. No game code exists yet.** Version 2: real drifting with spins, manual gearbox, parking area at the top.
 Research behind this plan: [driving](../research/driving.md), [sound](../research/sound.md), [models](../research/models.md), [route](../research/route.md). Car model rules: [CAR-MODEL-GUIDE.md](CAR-MODEL-GUIDE.md).
 
 Marks used here: **measured** = calculated from real map data. **calculated** = real map data plus my guess for grip. **starting value** = a guess that nobody has driven yet, to be tuned in your test drives.
@@ -33,7 +33,7 @@ Marks used here: **measured** = calculated from real map data. **calculated** = 
 
 ## 2. The game in short
 
-- You choose a car and a colour, and start at the pass, 1170 m high. You drift down to Ikaho.
+- You start in a parking area at the pass, 1170 m high. There you look at your car and the view, choose car, colour and gearbox, and practise. Then you drift down to Ikaho.
 - **Drift run:** points and a clock. Best score and best time are saved in the browser, for each car.
 - **Free drive:** no points, no clock, start at one of four places on the road.
 - A perfect run would take about 5 minutes (calculated). A normal one will take 6 to 8.
@@ -41,12 +41,12 @@ Marks used here: **measured** = calculated from real map data. **calculated** = 
 
 | Section | From, to | What it is like |
 |---|---|---|
-| 1. The pass | 0 to 2.6 km | Water tower, first hairpin at 0.75 km, forest |
+| 1. The pass | 0 to 2.6 km | Parking area, water tower, first hairpin at 0.75 km, forest |
 | 2. The view | 2.6 to 4.9 km | Takane viewpoint, open valley side, fast corners, sharp turn at 4.3 km |
 | 3. The hairpins | 4.9 to 5.8 km | Four hairpins in a row, the heart of the map. The famous "five" are four in reality |
 | 4. Down to Ikaho | 5.8 to 7.7 km | Faster and wider, a bridge at 7.3 km, one last hairpin, the town lights |
 
-**Not in the first version:** customizing cars, other drivers, traffic, damage, manual gears, gamepad, phones, online scores, night, rain, a second map.
+**Not in the first version:** customizing cars, other drivers, traffic, damage, gamepad, phones, online scores, night, rain, a second map.
 
 ---
 
@@ -92,63 +92,108 @@ Mapped guardrails are used where the map has them. The rest follows the slope.
 
 ## 4. Driving
 
-**Idea:** no tyre simulation. The drift angle is something the game controls directly. The car cannot spin out, leaving a drift is always smooth, and a slope never pulls you sideways.
+**Goal: real drifting, not too easy, not too hard.** The car slides because its rear tyres lose grip, not because the game switches to a "drift mode". You balance it with throttle and steering, and you can spin.
+
+How I know it is right, with you as the judge:
+
+- in the first 10 minutes you spin a few times, but understand why
+- after about 10 minutes you hold one hairpin drift from start to end
+- after about an hour you connect all four hairpins
 
 ### Keys
 
 | Key | What it does |
 |---|---|
 | `W` / `↑` | Throttle |
-| `S` / `↓` | Brake, then reverse |
+| `S` / `↓` | Brake. In automatic also reverse when standing |
 | `A` `D` / `←` `→` | Steer |
 | `Space` | Handbrake |
-| `R` | Back on the road, or restart when held |
+| `E` / `Q` | Gear up / gear down (manual) |
+| `F` | Clutch kick: a short shock to the rear wheels that starts a drift |
+| `R` | Back on the road. Hold to restart |
+| `V` | Look around, when standing in the parking area |
+| `H` | Hide all texts |
 | `Esc` / `P` | Pause |
 | `M` | Sound off and on |
 
-Gears are automatic.
+`Ctrl` and `Shift` are left free on purpose: `Ctrl` + `W` closes the browser tab, and pressing `Shift` five times opens a Windows message.
+
+### Gearbox
+
+You choose **automatic or manual** in the parking area. It is saved.
+
+- AE86 type: 5 gears. R34 type: 6 gears. Real gear ratios of both cars.
+- The gear matters in a drift. Too high: no power, the slide dies. Too low: the revs hit the limit and the car gets nervous. Second and third are the drift gears.
+- Shifting takes about a fifth of a second without power. That moves weight forward and can help to start a slide.
+- Shifting down is refused when the engine would turn too fast. You hear a short click.
+- Reverse: gear down from first while standing.
+- The screen shows the gear large, with a rev bar that flashes when it is time to shift.
+- Automatic keeps its gear while you drift, so it never shifts in the middle of a slide.
 
 ### Drifting
 
-- **Start:** steer + tap handbrake. Or steer hard + tap brake. Or lift off and press the throttle again while steering.
-- **Hold:** keep the throttle down. The game counter-steers for you, and the front wheels show it.
-- **Shape:** steering into the corner tightens the line and gives more angle. Steering against it opens the line. With no key, the game helps a little to follow the road.
-- **Change side:** steer the other way + tap handbrake.
-- **End:** let go of steering, or counter-steer for half a second.
-- **Reward:** after a clean drift of 1.5 seconds or more, the car gets a short extra push with a flame from the exhaust. So drifting is not only pretty, it also saves time.
+- **Start:** handbrake, clutch kick, a hard flick left and right, braking late into the corner, or simply too much throttle in second gear.
+- **Hold:** more throttle gives more angle and a wider line. Less throttle brings the car back. Counter-steer to catch it.
+- **Connect:** lift off, let the weight swing over, catch it on the other side.
+- **Mistakes:** too much throttle or a late counter-steer ends in a spin. Lifting off suddenly makes the car snap back. A spin costs time and the open points, nothing else.
+
+### Help that stays hidden
+
+Keys are only on or off, so a fully real car would be undriveable. The game helps in four places:
+
+1. **Front wheels turn partly into the slide by themselves,** as they do in a real car when you loosen the wheel. About half of the counter-steer is done for you, the rest is yours.
+2. **Keys work softly.** Steering and throttle move quickly but not at once.
+3. **A soft edge.** From about 50 degrees the car resists turning further. From about 65 degrees it spins.
+4. **Tyres lose grip gently** past their limit, not suddenly.
+
+The strength of this help is **one number**, from 0 to 1, starting at 0.5. That is how we find "not too easy, not too hard" in your test drive.
 
 ### The two cars (starting values)
 
 | | AE86 type "Suzume 1600" | R34 type "Raijin GT" |
 |---|---|---|
-| Character | Light and playful. Changes side quickly, big angles | Heavy and strong. Calm, wide, pulls hard out of corners |
-| Real base | 940 kg, 130 PS, rear wheels | 1560 kg, 280 PS, all wheels |
-| Top speed | 195 km/h | 248 km/h |
-| Acceleration limit | 5 m/s² | 8 m/s² |
-| Cornering grip, drifting | 13, 11.5 m/s² | 15, 13 m/s² |
-| Drift angle low / normal / high | 15 / 32 / 52° | 10 / 24 / 40° |
-| Speed of angle change | fast (7) | slower (5) |
+| Character | Light and nervous. Swings quickly, needs speed and good timing | Heavy and strong. Slides wide, pulls itself out with all four wheels |
+| Weight, wheelbase | 940 kg, 2.40 m | 1560 kg, 2.665 m |
+| Power | 180 PS. The real one has 130, too little to hold long slides | 280 PS, as on paper |
+| Driven wheels | Rear | Rear. Up to 40 % goes to the front when the rear slips |
 | Highest revs | 7700 | 8000 |
+| Gears | 3.587, 2.022, 1.384, 1.000, 0.861, final 4.30 | 3.827, 2.360, 1.685, 1.312, 1.000, 0.793, final 3.545 |
+| Tyre grip front, rear | 1.05, 1.00 g | 1.10, 1.08 g |
+| Grip left when sliding | 85 % | 85 % |
+| Most steering | 40° | 36° |
+| Easier for | playing after some practice | the first runs |
 
 The names are invented (sparrow, and thunder god). You can change them.
 
 ### The rules inside
 
-- The driving runs 120 times a second, apart from the picture, so it feels the same on every screen.
-- State: position, speed, direction of travel, drift angle, how fast the angle changes, steering, grip or drift, side.
-- Order in each step: keys, steering, place on road, mode, speed, direction and angle, position, border, points.
-- Grip: `turn = steer * min(grip/speed, speed*tan(wheel angle)/wheelbase)`
-- Drift: `turn = side * driftGrip * (0.6 + 0.55*into) / speed`, where `into` goes from -1 (steering against) to 1 (steering into the corner). With no key pressed, 35 % of the turn follows the road.
-  This differs from the researcher's formula. With that one, the car would always turn at almost full grip and hit the inside of gentle corners.
-- Angle: a spring moves it to its target. It never jumps.
-- A drift can start above 9 m/s (32 km/h) and ends below 6 m/s.
-- Slope: 60 % of real gravity, only along the direction of travel.
+- 240 steps a second, apart from the picture, so it feels the same on every screen.
+- The car has forward speed, side speed and turning speed. The front and rear axle each have one tyre force that depends on how much they slide. Ideas come from Marco Monster's paper and `carphysics2d` (MIT).
+- The rear wheels have their own turning speed, driven by engine and gear. Pushing and holding sideways share the same grip, so wheelspin makes the rear slide.
+- Weight moves forward under braking and back under throttle.
+- Below about 18 km/h it changes softly to simple steering, because tyre formulas shake at low speed.
+- Full gravity along and across the slope.
 
-**A risk to watch:** real hairpins are slow, about 45 km/h even when driven perfectly (calculated). If that feels boring in your test drive, I raise the grip or the width there, not the shape of the road.
+This replaces the simpler model from the first version of this plan, where the game controlled the angle and a spin was impossible. The notes in `research/driving.md` describe that older idea; camera, points, smoke and borders from there are still used.
+
+**Two risks:** this kind of driving needs more tuning, so stage 1 will take more rounds with you. And real hairpins are slow, about 45 km/h even when driven perfectly (calculated). If that feels boring, I change grip or width there, not the shape of the road.
 
 ### Hitting the border
 
-You slide along it. A light touch costs little speed, a hard hit up to half. Scraping slows you slowly. Hits over 45 degrees end the drift. If the car stands still for 3 seconds against a border, a hint shows `R`.
+You slide along it. A light touch costs little speed, a hard hit up to half. A hard hit can also turn the car. If you stand still against a border for 3 seconds, a hint shows `R`.
+
+### The parking area at the top
+
+The game starts here. The map shows a real free parking place 40 m after the start, next to the pass, so it goes exactly there. I make it larger, about 45 x 30 m.
+
+- **Look at the car:** drag with the mouse to go round it, wheel to zoom from 3 to 15 m. You see it in the sunset, with lights on and the engine running quietly.
+- **Look at the view:** trees are open towards the sun and the valley, with mountain layers behind. A railing, a bench, vending machines with warm light, the water tower, a map board, and a small torii near the road. The real map has the tower, and a torii 150 m away.
+- **Choose here:** car, colour, gearbox, drift run or free drive. No separate menu picture, you are already in the world.
+- **Practise here:** enough room for circles and figure eights, without points.
+- **Go:** drive out to the road. The clock starts at the line by the water tower.
+- `H` hides all texts, for a clean picture.
+
+This look-around camera works only while standing. While driving there is one chase camera, as you wanted.
 
 ---
 
@@ -172,8 +217,8 @@ One chase camera, as you asked.
 
 | | Model | Why this one |
 |---|---|---|
-| R34 type | [Mitya Petrov](https://sketchfab.com/models/ed93a7945368404285b16cffb5888a43/embed), 6.2k triangles | Four separate wheels, no textures, no logo seen, no sign of being taken from a game |
-| AE86 type | [IvOfficial](https://poly.pizza/m/ZEFWmOPSgh), 12k triangles | Many separate parts, right size. Has real lettering, which I remove |
+| R34 type | [Mitya Petrov](https://sketchfab.com/3d-models/nissan-skyline-r34-gt-r-collab-ed93a7945368404285b16cffb5888a43), 6.2k triangles | Four separate wheels, 14 materials (good for colours and lights), no textures, no logo seen, no sign of being taken from a game |
+| AE86 type | [IvOfficial](https://poly.pizza/m/ZEFWmOPSgh), 12k triangles | Many separate parts, right size. But only one material with one small picture for all colours, so I must split it by colour. Has real lettering, which I remove. **The less certain one of the two** |
 
 **First step after your OK:** I open both files and list parts, materials, logos and holes. The question is whether paint, glass and tail lights are separate. If not, colours and brake lights would not work, and that car goes to plan B. You get the answer before stage 1 starts.
 
@@ -232,7 +277,7 @@ Yellow centre line, mirrors and wall positions are typical for such roads but no
 
 ### Screen texts
 
-Pixel font Jersey 10 (has Turkish letters), square corners, hard shadows, one accent colour: sunset orange. While driving you see: speed, revs, drift points with multiplier, time, and a small line of the road with your place on it. Nothing in the middle of the screen.
+Pixel font Jersey 10 (has Turkish letters), square corners, hard shadows, one accent colour: sunset orange. While driving you see: speed, gear, revs, drift points with multiplier, time, and a small line of the road with your place on it. Nothing in the middle of the screen.
 
 ---
 
@@ -243,7 +288,7 @@ Real recordings only, cut from the files in section 11.
 - **Engine:** idle, four loops under throttle and three without, for each car. Two neighbours are mixed by revs. Gear changes drop the revs like the real gear ratios.
 - **R34 type:** turbo whine is inside the recording, blow-off sound when you lift.
 - **Drift:** a light and a hard screech, mixed by slip, never quite the same twice.
-- **Also:** exhaust pops with the push, handbrake, gear click, scraping and hits, wind that grows with speed, forest and birds when you are slow. The evening cicada only if you choose summer.
+- **Also:** exhaust pops when you lift off or shift at high revs, handbrake, gear click, scraping and hits, wind that grows with speed, forest and birds when you are slow. The evening cicada only if you choose summer.
 - **Loops:** repeated inside the file, not from its start to its end, because MP3 adds a small gap there.
 - **Missing for now:** clean turbo whistle and tyre rolling. I leave them out rather than make them from noise.
 - **Weak point:** the engines are other cars of the same type (a Renault four-cylinder, a Toyota Supra). The Supra page warns of some distortion.
@@ -256,7 +301,7 @@ Real recordings only, cut from the files in section 11.
 - Points each second: `100 x speed (0.5 to 2) x angle (0.5 to 1.7)`, from 10° and 29 km/h.
 - Multiplier: plus 1 for every 2 seconds of drift, up to x5. You have 1.5 seconds to connect the next drift.
 - Close to the guardrail: x1.5 under 1 m, x2 under 40 cm.
-- When a chain ends cleanly, its points are banked. A hard hit loses the open chain, never the banked points.
+- When a chain ends cleanly, its points are banked. A hard hit or a spin loses the open chain, never the banked points.
 - Saved in the browser: best score, best time and best section times for each car. If the browser blocks saving, the game still runs.
 
 ---
@@ -287,7 +332,8 @@ tests/   road  car  score  lang
 **Tests (`npm test`)**
 
 - Road: length, no crossing edges, no step in height, place search never jumps to the neighbour road.
-- Car: 10,000 random key presses never give a broken number, never leave the road, never pass the angle limit. Same result at 60 and 165 pictures a second. A simple computer driver gets both cars from start to finish.
+- Car: 10,000 random key presses never give a broken number and never leave the road, and the car can always drive on after a spin. Same result at 60 and 165 pictures a second. A simple computer driver gets both cars from start to finish, and holds a 30 degree drift in a circle for 5 seconds with keys only. Without counter-steer the same drift must end in a spin.
+- Gears: shifting up and down, refused down-shift, reverse, rev limit, automatic keeps its gear in a slide.
 - Points: chains, multiplier, loss on a hit.
 - Languages: every text has a Turkish version.
 
@@ -325,12 +371,12 @@ The original Freesound files sound better than previews but need an account. If 
 Each stage ends with something you open and try. **I stop there and wait for you.**
 
 ### Stage 1: driving feel
-Grey road without scenery, but already the whole 7.7 km with real heights. Simple box car, both sets of car values, camera, borders, tests. It starts at the hairpins, and keys 1 to 4 jump to each section.
-**You:** drive it. Is it easy to start and hold a drift? Hairpins too slow? Fast corners good? Wide enough? Camera good? Is the full run too long? We repeat until it is fun. Everything else depends on this.
+Grey road without scenery, but already the whole 7.7 km with real heights. Simple box car, both sets of car values, automatic and manual gearbox, camera, borders, tests. It starts in the flat parking area, where you can practise circles, and keys 1 to 4 jump to each section. A slider sets the amount of help.
+**You:** drive it. Can you start a drift on purpose and hold it? Too easy or too hard? Are the gear keys comfortable? Hairpins too slow? Fast corners good? Wide enough? Camera good? Is the full run too long? We repeat until it is fun. Everything else depends on this.
 
 ### Stage 2: the look
-Only the hairpin part, 4.9 to 5.8 km, finished: sunset, ground, trees, walls, rails, smoke, tyre marks, both cars.
-**You see:** pictures from the road, and each car turning slowly. Then you drive it.
+The hairpin part, 4.9 to 5.8 km, and the parking area, finished: sunset, ground, trees, walls, rails, smoke, tyre marks, both cars.
+**You see:** both cars in the parking area at sunset, then you drive the hairpins.
 **You decide:** colours, pixel size, cars good enough or plan B.
 
 ### Stage 3: sound
@@ -341,7 +387,7 @@ The look of stage 2 on all 7.7 km, with the four sections and their places. A fu
 **You:** drive from top to bottom. Which part is boring, which corner is unfair?
 
 ### Stage 5: the game around it
-Menu with car choice, drift run and free drive, points, saved bests, result screen, pause, settings (sound, shake, detail), a short tutorial that ends each step when you really do it, English and Turkish, credits.
+Choices in the parking area, drift run and free drive, points, saved bests, result screen, pause, settings (sound, shake, detail), a short tutorial that ends each step when you really do it, English and Turkish, credits.
 **You:** play as a new player, and read the Turkish.
 
 ### Stage 6: finish
@@ -370,7 +416,7 @@ This is not legal advice.
 
 | Risk | What I do |
 |---|---|
-| Driving is not fun | Stage 1 has nothing else in it. All values are in one place and quick to change |
+| Driving is too hard, too easy or not fun | Stage 1 has nothing else in it. Help is one number. All values are in one place and quick to change |
 | Free cars look bad or have hidden problems | Files checked before stage 1, pictures in stage 2. Plan B: cars built from code. If those look too simple, a free program (Blender) or your own model would help |
 | Hairpins too narrow or slow | Width and grip are single numbers |
 | Far trees and rails flicker while moving | Thick shapes, simple far versions, and I compare pictures in a row, not single ones |
