@@ -2,7 +2,7 @@
 
 A drift game for desktop browsers. One mountain road, Mount Haruna in Japan, 7.7 km long, driven downhill at sunset in 3D pixel art.
 
-Status: **approved. Stage 1, fourth round: new handling in the manner of CarX, new racing line; slides now also start from the throttle.** Version 2: real drifting with spins, manual gearbox, parking area at the top.
+Status: **approved. Stage 1: drifting is taken out for now (your decision). Clean grip driving stays. Drifting comes back as its own stage, see section 12.** Version 2: real drifting with spins, manual gearbox, parking area at the top.
 Research behind this plan: [driving](../research/driving.md), [sound](../research/sound.md), [models](../research/models.md), [route](../research/route.md). Car model rules: [CAR-MODEL-GUIDE.md](CAR-MODEL-GUIDE.md).
 
 Marks used here: **measured** = calculated from real map data. **calculated** = real map data plus my guess for grip. **starting value** = a guess that nobody has driven yet, to be tuned in your test drives.
@@ -92,13 +92,7 @@ Mapped guardrails are used where the map has them. The rest follows the slope.
 
 ## 4. Driving
 
-**Goal: real drifting, not too easy, not too hard.** The car slides because its rear tyres lose grip, not because the game switches to a "drift mode". You balance it with throttle and steering, and you can spin.
-
-How I know it is right, with you as the judge:
-
-- in the first 10 minutes you spin a few times, but understand why
-- after about 10 minutes you hold one hairpin drift from start to end
-- after about an hour you connect all four hairpins
+**Now: clean grip driving.** The tyres always hold. Too fast into a corner, the car runs wide. The brake and the handbrake only make the car slower. Everything about drifting in this section is on hold until its own stage.
 
 ### Keys
 
@@ -109,7 +103,6 @@ How I know it is right, with you as the judge:
 | `A` `D` / `←` `→` | Steer |
 | `Space` | Handbrake |
 | `E` / `Q` | Gear up / gear down (manual) |
-| `F` | Clutch kick: a short shock to the rear wheels that starts a drift |
 | `R` | Back on the road. Hold to restart |
 | `V` | Look around, when standing in the parking area |
 | `H` | Hide all texts |
@@ -123,32 +116,25 @@ How I know it is right, with you as the judge:
 You choose **automatic or manual** in the parking area. It is saved.
 
 - AE86 type: 5 gears. R34 type: 6 gears. Real gear ratios of both cars.
-- The gear matters in a drift. Too high: no power, the slide dies. Too low: the revs hit the limit and the car gets nervous. Second and third are the drift gears.
-- Shifting takes about a fifth of a second without power. That moves weight forward and can help to start a slide.
+- Shifting takes about a fifth of a second without power.
 - Shifting down is refused when the engine would turn too fast. You hear a short click.
 - Reverse: gear down from first while standing.
 - The screen shows the gear large, with a rev bar that flashes when it is time to shift.
-- Automatic keeps its gear while you drift, so it never shifts in the middle of a slide.
 
-### Drifting (fourth version, new from the start)
+### Drifting: on hold
 
-Goal, in your words: smooth, easy for everyone, between arcade and real, like CarX. The car has two ways to drive that flow into each other.
+Four versions were tried. None felt right to you:
 
-- **Gripping:** on straights and at the corner exit the rear never lets go, also with full throttle. Short taps of the arrow also keep the grip.
-- **Sliding:** hold the arrow into the corner and the throttle for a moment. The handbrake or the clutch kick start it sooner, and everywhere. A very short tap counts, and it does not matter which key comes first. The front wheels then steer into the slide by themselves and hold an angle of about 38 degrees.
-- **Arrow into the corner:** more angle, tighter. **No arrow:** less angle, faster. **Arrow the other way:** small angle, or a change into the next corner.
-- **End:** let go of the arrow. The car is straight again in about 0.6 seconds, without a swing to the other side.
-- **Fast corners:** smaller angle, more speed.
-- **Hidden help from the road:** in a slide the car follows the bend a little and keeps away from the inside wall.
-- **Foot brake:** only makes the car slower, never turns it.
+1. Free physics with a little help: fun idea, too hard. Git commit `5dae681`.
+2. The game sets the angle by itself: felt broken. `41a4d66`.
+3. Version 1, a bit easier: still hard, slid out at the corner exit. `7fb648b`.
+4. Automatic counter-steer in the manner of CarX: also not liked. `5b356be`.
 
-Three sliders in the panel, for your test drive: counter-steer, drift angle, grip. The best values become fixed later.
-
-Tested with a player who only holds arrow and throttle and never counter-steers. The third version spun in 20 of 24 corners with that player, this one in none.
+**Before version 5:** collect exactly what feels wrong and one game or video that feels right, then try small variants side by side in the parking area.
 
 ### Racing line
 
-Arrows on the road: outside, inside, outside, chosen for the best time on this road. Green: throttle. Yellow: lift. Red: brake now, at the speed you have. In a slide it allows more speed. Key L turns it off.
+Arrows on the road: outside, inside, outside, chosen for the best time on this road. Green: throttle. Yellow: lift. Red: brake now, at the speed you have. Key L turns it off.
 
 ### Runs
 
@@ -174,9 +160,8 @@ The names are invented (sparrow, and thunder god). You can change them.
 
 - 240 steps a second, apart from the picture, so it feels the same on every screen.
 - The car has forward speed, side speed and turning speed. The front and rear axle each have one tyre force that depends on how much they slide. Ideas come from Marco Monster's paper and `carphysics2d` (MIT).
-- Gripping: holding sideways comes first, the throttle only gets the grip that is left. Sliding: spinning wheels still keep side grip ("drift grip").
-- Steering is worked out backwards: wanted turning speed, then the side force that makes it, then the wheel angle that gives that force. That is why the counter-steer looks and acts so exactly.
-- Ideas for drift grip and drift hold: [Vehicle Fundamentals](https://vehicle-fundamentals.prototypeeverything.com/assists/drift/) (code MIT-0). CarX itself does not publish how it works, only players describe it.
+- Holding sideways comes first, the throttle only gets the grip that is left.
+- Steering is worked out backwards: wanted turning speed, then the side force that makes it, then the wheel angle that gives that force.
 - Below about 18 km/h it changes softly to simple steering, because tyre formulas shake at low speed.
 - Full gravity along and across the slope.
 
@@ -374,8 +359,8 @@ The original Freesound files sound better than previews but need an account. If 
 Each stage ends with something you open and try. **I stop there and wait for you.**
 
 ### Stage 1: driving feel
-Grey road without scenery, but already the whole 7.7 km with real heights. Simple box car, both sets of car values, automatic and manual gearbox, camera, borders, tests. It starts in the flat parking area, where you can practise circles, and keys 1 to 4 jump to each section. A slider sets the amount of help.
-**You:** drive it. Can you start a drift on purpose and hold it? Too easy or too hard? Are the gear keys comfortable? Hairpins too slow? Fast corners good? Wide enough? Camera good? Is the full run too long? We repeat until it is fun. Everything else depends on this.
+Grey road without scenery, but already the whole 7.7 km with real heights. Simple box car, both sets of car values, automatic and manual gearbox, camera, borders, tests. It starts in the flat parking area, where you can practise circles, and keys 1 to 4 jump to each section.
+**You:** drive it. Are the gear keys comfortable? Hairpins too slow? Fast corners good? Wide enough? Camera good? Is the full run too long? We repeat until it is fun. Everything else depends on this.
 
 ### Stage 2: the look
 The hairpin part, 4.9 to 5.8 km, and the parking area, finished: sunset, ground, trees, walls, rails, smoke, tyre marks, both cars.
@@ -388,6 +373,10 @@ First a simple page with a button for every sound and a slider for engine revs. 
 ### Stage 4: the whole mountain
 The look of stage 2 on all 7.7 km, with the four sections and their places. A full run by the computer driver, speed measured on the weak chip, every place looked at once.
 **You:** drive from top to bottom. Which part is boring, which corner is unfair?
+
+### Stage 4b: drifting
+It must come before stage 5, because points, tutorial and run times depend on it. The world is built so that it fits later: 8 m road, 10 m hairpins, a camera that can swing, tyre marks and smoke that follow the slip of the tyres.
+**You:** try variants in the parking area and pick one.
 
 ### Stage 5: the game around it
 Choices in the parking area, drift run and free drive, points, saved bests, result screen, pause, settings (sound, shake, detail), a short tutorial that ends each step when you really do it, English and Turkish, credits.
