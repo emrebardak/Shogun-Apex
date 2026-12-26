@@ -2,7 +2,7 @@
 
 A drift game for desktop browsers. One mountain road, Mount Haruna in Japan, 7.7 km long, driven downhill at sunset in 3D pixel art.
 
-Status: **approved. Stage 1, third round: first drift mechanic again but a bit easier, calm brake, handbrake with more grip, racing line and shorter runs.** Version 2: real drifting with spins, manual gearbox, parking area at the top.
+Status: **approved. Stage 1, fourth round: new handling in the manner of CarX, new racing line.** Version 2: real drifting with spins, manual gearbox, parking area at the top.
 Research behind this plan: [driving](../research/driving.md), [sound](../research/sound.md), [models](../research/models.md), [route](../research/route.md). Car model rules: [CAR-MODEL-GUIDE.md](CAR-MODEL-GUIDE.md).
 
 Marks used here: **measured** = calculated from real map data. **calculated** = real map data plus my guess for grip. **starting value** = a guess that nobody has driven yet, to be tuned in your test drives.
@@ -18,7 +18,7 @@ Marks used here: **measured** = calculated from real map data. **calculated** = 
 | 1 | Where is the finish? | **7.7 km**, at the top of Ikaho's old stone steps | Most natural end, and before the town with its traffic lights | 8.6 km, at the Ikaho traffic light |
 | 2 | How wide is the road? | **8 m, and 10 m in hairpins.** The line of the road stays exact | A 4.5 m car that slides sideways needs room. The real road is described as fairly wide, with three lanes in places, but no source gives its width in metres | Real width, clearly harder |
 | 3 | Where is the sun? | **Chosen for the picture:** low in the north-north-west | The real sun is behind the driver, and the mountain keeps most of the road in shadow. With my choice the sun is in view in about a third of the whole road and in more than half of the hairpin part (measured from the road's direction only; hills and trees will hide it sometimes) | True midsummer sun: seen much less |
-| 4 | Which season? | **Early autumn:** red and orange maples between dark green cedars, golden grass | Most colour, which you asked for. This replaces the midsummer idea from my earlier message | Midsummer, all green, with the evening cicadas |
+| 4 | Which season? | **Spring (you changed it):** pink cherries between dark green cedars, fresh grass, a few red maples, petals in the air | Most colour, which you asked for. This replaces the midsummer idea from my earlier message | Midsummer, all green, with the evening cicadas |
 | 5 | Which cars first? | **Two free models, cleaned up by me** (section 6). If they are not good enough, I build the cars myself | You asked for free models first. **The model researcher advised the opposite:** build both, because no free model has all parts separate. I open both files first and tell you the result before anything else is built | Build both from the start |
 | 6 | Downloads | The list in section 11 | | |
 
@@ -130,33 +130,25 @@ You choose **automatic or manual** in the parking area. It is saved.
 - The screen shows the gear large, with a rev bar that flashes when it is time to shift.
 - Automatic keeps its gear while you drift, so it never shifts in the middle of a slide.
 
-### Drifting
+### Drifting (fourth version, new from the start)
 
-- **Start:** handbrake, clutch kick, a hard flick left and right, or simply too much throttle in second gear.
-- **Hold:** more throttle gives more angle and a wider line. Less throttle brings the car back. Counter-steer to catch it.
-- **Connect:** lift off, let the weight swing over, catch it on the other side.
-- **Mistakes:** too much throttle or a late counter-steer ends in a spin. Lifting off suddenly makes the car snap back. A spin costs time and the open points, nothing else.
+Goal, in your words: smooth, easy for everyone, between arcade and real, like CarX. The car has two ways to drive that flow into each other.
 
-### Help that stays hidden
+- **Gripping:** the rear never lets go by itself, also with full throttle at the corner exit.
+- **Sliding, only on purpose:** hold the arrow into the corner and the throttle, tap the handbrake (or the clutch kick). The front wheels then steer into the slide by themselves and hold an angle of about 38 degrees.
+- **Arrow into the corner:** more angle, tighter. **No arrow:** less angle, faster. **Arrow the other way:** small angle, or a change into the next corner.
+- **End:** let go of the arrow. The car is straight again in about 0.6 seconds, without a swing to the other side.
+- **Fast corners:** smaller angle, more speed.
+- **Hidden help from the road:** in a slide the car follows the bend a little and keeps away from the inside wall.
+- **Foot brake:** only makes the car slower, never turns it.
 
-Keys are only on or off, so a fully real car would be undriveable. The game helps in four places:
+Three sliders in the panel, for your test drive: counter-steer, drift angle, grip. The best values become fixed later.
 
-1. **Front wheels turn partly into the slide by themselves,** as they do in a real car when you loosen the wheel. About a third of the counter-steer is done for you, the rest is yours.
-2. **Keys work softly.** Steering and throttle move quickly but not at once.
-3. **A soft edge.** From about 50 degrees the car resists turning further. From about 65 degrees it spins.
-4. **Tyres lose grip gently** past their limit, not suddenly.
-
-### After your test drives
-
-A full arcade layer was tried and taken out again: you liked the first drift mechanic better. What stays from your wishes:
-
-- **A bit easier:** help is **one number**, from 0 to 1. It now starts at 0.45, the first version had 0.3.
-- **Foot brake:** it only makes the car slower. It never turns the car and never starts a slide.
-- **Handbrake:** the rear wheels do not lock fully, so the rear keeps more grip. A short pull gives a smaller angle, a one-second pull no longer spins the car.
+Tested with a player who only holds arrow and throttle and never counter-steers. The third version spun in 20 of 24 corners with that player, this one in none.
 
 ### Racing line
 
-Arrows on the road along the smoothest way. Green: throttle. Yellow: lift. Red: brake now. The colour compares your real speed with the speed the corner allows, so it also shows where braking must begin. During a slide it allows more speed. Key L turns it off.
+Arrows on the road: outside, inside, outside, chosen for the best time on this road. Green: throttle. Yellow: lift. Red: brake now, at the speed you have. In a slide it allows more speed. Key L turns it off.
 
 ### Runs
 
@@ -166,14 +158,13 @@ Upper half (0.09 to 3.8 km), lower half (3.8 to 7.7 km, with the hairpins) and t
 
 | | AE86 type "Suzume 1600" | R34 type "Raijin GT" |
 |---|---|---|
-| Character | Light and nervous. Swings quickly, needs speed and good timing | Heavy and strong. Slides wide, pulls itself out with all four wheels |
+| Character | Light and nervous. Swings further, about 38 degrees | Heavy and strong. Smaller angle, more speed |
 | Weight, wheelbase | 940 kg, 2.40 m | 1560 kg, 2.665 m |
 | Power | 180 PS. The real one has 130, too little to hold long slides | 280 PS, as on paper |
-| Driven wheels | Rear | Rear. Up to 22 % goes to the front when the rear slips |
+| Driven wheels | Rear | Rear |
 | Highest revs | 7700 | 8000 |
 | Gears | 3.587, 2.022, 1.384, 1.000, 0.861, final 4.30 | 3.827, 2.360, 1.685, 1.312, 1.000, 0.793, final 3.545 |
-| Tyre grip front, rear | 1.06, 1.00 g | 1.08, 1.00 g |
-| Grip left when sliding | 85 % | 85 % |
+| Tyre grip | 1.6 g | 1.65 g |
 | Most steering | 40° | 36° |
 | Easier for | playing after some practice | the first runs |
 
@@ -183,14 +174,11 @@ The names are invented (sparrow, and thunder god). You can change them.
 
 - 240 steps a second, apart from the picture, so it feels the same on every screen.
 - The car has forward speed, side speed and turning speed. The front and rear axle each have one tyre force that depends on how much they slide. Ideas come from Marco Monster's paper and `carphysics2d` (MIT).
-- The rear wheels have their own turning speed, driven by engine and gear. Pushing and holding sideways share the same grip, so wheelspin makes the rear slide.
-- Weight moves forward under braking and back under throttle.
+- Gripping: holding sideways comes first, the throttle only gets the grip that is left. Sliding: spinning wheels still keep side grip ("drift grip").
+- Steering is worked out backwards: wanted turning speed, then the side force that makes it, then the wheel angle that gives that force. That is why the counter-steer looks and acts so exactly.
+- Ideas for drift grip and drift hold: [Vehicle Fundamentals](https://vehicle-fundamentals.prototypeeverything.com/assists/drift/) (code MIT-0). CarX itself does not publish how it works, only players describe it.
 - Below about 18 km/h it changes softly to simple steering, because tyre formulas shake at low speed.
 - Full gravity along and across the slope.
-
-This replaces the simpler model from the first version of this plan, where the game controlled the angle and a spin was impossible. The notes in `research/driving.md` describe that older idea; camera, points, smoke and borders from there are still used.
-
-**Two risks:** this kind of driving needs more tuning, so stage 1 will take more rounds with you. And real hairpins are slow, about 45 km/h even when driven perfectly (calculated). If that feels boring, I change grip or width there, not the shape of the road.
 
 ### Hitting the border
 
@@ -273,7 +261,7 @@ Base: your pixel kit from Coralin. One art pixel is 2 screen pixels, 960 x 540 o
 |---|---|
 | Road | Drawn by the shader from distance and side position: centre line, edge lines, grooves in corners, patches, old tyre marks. No texture needed, always sharp |
 | Ground | Real height map. Fine (2.5 m) near the road, coarse (20 m) far away. Close to the road the ground is pulled to road height, so it never pokes through |
-| Trees | Cedars built from code. **Cherry trees in pink (your wish)** and maples from the twisted trees of the Stylized Nature MegaKit, bushes, ferns and rocks from the same pack. Loose petals in the air. The season is open again: cherries bloom in spring, not in autumn. Thousands of copies, simple flat ones far away. Fallen leaves on the road edge that fly up behind the car |
+| Trees | Cedars built from code. **Cherry trees in pink (your wish)** and maples from the twisted trees of the Stylized Nature MegaKit, bushes, ferns and rocks from the same pack. Loose petals in the air. **Season: spring** (you chose it). Thousands of copies, simple flat ones far away. Fallen leaves on the road edge that fly up behind the car |
 | Roadside | Guardrails, concrete walls, gutter, orange corner mirrors, arrow signs, poles with wires, Japanese road signs |
 | Places | Water tower at the start, Takane viewpoint with parking and vending machines, bridge at 7.3 km, stone steps and small inns with warm lights at the finish |
 | Far away | Real mountain shapes in flat violet layers, and the cone of Haruna-Fuji |
