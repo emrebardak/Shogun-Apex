@@ -1,11 +1,11 @@
 # Touge: game plan
 
-A drift game for desktop browsers. One mountain road, Mount Haruna in Japan, 8 metres wide and 7.7 km long, driven downhill at sunset in 3D pixel art.
+A drift game for desktop browsers. One mountain road, Mount Haruna in Japan, 7.7 km long, driven downhill at sunset in 3D pixel art.
 
 Status: **waiting for your OK. No game code exists yet.**
-Research behind this plan: [driving](../research/driving.md), [sound](../research/sound.md), [models](../research/models.md), route data in `research/route/`. Car model rules: [CAR-MODEL-GUIDE.md](CAR-MODEL-GUIDE.md).
+Research behind this plan: [driving](../research/driving.md), [sound](../research/sound.md), [models](../research/models.md), [route](../research/route.md). Car model rules: [CAR-MODEL-GUIDE.md](CAR-MODEL-GUIDE.md).
 
-Marks used here: **measured** = calculated from real map data. **starting value** = a guess that nobody has driven yet, to be tuned in your test drives.
+Marks used here: **measured** = calculated from real map data. **calculated** = real map data plus my guess for grip. **starting value** = a guess that nobody has driven yet, to be tuned in your test drives.
 
 ---
 
@@ -16,10 +16,10 @@ Marks used here: **measured** = calculated from real map data. **starting value*
 | # | Question | My choice | Why | Other option |
 |---|---|---|---|---|
 | 1 | Where is the finish? | **7.7 km**, at the top of Ikaho's old stone steps | Most natural end, and before the town with its traffic lights | 8.6 km, at the Ikaho traffic light |
-| 2 | How wide is the road? | **8 m, and 10 m in hairpins.** The line of the road stays exact | A 4.5 m car that slides sideways needs room. This is a little wider than a normal two-lane mountain road | Real width, clearly harder |
-| 3 | Where is the sun? | **Chosen for the picture:** low in the north-north-west | The real sun is behind the driver, and the mountain keeps most of the road in shadow. With my choice the sun is in view in about a third of the whole road and in more than half of the hairpin part (measured) | True midsummer sun: seen much less |
+| 2 | How wide is the road? | **8 m, and 10 m in hairpins.** The line of the road stays exact | A 4.5 m car that slides sideways needs room. The real road is described as fairly wide, with three lanes in places, but no source gives its width in metres | Real width, clearly harder |
+| 3 | Where is the sun? | **Chosen for the picture:** low in the north-north-west | The real sun is behind the driver, and the mountain keeps most of the road in shadow. With my choice the sun is in view in about a third of the whole road and in more than half of the hairpin part (measured from the road's direction only; hills and trees will hide it sometimes) | True midsummer sun: seen much less |
 | 4 | Which season? | **Early autumn:** red and orange maples between dark green cedars, golden grass | Most colour, which you asked for. This replaces the midsummer idea from my earlier message | Midsummer, all green, with the evening cicadas |
-| 5 | Which cars first? | **Two free models, cleaned up by me** (section 6). If they are not good enough, I build the cars myself | You asked for free models first, and a real modeller's car usually looks better than one built from code | Build both from the start |
+| 5 | Which cars first? | **Two free models, cleaned up by me** (section 6). If they are not good enough, I build the cars myself | You asked for free models first. **The model researcher advised the opposite:** build both, because no free model has all parts separate. I open both files first and tell you the result before anything else is built | Build both from the start |
 | 6 | Downloads | The list in section 11 | | |
 
 ### Things only you can do
@@ -36,14 +36,14 @@ Marks used here: **measured** = calculated from real map data. **starting value*
 - You choose a car and a colour, and start at the pass, 1170 m high. You drift down to Ikaho.
 - **Drift run:** points and a clock. Best score and best time are saved in the browser, for each car.
 - **Free drive:** no points, no clock, start at one of four places on the road.
-- A perfect run would take about 5 minutes (measured from the real corners). A normal one will take 6 to 8.
+- A perfect run would take about 5 minutes (calculated). A normal one will take 6 to 8.
 - The road has four sections with a time for each, so a long run has small goals:
 
 | Section | From, to | What it is like |
 |---|---|---|
 | 1. The pass | 0 to 2.6 km | Water tower, first hairpin at 0.75 km, forest |
 | 2. The view | 2.6 to 4.9 km | Takane viewpoint, open valley side, fast corners, sharp turn at 4.3 km |
-| 3. The hairpins | 4.9 to 5.8 km | Four hairpins in a row, the heart of the map |
+| 3. The hairpins | 4.9 to 5.8 km | Four hairpins in a row, the heart of the map. The famous "five" are four in reality |
 | 4. Down to Ikaho | 5.8 to 7.7 km | Faster and wider, a bridge at 7.3 km, one last hairpin, the town lights |
 
 **Not in the first version:** customizing cars, other drivers, traffic, damage, manual gears, gamepad, phones, online scores, night, rain, a second map.
@@ -79,7 +79,14 @@ Marks used here: **measured** = calculated from real map data. **starting value*
 
 Mapped guardrails are used where the map has them. The rest follows the slope.
 
-**Risks already checked:** at 10 m width the edges do not cross each other even in the tightest corner. Hairpin legs lie close together, so the game searches your place on the road only near your last place. Otherwise the car could jump to the road next to it.
+**Risks already checked:** at 10 m width the edges do not cross each other even in the tightest corner. Hairpin legs lie close together, so the game searches your place on the road only near your last place. Otherwise the car could jump to the road next to it. Where two legs are only 21 to 23 m apart, there are up to about 9 m of height between them, so those places get high retaining walls, and each piece of ground follows only its own leg.
+
+**Real details from the sources**
+
+- Corner signs that count down from No.30 to No.1. Only No.23 (the viewpoint) has a sure place, so the others are spread over the biggest bends.
+- Low speed bumps in the lower part. You feel and hear them, but they never throw the car.
+- The deep gutter on the inside of a corner in the lower part, famous from drivers who put a wheel in it. Here it is only to look at; using it could come later.
+- Three lanes in parts of the lower section, where the map says so: up to 11 m wide.
 
 ---
 
@@ -137,7 +144,7 @@ The names are invented (sparrow, and thunder god). You can change them.
 - A drift can start above 9 m/s (32 km/h) and ends below 6 m/s.
 - Slope: 60 % of real gravity, only along the direction of travel.
 
-**A risk to watch:** real hairpins are slow, about 45 km/h even when driven perfectly. If that feels boring in your test drive, I raise the grip or the width there, not the shape of the road.
+**A risk to watch:** real hairpins are slow, about 45 km/h even when driven perfectly (calculated). If that feels boring in your test drive, I raise the grip or the width there, not the shape of the road.
 
 ### Hitting the border
 
@@ -168,9 +175,11 @@ One chase camera, as you asked.
 | R34 type | [Mitya Petrov](https://sketchfab.com/models/ed93a7945368404285b16cffb5888a43/embed), 6.2k triangles | Four separate wheels, no textures, no logo seen, no sign of being taken from a game |
 | AE86 type | [IvOfficial](https://poly.pizza/m/ZEFWmOPSgh), 12k triangles | Many separate parts, right size. Has real lettering, which I remove |
 
-I look at each file before using it: hidden logos, holes, part names, and any sign that it comes from another game. Then `tools/bake-car.mjs` gives parts and materials the names from the model guide and removes lettering.
+**First step after your OK:** I open both files and list parts, materials, logos and holes. The question is whether paint, glass and tail lights are separate. If not, colours and brake lights would not work, and that car goes to plan B. You get the answer before stage 1 starts.
 
-**Plan B:** I build the car from code, with the real measurements. **Plan C, later:** your own model.
+I look for: hidden logos, holes, part names, and any sign that it comes from another game. Then `tools/bake-car.mjs` gives parts and materials the names from the model guide and removes lettering.
+
+**Plan B:** I build the car from code with a small script, using the real measurements. No Blender needed. **Plan C, later:** your own model.
 
 All three go through the same door: `assets/cars/ae86.glb` and `r34.glb`, checked by `tools/check-car.mjs`. Changing the model never changes the driving.
 
@@ -193,7 +202,7 @@ Base: your pixel kit from Coralin. One art pixel is 2 screen pixels, 960 x 540 o
 | Sun direction | Fixed inside `setTime` | Given by the map: about 340° (north-north-west), 11° high |
 | Time of day | Noon, sunset, night | Only sunset, so loading is shorter |
 | Shadows | 30 m around one point | About 45 m, moving with the car in whole texels |
-| View distance | 800 m | 3000 m |
+| View distance | 0.1 to 800 m | 0.5 to 3000 m. The near limit must grow too, or far guardrails flicker |
 | Fog | Starts at 20 m, far too thick for driving | Starts at 60 m and much thinner, in steps, warm towards the sun and violet away from it |
 | Outlines | Up to 60 m | About 90 m, then fading |
 | Sky | Smooth colour steps | Also long flat clouds lit from below |
@@ -235,6 +244,7 @@ Real recordings only, cut from the files in section 11.
 - **R34 type:** turbo whine is inside the recording, blow-off sound when you lift.
 - **Drift:** a light and a hard screech, mixed by slip, never quite the same twice.
 - **Also:** exhaust pops with the push, handbrake, gear click, scraping and hits, wind that grows with speed, forest and birds when you are slow. The evening cicada only if you choose summer.
+- **Loops:** repeated inside the file, not from its start to its end, because MP3 adds a small gap there.
 - **Missing for now:** clean turbo whistle and tyre rolling. I leave them out rather than make them from noise.
 - **Weak point:** the engines are other cars of the same type (a Renault four-cylinder, a Toyota Supra). The Supra page warns of some distortion.
 - **Music:** off the list for now. Three free synthwave options are saved in the research if you want it.
@@ -299,7 +309,9 @@ Your OK on this plan covers this list. Anything else, I ask first.
 | AE86 type model | [Poly Pizza, IvOfficial](https://poly.pizza/m/ZEFWmOPSgh) | CC BY 3.0 | not shown, I tell you |
 | R34 type model | Sketchfab, Mitya Petrov (**you download**) | CC BY 4.0 | shown on the page |
 | Maples, pine, rock, pole, cone | [Poly Pizza, Quaternius](https://poly.pizza/m/iGFtQd0PJO) and others in the research file | CC0 | not shown, I tell you |
-| Height map tiles, about 13 more | Japan's map office (GSI) | free with credit, see section 13 | about 1 to 2 MB |
+| Height map tiles, about 13 fine ones, and a few coarse ones for far mountains | Japan's map office (GSI) | free with credit, see section 13 | about 1 to 3 MB |
+| Vending machine | [Poly Pizza, Don Carson](https://poly.pizza/m/0CX6wj64Swu) | CC BY | not shown, I tell you. If it has drink brands, I build one |
+| 4 to 6 Japanese road signs | Wikimedia | public domain in Japan | about 5 KB each |
 | 14 sound recordings as MP3 previews | Freesound, no login needed | CC0, four of them CC BY 4.0 | about 16 MB together, about 2 MB after cutting |
 | Evening cicada, only for summer | Wikimedia, Σ64 | CC BY 4.0 | 1.1 MB |
 | Japanese font for signs, only used to draw pictures of signs | Google Fonts, DotGothic16 | OFL | a few MB, not shipped |
@@ -313,11 +325,11 @@ The original Freesound files sound better than previews but need an account. If 
 Each stage ends with something you open and try. **I stop there and wait for you.**
 
 ### Stage 1: driving feel
-Only the hairpin part, 4.9 to 5.8 km, with real heights. Grey road, simple box car, both sets of car values, camera, borders, tests.
-**You:** drive it. Is it easy to start and hold a drift? Too slow? Wide enough? Camera good? We repeat until it is fun. Everything else depends on this.
+Grey road without scenery, but already the whole 7.7 km with real heights. Simple box car, both sets of car values, camera, borders, tests. It starts at the hairpins, and keys 1 to 4 jump to each section.
+**You:** drive it. Is it easy to start and hold a drift? Hairpins too slow? Fast corners good? Wide enough? Camera good? Is the full run too long? We repeat until it is fun. Everything else depends on this.
 
 ### Stage 2: the look
-The same part finished: sunset, ground, trees, walls, rails, smoke, tyre marks, both cars.
+Only the hairpin part, 4.9 to 5.8 km, finished: sunset, ground, trees, walls, rails, smoke, tyre marks, both cars.
 **You see:** pictures from the road, and each car turning slowly. Then you drive it.
 **You decide:** colours, pixel size, cars good enough or plan B.
 
@@ -325,7 +337,7 @@ The same part finished: sunset, ground, trees, walls, rails, smoke, tyre marks, 
 First a simple page with a button for every sound and a slider for engine revs. You mark good and bad. Only then the sounds go into the game.
 
 ### Stage 4: the whole mountain
-All 7.7 km with the four sections and their places. A full run by the computer driver, speed measured on the weak chip, every place looked at once.
+The look of stage 2 on all 7.7 km, with the four sections and their places. A full run by the computer driver, speed measured on the weak chip, every place looked at once.
 **You:** drive from top to bottom. Which part is boring, which corner is unfair?
 
 ### Stage 5: the game around it
@@ -359,7 +371,7 @@ This is not legal advice.
 | Risk | What I do |
 |---|---|
 | Driving is not fun | Stage 1 has nothing else in it. All values are in one place and quick to change |
-| Free cars look bad or have hidden problems | Seen in stage 2, plan B is ready. For plan B I would ask you to install Blender (free) |
+| Free cars look bad or have hidden problems | Files checked before stage 1, pictures in stage 2. Plan B: cars built from code. If those look too simple, a free program (Blender) or your own model would help |
 | Hairpins too narrow or slow | Width and grip are single numbers |
 | Far trees and rails flicker while moving | Thick shapes, simple far versions, and I compare pictures in a row, not single ones |
 | Engine sound is poor | Test page first. One file per loop, easy to replace |
