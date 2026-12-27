@@ -180,7 +180,7 @@ Replay: `src/game/replay.js`, from the result and from the pause. A tape keeps w
 
 Small map at the bottom left: `src/ui/map.js`. The driving direction is up, the finish is the orange square, the arrow is the nose of the car.
 
-Not built: gamepad, online scores, ghost, saving a replay.
+Not built: gamepad, online scores, ghost, saving a replay. The plan for a ghost and for driving with friends: [MULTIPLAYER.md](MULTIPLAYER.md).
 
 ---
 
