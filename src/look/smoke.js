@@ -1,8 +1,9 @@
 // Tyre smoke: up to 256 round puffs, shaded like balls and broken into dots at the edge. One draw call.
-//   update(c, dt) once per picture, c is the car (see src/drift/drift.js); clear() when the car was put somewhere else.
+//   update(c, dt) once per picture, c is the car (see src/drift/drift.js); clear() when the car was put somewhere else; level = 'light', 'medium' or 'dense' at any time.
 // Not THREE.Points like the spray of the waterfall: a point vanishes at once when its middle leaves the picture, and these are large.
 import * as THREE from '../../lib/three.module.min.js'; import { HEAD, U, ID } from './pixel.js'; import { gustAt, WAY } from './wind.js';
-export const MOST = 256; const { min, max, sin, cos, exp, hypot, random } = Math;
+export const MOST = 256, LEVELS = { light: [0.35, 0.72, 0.75], medium: [0.65, 0.86, 0.88], dense: [1, 1, 1] }; // how many puffs, how solid, how large
+ const { min, max, sin, cos, exp, hypot, random } = Math;
 const RATE = 45, BACK = 1.25, HALF = 0.75, GROW = 0.9, LIFE = 1.7, JUMP = 4, TAIL = 2.1; // puffs a second and wheel; rear wheels behind and beside the middle; seconds; m in one picture; m to the brake lights
 
 export function makeSmoke(scene) {
@@ -27,19 +28,20 @@ export function makeSmoke(scene) {
         vec4 z = projectionMatrix * viewMatrix * vec4(p, 1.0); gl_FragDepth = clamp(z.z / z.w * 0.5 + 0.5, 0.0, 1.0); gl_FragColor = vec4(haze(c, p), 1.0); }` })); // alpha 1: no outlines in the smoke
   mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 3; mesh.name = 'smoke'; scene.add(mesh);
 
-  const age = new Float32Array(MOST).fill(99), life = new Float32Array(MOST).fill(1), full = new Float32Array(MOST), vx = new Float32Array(MOST), vy = new Float32Array(MOST), vz = new Float32Array(MOST), wheels = [{ side: 1, due: 0 }, { side: -1, due: 0.5 }]; let next = 0, alive = 0, born = 0, slope = 0, old = null;
+  const age = new Float32Array(MOST).fill(99), life = new Float32Array(MOST).fill(1), full = new Float32Array(MOST), vx = new Float32Array(MOST), vy = new Float32Array(MOST), vz = new Float32Array(MOST), wheels = [{ side: 1, due: 0 }, { side: -1, due: 0.5 }]; let next = 0, alive = 0, born = 0, slope = 0, old = null, level = 'dense', [share, solid, large] = LEVELS.dense;
   function move(i, dt) { const k = i * 4, a = age[i] += dt; if (a >= life[i]) { at[k + 3] = 0; return; } // slows down to the speed of the wind around it, rises a little
     const x = at[k], z = at[k + 2], w = 0.5 + 4.5 * gustAt(x, z), f = exp(-2.4 * dt), run = (1 - f) / 2.4, wx = WAY[0] * w, wz = WAY[1] * w, dx = wx * dt + (vx[i] - wx) * run, dz = wz * dt + (vz[i] - wz) * run, dy = 0.3 * dt + (vy[i] - 0.3) * run; vx[i] = wx + (vx[i] - wx) * f; vz[i] = wz + (vz[i] - wz) * f; vy[i] = 0.3 + (vy[i] - 0.3) * f;
     const q = 1 - min(1, a / GROW), road = ground[i * 3] * dx + ground[i * 3 + 1] * dz, t = a / life[i]; const r = 0.25 + full[i] * (1 - q * q) + 0.1 * a; at[k] += dx; at[k + 1] += dy + road + (r - at[k + 3]) * 0.72; at[k + 2] += dz; at[k + 3] = r; /* it grows upwards, off the road */ look[k] = ground[i * 3 + 2] * (1 - max(0, (t - 0.35) / 0.65) ** 1.5) * min(1, 0.55 + a * 6); look[k + 2] += road; }
   function puff(x, y, z, c, side, amount, late) { const i = next, k = i * 4, s = 0.2 * c.v, out = side * 0.5 + (random() - 0.5) * 2.4; next = (next + 1) % MOST; born++; // the next place always holds the oldest
-    age[i] = 0; life[i] = LIFE * (0.8 + random() * 0.4) * (0.75 + 0.25 * amount); full[i] = (0.5 + 0.35 * amount) * (0.65 + random() * 0.65); vx[i] = sin(c.h) * s + cos(c.a) * out; vz[i] = cos(c.h) * s - sin(c.a) * out; vy[i] = 0.2 + random() ** 2 * 1.8;
-    at[k] = x; at[k + 1] = y + 0.2; at[k + 2] = z; at[k + 3] = 0.25; look[k + 1] = random(); look[k + 2] = y; ground[i * 3] = slope * sin(c.h); ground[i * 3 + 1] = slope * cos(c.h); ground[i * 3 + 2] = 0.6 + 0.4 * amount; move(i, late); }
-  return { get alive() { return alive; }, get born() { return born; },
+    age[i] = 0; life[i] = LIFE * (0.8 + random() * 0.4) * (0.75 + 0.25 * amount); full[i] = large * (0.5 + 0.35 * amount) * (0.65 + random() * 0.65); vx[i] = sin(c.h) * s + cos(c.a) * out; vz[i] = cos(c.h) * s - sin(c.a) * out; vy[i] = 0.2 + random() ** 2 * 1.8;
+    at[k] = x; at[k + 1] = y + 0.2; at[k + 2] = z; at[k + 3] = 0.25; look[k + 1] = random(); look[k + 2] = y; ground[i * 3] = slope * sin(c.h); ground[i * 3 + 1] = slope * cos(c.h); ground[i * 3 + 2] = solid * (0.6 + 0.4 * amount); move(i, late); }
+  return { get level() { return level; }, set level(v) { if (LEVELS[v]) [share, solid, large] = LEVELS[level = v]; },
+    get alive() { return alive; }, get born() { return born; },
     clear() { age.fill(99); at.fill(0); old = null; alive = slope = 0; mesh.visible = false; for (const b of sent) b.needsUpdate = true; },
     update(c, dt) {
       for (let i = 0; i < MOST; i++) if (age[i] < life[i]) move(i, dt);
       const s = sin(c.a), t = cos(c.a), amount = max(0, min(1, (c.slip - 2.5) / 9)), now = wheels.map(w => [c.x - s * BACK + t * HALF * w.side, c.z - t * BACK - s * HALF * w.side]), gone = old ? hypot(c.x - old.x, c.z - old.z) : 0, jump = !old || gone > JUMP; // put somewhere else: no line of smoke between the two places
       if (jump) slope = 0; else if (gone > 0.02) slope += (max(-0.3, min(0.3, (c.y - old.y) / gone)) * (c.v < 0 ? -1 : 1) - slope) * (1 - exp(-gone)); // how steep the road is along the way
-      wheels.forEach((w, i) => { const many = RATE * amount * dt; if (!many) return; const [x, z] = now[i], [x0, z0] = jump ? now[i] : old.at[i], y0 = jump ? c.y : old.y; for (w.due += many; w.due >= 1;) { w.due -= 1; const f = 1 - min(1, w.due / many); puff(x0 + (x - x0) * f, y0 + (c.y - y0) * f, z0 + (z - z0) * f, c, w.side, amount, (1 - f) * dt); } }); // each at its own moment between two pictures
+      wheels.forEach((w, i) => { const many = RATE * share * amount * dt; if (!many) return; const [x, z] = now[i], [x0, z0] = jump ? now[i] : old.at[i], y0 = jump ? c.y : old.y; for (w.due += many; w.due >= 1;) { w.due -= 1; const f = 1 - min(1, w.due / many); puff(x0 + (x - x0) * f, y0 + (c.y - y0) * f, z0 + (z - z0) * f, c, w.side, amount, (1 - f) * dt); } }); // each at its own moment between two pictures
       old = { x: c.x, y: c.y, z: c.z, at: now }; brake.value.set(c.x - s * TAIL, c.y + 0.7, c.z - t * TAIL, c.brake); alive = 0; for (let i = 0; i < MOST; i++) if (age[i] < life[i]) alive++; mesh.visible = alive > 0; if (alive) for (const b of sent) b.needsUpdate = true; } };
 }
