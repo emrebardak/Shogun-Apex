@@ -166,7 +166,7 @@ Sky: sunset, night or rain (`setSky` in `src/look/pixel.js`). Only numbers in th
 
 Sounds of a hit and of scraping: `hit` and `rub` in `src/sound.js`. Music: `src/music.js`, four songs by DOS-88.
 
-Medals: bronze, silver and gold for the points of each run with each car, 15 in all (`GOALS` in `src/game/run.js`). The targets come from a robot driver, not from people yet: change them when real scores are known. Nothing extra is saved, a medal follows from the best score.
+Medals: bronze, silver and gold for the points of each run with each car, 12 in all (`GOALS` in `src/game/run.js`). The targets come from a robot driver, not from people yet: change them when real scores are known. Nothing extra is saved, a medal follows from the best score.
 
 Sparks, petals and spray from the car: `src/look/bits.js`. When a picture is drawn: `src/look/pace.js`, always the same number of beats of the screen, one more when many pictures come late.
 
