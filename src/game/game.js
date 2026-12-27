@@ -87,7 +87,7 @@ export async function makeGame({ view, road, world, air, look }) { // air: the s
   const ownNeon = () => { const own = HEX.test(neon[kind]) && !NEON.includes(neon[kind]), e = el('input', { type: 'color', className: `paint slim${own ? ' on' : ''}`, title: t('Own colour'), ariaLabel: `${t('Neon')}: ${t('Own colour')}` }); e.value = own ? neon[kind] : '#ff7ad9'; e.oninput = () => shine(e.value); e.onchange = draw; return e; }; // any colour
   const prize = n => n < 0 ? [t('None')] : [el('i', { className: 'medal m' + n }), t(MEDALS[n])], next = v => { const n = medalOf(id, kind, v, winter) + 1, goal = goalsOf(id, kind, winter)[n]; return goal ? `${t(MEDALS[n])}: ${whole(goal)}` : ''; }; // what was won, and what comes next
   [w('light'), w('medium'), w('dense'), w('Total'), w('Best drift')];
-  const table = () => el('table', {}, ...[['W S', t('Gas, brake')], ['A D', t('Steer, and the angle in a drift')], [t('Space'), t('Handbrake')], ['C', t('Change camera')], ['V', t('Look back')], ['R', t('Back on the road')], ['Esc', t('Pause')], ['M', t('Sound on, off')], ['N', t('Next song')]].map(r => el('tr', {}, ...r.map(x => el('td', {}, x)))));
+  const table = () => el('table', {}, ...[['W S', t('Gas, brake')], ['A D', t('Steer, and the angle in a drift')], ['W + S', t('Burnout')], [t('Space'), t('Handbrake')], ['C', t('Change camera')], ['V', t('Look back')], ['R', t('Back on the road')], ['Esc', t('Pause')], ['M', t('Sound on, off')], ['N', t('Next song')]].map(r => el('tr', {}, ...r.map(x => el('td', {}, x)))));
   function draw() {
     const focus = [...menu.querySelectorAll('button, input')].indexOf(document.activeElement); menu.hidden = false; const title = (a, b) => [el('h1', {}, a), el('p', {}, b)];
     if (sheet === 'tune') menu.replaceChildren(...title(t('Drift and car sounds'), t('Changes stay on this computer')), ...ROWS.flatMap(([name, o, ...rows]) => [el('h2', {}, t(name)), ...rows.filter(([k]) => k !== 'volume' && k !== 'shake').map(r => knob(o, r))]), el('div', { className: 'big' }, btn(t('Back'), true, flip('')), btn(t('Reset'), false, again(() => { keep('tune', '{}'); tuning(); }))));
@@ -128,7 +128,7 @@ export async function makeGame({ view, road, world, air, look }) { // air: the s
       if (score.times > times) air.note([0, 2, 5, 7][score.times - 2]); else if (banked > 0 && score.won >= 100) air.note(7, 12); else if (banked < 0 && score.won >= 100) air.note(-5, -12); // the chain grows, is safe, is lost
       const now = medalOf(id, kind, score.total, winter); if (now > medal) { tell(`${t(MEDALS[now])}! ${t('Now reach the finish')}`, 3.5); air.note(0, 5, 7, 12); }
       const at = run.at, was = run.on, done = runRun(run, c, dt); if (!was && run.on) began = tape.next(dt) - run.time; if (done) { const o = bestOf(id)?.splits?.[at], q = run.splits[at]; tell(`${t(done)} ${stamp(q)}${Number.isFinite(o) ? `  ${q < o ? '-' : '+'}${abs(q - o).toFixed(1)}` : ''}`, 4); } if (run.done) finish();
-      still = abs(c.v) < 1 && (k.gas || c.touch) ? still + dt : 0; if (still > 2.5) tell(t('Press R to get back on the road'), 0.4);
+      still = abs(c.v) < 1 && (k.gas && !c.free || c.touch) ? still + dt : 0; if (still > 2.5) tell(t('Press R to get back on the road'), 0.4);
       if (hint < HINTS.length) { hintFor += dt; if (hintFor > 1 && HINTS[hint][1](c, score, hintFor)) { hint++; hintFor = 0; if (hint === HINTS.length) keep('taught', 'yes'); } }
     }
     if (over > 0 && (over -= dt) <= 0) { draw(); }

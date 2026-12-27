@@ -162,6 +162,8 @@ Cars: those of `src/drift/cars.js` without `out: true`. The Tsubame BX is out of
 
 Car parts: wheels, spoiler and exhaust for each car (`PARTS` in `src/drift/car-model.js`). They change only the looks and where the flames come out.
 
+Burnout: gas and brake together, below 45 km/h and not drifting. The front brakes hold the car, the rear wheels spin on the limiter (`c.burn` in `src/drift/drift.js`, 0 to 1), and the smoke is thrown back and out.
+
 Panel lines: door, bonnet, boot, bumpers and fuel cap, one pixel wide in a darker tone of the paint, weaker far away (`src/look/seams.js`). The bodies are one smooth skin, so the lines are written by hand for each car. A new car needs its own entry there.
 
 Lights of the car: the rear lights have a bloom (`src/look/tail.js`: soft glows on the lamps, only while braking, no blur pass, because the picture's alpha holds the outlines). Neon under the car: a colour for each car, chosen in the garage, off at first (`neon()` in `src/look/pixel.js`; it lights the ground, the snow and the smoke, never the car itself). A real-car ghost has the next colour of the list when your own neon is on.

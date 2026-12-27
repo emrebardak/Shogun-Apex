@@ -1,7 +1,7 @@
 // The replay: a tape of what the car did, and the bar to play it. The tape holds what is drawn and heard, not the keys, so a replay is always the same run.
 import { t } from '../ui/lang.js';
 const { min, max, atan2, sin, cos } = Math, w = s => s;
-const CAR = ['x', 'y', 'z', 'a', 'h', 'b', 'v', 'vx', 'vy', 'r', 'w', 'wheel', 'brake', 'push', 'slip', 'hit', 'touch', 's', 'd', 'turn', 'gear', 'spun'], ENGINE = ['rpm', 'boost', 'cut'], KEYS = ['gas', 'hand'];
+const CAR = ['x', 'y', 'z', 'a', 'h', 'b', 'v', 'vx', 'vy', 'r', 'w', 'wheel', 'brake', 'push', 'slip', 'hit', 'touch', 's', 'd', 'turn', 'gear', 'spun', 'burn'], ENGINE = ['rpm', 'boost', 'cut'], KEYS = ['gas', 'hand'];
 const HEAD = 3, TURNS = new Set(['a', 'h', 'b']), HELD = new Set(['gear', 'spun', 'cut', 'gas', 'hand']), MOST = 15 * 60; // s: only a long free drive is longer, its beginning is forgotten
 
 export function makeTape() {

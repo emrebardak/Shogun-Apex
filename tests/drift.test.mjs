@@ -55,6 +55,13 @@ test('handbrake and gas at a stop: the car stays, only the engine revs to the li
   const c = at(0), e = newEngine(); drive(c, 1.5, () => ({ gas: 1, hand: true }), c => turnEngine(e, c, 1, 1 / 60)); assert.ok(c.v === 0 && c.z === 0); assert.ok(e.rpm > RED * 0.985, `${e.rpm}`); drive(c, 1.5, () => ({ hand: true }), c => turnEngine(e, c, 0, 1 / 60)); assert.ok(e.rpm < 1200, `${e.rpm}`); drive(c, 1, () => ({ gas: 1 })); assert.ok(kmh(c) > 20);
   assert.equal(drive(at(40), 5, () => ({ gas: 1, hand: true })).v, 0);
 });
+test('gas and brake together: a burnout. The car stands, the rear wheels spin on the limiter and smoke, and letting the brake go drives off', () => {
+  for (const kind of Object.keys(CAR)) for (const from of [0, 40, 80, -15]) {
+    const c = newDrift(0, 0, 0, from / 3.6, kind), e = newEngine(), both = () => ({ gas: 1, brake: 1 }), run = c => turnEngine(e, c, 1, 1 / 60); drive(c, 7, both, run); const { z } = c; drive(c, 2, both, run); assert.ok(c.v === 0 && c.z === z && c.gear === 1, `${kind} ${from}: ${c.v}`); assert.ok(c.slip > 10 && c.w > 50 && c.brake === 1 && e.rpm > CARS[kind].red * 0.985, `${kind} ${from}`);
+    drive(c, 1, () => ({ gas: 1 })); assert.ok(kmh(c) > 18 && c.slip === 0 && c.burn === 0, `${kind} ${kmh(c)}`);
+  }
+  const c = at(0); drive(c, 1, () => ({ brake: 1 })); assert.ok(c.v < -3 && c.burn === 0, 'the brake alone still drives backwards'); const d = drifting(); drive(d, 0.3, () => ({ gas: 1, brake: 1 }), c => assert.equal(c.burn, 0)); assert.equal(d.side, 1);
+});
 test('random keys for ten minutes: never past the limit, never a broken number', () => {
   let seed = 7, k = OFF; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   drive(at(60), 600, () => { if (rnd() < 0.06) k = { gas: +(rnd() < 0.7), brake: +(rnd() < 0.12), steer: Math.floor(rnd() * 3) - 1, hand: rnd() < 0.12 }; return k; }, c => { assert.ok([c.x, c.z, c.a, c.v, c.b, c.vx, c.vy, c.wheel, c.w].every(Number.isFinite)); assert.ok(c.spun || Math.abs(angle(c)) <= TUNE.max + 0.01); });
