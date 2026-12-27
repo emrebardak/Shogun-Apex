@@ -62,9 +62,11 @@ function tables() { // every colour (32 x 32 x 32) looked up once at the start, 
 }
 
 // 2. SHARED BY ALL SHADERS. uSunPower is colour x intensity of the sun, so brightness 1 means "fully lit" at any hour.
-export const U = { uTime: { value: 0 }, uSunPower: { value: new THREE.Vector3(1, 1, 1) }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uLight: { value: new THREE.Vector3(0, 1, 0) }, uClouds: { value: null }, uHaze: { value: 0.0007 }, uMist: { value: new THREE.Vector2(640, 960) }, ...tables() };
+export const U = { uTime: { value: 0 }, uGust: { value: new THREE.Vector2(0, 0) }, uSunPower: { value: new THREE.Vector3(1, 1, 1) }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uLight: { value: new THREE.Vector3(0, 1, 0) }, uClouds: { value: null }, uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uHaze: { value: 0.0007 }, uMist: { value: new THREE.Vector2(640, 960) }, ...tables() };
 const BAYER = 'float bay(){ ivec2 p = ivec2(gl_FragCoord.xy) & 3; int a = p.x ^ p.y; return (float(((a & 1) << 3) | ((p.y & 1) << 2) | (a & 2) | ((p.y & 2) >> 1)) + 0.5) / 16.0; }'; // even 4 x 4 pattern, 0..1
-export const HEAD = `
+export const WIND = `uniform vec2 uGust; const vec2 WAY = vec2(0.832, 0.555); // a wave of wind: x is how far it has come, y how strong it is. The same rule stands in wind.js
+float gust(vec2 p){ if (uGust.y == 0.0) return 0.0; float a = dot(p, vec2(-WAY.y, WAY.x)), d = uGust.x - dot(p, WAY) + sin(a * 0.09) * 5.0 + sin(a * 0.23) * 2.0; return uGust.y * smoothstep(0.0, 9.0, d) * (1.0 - smoothstep(14.0, 46.0, d)); }`;
+export const HEAD = `${WIND}
 uniform sampler2D uLut, uRamp; uniform float uTime, uHaze; uniform vec2 uMist; uniform vec3 uSunPower, uSunDir;
 ${BAYER}
 // + 0.5: a number that comes from a corner of a shape can arrive as 11.9999, and the ramp beside it is a wrong colour
@@ -95,7 +97,7 @@ export function pixelate(m, { color = '', head = '', vary = '', bend = '', seat 
   const f = n => Number(n).toFixed(3); m.roughness = Math.max(m.roughness, 0.4); m.metalness = 0;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, uniforms);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;\nuniform float uTime;\n' + vary).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + bend).replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwp = instanceMatrix * wp;\n#endif\nvW = (modelMatrix * wp).xyz;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;\nuniform float uTime;\n' + WIND + '\n' + vary).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + bend).replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwp = instanceMatrix * wp;\n#endif\nvW = (modelMatrix * wp).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;\n${HEAD}\n${vary.replace(/attribute [^;]*;/g, '')}\n${head}`).replace('#include <map_fragment>', `#include <map_fragment>\n${color}`)
       .replace('#include <normal_fragment_begin>', calm ? 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;' : '#include <normal_fragment_begin>')
       .replace('#include <lights_fragment_begin>', LIGHTS).replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n' + SHADE)
@@ -128,8 +130,12 @@ export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 }
        gl_FragColor = vec4(c, 0.0); }` })); sky.frustumCulled = false; sky.renderOrder = -1; scene.add(sky);
 
   const world = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); // half float: alpha carries numbers up to 1024
-  const end = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: world.texture }, tDepth: { value: world.depthTexture }, uRes: { value: new THREE.Vector2() }, uNF: { value: new THREE.Vector2(camera.near, camera.far) }, uFar: { value: outlineFar }, uSunV: { value: new THREE.Vector3() } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `
-    varying vec2 vUv; uniform sampler2D t, tDepth; uniform vec2 uRes, uNF; uniform float uFar; uniform vec3 uSunV; ${BAYER}
+  const end = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: world.texture }, tDepth: { value: world.depthTexture }, uRes: { value: new THREE.Vector2() }, uNF: { value: new THREE.Vector2(camera.near, camera.far) }, uFar: { value: outlineFar }, uShadow: U.uShadow, uShadowM: U.uShadowM, uSunDir: U.uSunDir, uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uSunV: { value: new THREE.Vector3() } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `
+    varying vec2 vUv; uniform sampler2D t, tDepth; uniform vec2 uRes, uNF; uniform float uFar; uniform vec3 uSunV, uSunDir, uEye; uniform mat4 uInv, uShadowM; uniform sampler2D uShadow; ${BAYER}
+    // rays of the sun: walk along the line of sight and count how much of it lies in the light
+    vec3 rays(vec2 uv, float z){ vec4 q = uInv * vec4(uv * 2.0 - 1.0, 1.0, 1.0); vec3 d = normalize(q.xyz / q.w - uEye); float near = max(dot(d, uSunDir), 0.0), phase = near * near * near; if (phase < 0.06) return vec3(0.0); float L = min(z, 40.0), lit = 0.0, b = bay(); vec2 size = vec2(textureSize(uShadow, 0));
+      for (int i = 0; i < 12; i++) { vec4 c = uShadowM * vec4(uEye + d * L * (float(i) + b) / 12.0, 1.0); lit += min(c.x, c.y) < 0.0 || max(max(c.x, c.y), c.z) > 1.0 ? 1.0 : step(c.z, texelFetch(uShadow, ivec2(c.xy * size), 0).r); }
+      lit /= 12.0; float a = phase * smoothstep(4.0, 26.0, L) * (smoothstep(0.12, 0.55, lit) * (1.0 - smoothstep(0.62, 0.98, lit)) * 0.62 + 0.07); /* most where light and shadow take turns: that is a beam */ return vec3(1.0, 0.6, 0.24) * clamp(floor(a * 12.0 + b) / 12.0, 0.0, 1.0); }
     float inv(vec2 o){ float z = texture2D(tDepth, o).r; return (uNF.y - z * (uNF.y - uNF.x)) / (uNF.x * uNF.y); } // 1 / distance: straight over a flat surface, so only real edges bend it
     vec3 face(float a){ a -= 1.0; vec2 n = vec2(floor(a / 32.0), mod(a, 32.0)) / 31.0 * 2.0 - 1.0; return vec3(n, sqrt(max(0.0, 1.0 - dot(n, n)))); }
     void main(){ vec2 px = 1.0 / uRes, uv = (floor(vUv * uRes) + 0.5) / uRes; vec4 s = texture2D(t, uv); vec3 col = s.rgb; float w0 = inv(uv), z = 1.0 / w0;
@@ -139,6 +145,7 @@ export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 }
           else if (solid && q.a > 1.25 && abs(bend) < 0.03) { vec3 m = face(q.a); crease = max(crease, step(dot(n, m), 0.8) * step(0.06, dot(n - m, uSunV))); } // an edge that turns to the sun: light line
           if (i == 2 && solid && bend < -0.05 && wq < w0) front = 1.0; } // upper rim of a shape: light line
         col *= 1.0 - behind * (1.0 - vec3(0.13, 0.12, 0.2)); col *= 1.0 + 0.42 * max(crease, front) * smoothstep(uFar * 0.7, uFar * 0.2, z) * (1.0 - behind); }
+      if (z < 9000.0) col += rays(uv, z) * (1.0 - col * 0.6);
       gl_FragColor = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0); }` });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), end); quad.frustumCulled = false; const flat = new THREE.Scene(), eye = new THREE.Camera(); flat.add(quad);
 
@@ -153,8 +160,8 @@ export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 }
   function focus(p) { // nothing that casts a shadow moves, so the shadow picture is only made again after 8 m. Whole texels, so edges do not crawl
     if (last.distanceTo(p) < 8) return; last.copy(p); const cell = BOX * 2 / MAP, a = Math.round(p.dot(side) / cell) * cell, b = Math.round(p.dot(top) / cell) * cell; sun.target.position.set(0, 0, 0).addScaledVector(side, a).addScaledVector(top, b).addScaledVector(light, p.dot(light)); sun.position.copy(sun.target.position).addScaledVector(light, 260); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
   function render(time) {
-    U.uTime.value = time; camera.updateMatrixWorld(); end.uniforms.uSunV.value.copy(U.uSunDir.value).transformDirection(camera.matrixWorldInverse);
-    renderer.setRenderTarget(world); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(flat, eye);
+    U.uTime.value = time; camera.updateMatrixWorld(); end.uniforms.uSunV.value.copy(U.uSunDir.value).transformDirection(camera.matrixWorldInverse); end.uniforms.uInv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); end.uniforms.uEye.value.copy(camera.position);
+    renderer.setRenderTarget(world); renderer.render(scene, camera); const m = sun.shadow.map; if (m) { U.uShadow.value = m.depthTexture ?? m.texture; U.uShadowM.value.copy(sun.shadow.matrix); } renderer.setRenderTarget(null); renderer.render(flat, eye);
   }
   // Call behind the loading screen, with everything in the scene: a graphics card finishes a shader at its first use, and later that is a visible stop
   async function warm() {

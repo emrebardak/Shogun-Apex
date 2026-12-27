@@ -19,7 +19,7 @@ if (kind < 0.5) { // asphalt. u: metres from the middle, s: metres along, w: hal
   float run = noise(vec2(s * 1.9, u * 0.25)); if (run > 0.66) st.y -= 0.7; float moss = noise(vec2(s * 0.5, u * 1.4)) + smoothstep(0.7, 0.0, w - u) * 0.3; if (moss > 0.86) st = vec2(${ID.moss}, moss > 1.02 ? 3.1 : 2.5); more += sunny * 0.06;
 } else if (kind < 3.5) { st = vec2(${ID.stone}, 4.2); if (noise(p * 1.4) > 0.55) st = vec2(${ID.moss}, 3.2); more += sunny * 0.08; if (petal(p, vPink)) st = vec2(${ID.sakura}, 4.6);
 } else if (kind < 4.5) { // ground. u: metres outside the edge of the road
-  st = grass(p); float wild = noise(p * 0.22 + 4.0); if (u < 0.5 + wild * 0.5) st = vec2(${ID.sand}, 1.9 + (noise(p * 3.0) > 0.6 ? 0.5 : 0.0)); more += sunny * 0.1;
+  st = grass(p); st.y += gust(p) * 0.9; float wild = noise(p * 0.22 + 4.0); if (u < 0.5 + wild * 0.5) st = vec2(${ID.sand}, 1.9 + (noise(p * 3.0) > 0.6 ? 0.5 : 0.0)); more += sunny * 0.1;
   if (u > 5.0 + wild * 7.0) { st = vec2(${ID.bark}, wild > 0.55 ? 2.5 : 2.0); if (noise(p * 0.8) > 0.6) st = vec2(${ID.moss}, 2.3); }
   if (nw.y < 0.74 + wild * 0.08) { float band = noise(vec2(vW.y * 1.5 + wild * 3.0, dot(p, vec2(0.12)))); st = vec2(${ID.stone}, 2.4 + (band > 0.6 ? 0.8 : band < 0.33 ? -0.8 : 0.0)); if (noise(p * 0.5 + vW.y * 0.4) > 0.62) st = vec2(${ID.moss}, 2.7); }
   if (petal(p, vPink * 0.9)) st = vec2(${ID.sakura}, 4.5);
@@ -44,8 +44,8 @@ export function makeStreet(scene, road, land, material, pinkAt, from, to, spots)
     pile.strip(S.map(s => [-1, -0.5, 0, 0.5, 1].map(k => road.point(s, -k * road.halfAt(s)))), (i, j) => [0, -(j / 2 - 1) * road.halfAt(S[i]), S[i], road.halfAt(S[i])], pinkAt);
     for (const side of [1, -1]) { const W = S.map(s => land.wallAt(s, side)), G = (s, y) => { const q = P(s, side, VERGE, 0); q[1] = land.height(q[0], q[2]) - 0.12; return q; };
       if (side > 0 && park) { if (S[S.length - 1] <= PARK.s1) continue; }
-      for (let i = 0; i < S.length; ) { const sort = i => side > 0 && S[i] > PARK.s0 - 1 && S[i] < PARK.s1 + 1 ? 3 : span(S[i]) ? 2 : W[i] > 0.15 ? 1 : 0, q = sort(i), wall = q === 1, j0 = i; while (i < S.length && sort(i) === q) i++; const b = min(S.length, i + 1), R = S.slice(j0, b), H = W.slice(j0, b); if (R.length < 2 || q === 3) continue; // stretches with a wall, stretches without, the bridge
-        if (q === 2) { high.strip(R.map(s => [[0, 0], [0, 0.22], [0.55, 0.22], [0.55, -1.2], [-2, -1.2], [-6, -1.2]].map(([e, y]) => P(s, side, e, y))), (r, c) => [3, c, R[r], 0], null, side > 0); continue; }
+      for (let i = 0; i < S.length; ) { const sort = i => side > 0 && S[i] > PARK.s0 - 1 && S[i] < PARK.s1 + 1 ? 3 : span(S[i]) ? 2 : W[i] > 0.15 && !spots.some(p => p.steps && p.side === side && abs(p.s - S[i]) < p.steps) ? 1 : 0, q = sort(i), wall = q === 1, j0 = i; while (i < S.length && sort(i) === q) i++; const b = min(S.length, i + 1), R = S.slice(j0, b), H = W.slice(j0, b); if (R.length < 2 || q === 3) continue; // stretches with a wall, stretches without, the bridge
+        if (q === 2) { high.strip(R.map(s => [[0, 0], [0, 0.22], [0.55, 0.22], [0.55, -1.2], [-2, -1.2], [-6, -1.2]].map(([e, y]) => P(s, side, e, y))), (r, c) => [1, 1, R[r], 0], null, side > 0); continue; }
         if (wall) { const lean = h => 0.5 + h * 0.13; pile.strip(R.map(s => [[0, 0], [0.06, -0.24], [0.44, -0.24], [0.5, 0]].map(([e, y]) => P(s, side, e, y))), (r, c) => [1, [0, 0.1, 0.4, 0.5][c], R[r], 0], pinkAt, side > 0);
           high.strip(R.map((s, r) => [P(s, side, 0.5, -0.02), P(s, side, lean(H[r]), H[r])]), (r, c) => [2, c * H[r], R[r], H[r]], null, side > 0); high.strip(R.map((s, r) => [P(s, side, lean(H[r]), H[r]), P(s, side, lean(H[r]) + 0.34, H[r])]), (r, c) => [3, c, R[r], 0], pinkAt, side > 0);
           pile.strip(R.map((s, r) => [P(s, side, lean(H[r]) + 0.34, H[r] - 0.05), P(s, side, 2.4, H[r]), G(s)]), (r, c) => [4, 1.6 + c, 0, 0], pinkAt, side > 0); }
