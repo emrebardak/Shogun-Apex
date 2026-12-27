@@ -1,0 +1,65 @@
+// The drift as numbers. No graphics and no map in here; steer: left is positive.
+// The car remembers its drift angle and the keys move that angle, so it holds without counter-steering and can not spin.
+//   h: the way the car travels, b: drift angle (nose left of the way it travels), a = h + b: where the nose points
+//   side: 0 grip, 1 drift in a left corner, -1 in a right corner. goal: the angle asked for, b follows it softly
+const { min, max, abs, sign, sin, cos, exp, atan, PI } = Math, clamp = (v, a, b) => max(a, min(b, v)), RAD = PI / 180;
+
+export const TUNE = { // what the test page has sliders for
+  hold: 0.35,  // s of gas + full steering until the car lets go
+  from: 40,    // km/h, slowest gas start
+  gain: 45,    // degrees a second that steering adds
+  max: 50,     // degrees, never more
+  grip: 10,    // m/s2, how hard the drifting car turns
+  scrub: 11,   // m/s2, speed lost to the angle (at 90 degrees)
+  fade: 1.4,   // s to straighten from 35 degrees after lifting the gas
+};
+const STEP = 1 / 120, HAND_FROM = 30 / 3.6, SLOW = 32 / 3.6, SLOWEST = 20 / 3.6, TIGHT = 35 * RAD, SMALL = 8 * RAD, LOOSE = 12 * RAD, START = 20 * RAD, START_HAND = 25 * RAD, LAG = 0.5; // s that b is behind its goal, and the fade needs to build up
+const SPEC = { base: 2.4, tyre: 0.3 }, GRIP = 11, POWER = 130, PULL = 9, DRAG = 0.0022;
+
+export function newDrift(x = 0, z = 0, a = 0, v = 0) {
+  return { x, y: 0, z, a, h: a, b: 0, turn: 0, goal: 0, side: 0, mix: 0, ease: 0, v, steer: 0, held: 0, pulled: 9, left: 0, spec: SPEC, // from here: only for the car model, the camera and the marks
+    vx: v, vy: 0, r: 0, w: v / SPEC.tyre, wheel: 0, brake: 0, push: 0, slip: 0, gear: 1, hit: 0, s: 0, d: 0 };
+}
+
+// How well a drift angle turns the car: best near 35 degrees, more angle runs wide
+const bite = b => { const q = abs(b) / TIGHT; return sign(b) * (q < 1 ? q * (2 - q) : max(0.4, 1 - 2.2 * (q - 1) ** 2)); };
+
+function step(c, k, dt) {
+  const T = TUNE, top = T.max * RAD, gain = T.gain * RAD, soft = r => 1 - exp(-r * dt), full = abs(k.steer) > 0.7;
+  // Start: the handbrake (steering may come a moment later), or gas and steering held together
+  c.pulled = k.hand ? 0 : c.pulled + dt; c.held = !c.side && k.gas > 0.5 && !k.brake && full && c.v > T.from / 3.6 ? c.held + dt : 0;
+  if (!c.side && full) { const hand = c.pulled < 0.25 && c.v > HAND_FROM; if (hand || c.held >= T.hold) { c.side = sign(k.steer); c.goal = c.side * min(top, hand ? START_HAND : START); c.held = c.ease = 0; } }
+  // The keys move the angle
+  if (c.side) {
+    const into = k.steer * c.side; let g = c.goal * c.side;
+    // Every ending is the same soft fade: gas lifted, too slow, or hardly any angle left. It builds up, so a short slip off the gas costs little, and gas catches it again
+    const slow = clamp((SLOW - c.v) / (SLOW - SLOWEST), 0, 1), want = !k.gas && !k.hand || (g < SMALL && !into && !k.hand) ? 1 : slow; c.ease = c.ease < want ? min(want, c.ease + dt / 0.4) : max(want, c.ease - dt / 0.1);
+    const more = max(into, k.hand && into >= 0 ? 1 : 0) * gain * max(0, 1 - (g / top) ** 2) * (1 - c.ease), less = max(0, -into) * 1.5 * gain; // the closer to the limit, the slower it grows
+    g += (more - less - c.ease * (g * 2.6 / max(0.1, T.fade - LAG) + 4 * RAD)) * dt;
+    if (g <= 0 && into < 0 && k.gas && c.v > HAND_FROM) { c.side = -c.side; g = min(top, START); } // swings through to the other side
+    else if (g <= 0) { c.side = 0; g = 0; }
+    c.goal = c.side * min(g, top);
+  }
+  // b follows the goal like a damped spring that never swings past it
+  const K = 7; c.turn += (K * K * (c.goal - c.b) - 2 * K * c.turn) * dt; c.b += c.turn * dt; if (abs(c.b) > top) { c.b = sign(c.b) * top; c.turn = 0; }
+  const loose = min(1, abs(c.goal) / LOOSE); c.mix += (loose - c.mix) * soft(loose > c.mix ? 9 : 4.5); c.steer += (k.steer - c.steer) * soft(9);
+  // Which way it travels: steered with grip, by its angle in a drift
+  const out = c.steer * c.b < 0 ? 1 - min(1, abs(c.b) / LOOSE) : 1; // counter-steering straightens the car first and turns it the other way only after that
+  const v = abs(c.v), steered = out * c.steer * sign(c.v) * min(v * 0.25, GRIP / max(v, 1)), slid = T.grip * bite(c.b) * v / (v * v + 9), round = steered + (slid - steered) * c.mix;
+  c.h -= c.turn * dt * (1 - min(1, v / 3)); // almost standing: the angle goes away without turning the car on the spot
+  c.h += round * dt; c.a = c.h + c.b; c.r = round + c.turn;
+  // Speed
+  let push = k.gas * min(PULL, POWER / max(v, 1)); if (c.v < 0 && k.gas) push = 14;
+  const back = k.brake && c.v <= 0.3; if (back) push -= c.v > -7 ? 5 * k.brake : 0;
+  const slow = (back ? 0 : k.brake * 13) + (k.hand ? 5 : 0) + T.scrub * sin(abs(c.b)) + DRAG * v * v + (k.gas || back ? 0 : 1.2);
+  c.v += push * dt; c.v -= sign(c.v) * min(abs(c.v), slow * dt);
+  c.x += sin(c.h) * c.v * dt; c.z += cos(c.h) * c.v * dt;
+  // What you see
+  c.vx = c.v * cos(c.b); c.vy = -c.v * sin(c.b); c.push = push; c.brake = back ? 0 : k.brake; c.gear = c.v < -0.1 ? -1 : 1; c.slip = v * sin(abs(c.b));
+  const wheel = clamp((1 - c.mix) * atan(c.steer * min(0.25, GRIP / max(v * v, 1)) * SPEC.base) + c.mix * (0.12 * c.steer - c.b), -0.75, 0.75); c.wheel += (wheel - c.wheel) * soft(14);
+  c.w = k.hand ? 0 : c.v / SPEC.tyre * (1 + 0.5 * c.mix * k.gas);
+}
+
+export function runDrift(c, keys, seconds) { // always the same small steps, so every screen drives the same
+  for (c.left += min(seconds, 0.1); c.left >= STEP; c.left -= STEP) step(c, keys, STEP);
+}

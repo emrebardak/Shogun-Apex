@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Touge drift test</title><base href="/"><link rel="icon" href="data:,">
+<style>
+@font-face { font-family: Jersey; src: url(assets/font/jersey-latin.woff2) format('woff2'); }
+:root { --ink: #1b1424; --cream: #ffeccb; --sun: #ff9a4a; }
+* { box-sizing: border-box; } html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1d4e; color: var(--cream); font: 21px/1.15 Jersey, monospace; user-select: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#panel { position: fixed; left: 20px; top: 20px; width: 340px; background: #1b1424d9; padding: 12px 14px; } #panel { max-height: calc(100vh - 40px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #5b4579 transparent; } #panel h2 { font: inherit; font-size: 25px; margin: 10px 0 2px; } #panel h2:first-child { margin-top: 0; } #panel p { margin: 8px 0 0; } #panel p b { font-weight: 400; color: var(--sun); }
+label { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin: 5px 0; } label input { grid-column: 1 / 3; width: 100%; margin: 2px 0; accent-color: var(--sun); } label output { color: var(--sun); }
+button { font: inherit; color: var(--cream); background: #43335c; border: 0; padding: 3px 9px 4px; cursor: pointer; } button:hover { background: #5b4579; } button:focus-visible, input:focus-visible { outline: 2px solid var(--cream); }
+#now { position: fixed; right: 24px; bottom: 20px; text-align: right; font-size: 58px; line-height: .95; text-shadow: 3px 3px 0 var(--ink); pointer-events: none; } #now small { font-size: 24px; } #angle { color: var(--sun); } [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="panel"><div id="sliders"></div><button id="reset">Reset sliders</button> <button id="copy">Copy values</button> <button id="car">Other car</button>
+<p><b>W A S D / arrows</b> drive, <b>Space</b> handbrake</p><p><b>R</b> back to start, <b>H</b> hide this</p></div>
+<div id="now"><div id="angle"></div><span id="kmh">0</span> <small>km/h</small></div>
+<script type="module">
+// A flat place to feel and tune the drift. Nothing of the game's map is used:  npm run dev, then /tools/drift.html
+import * as THREE from '/lib/three.module.min.js';
+import { newDrift, runDrift, TUNE } from '/src/drift/drift.js'; import { keys, used, onKey } from '/src/drift/keys.js'; import { makeDriftCamera, VIEW } from '/src/drift/camera.js'; import { makeSound } from '/src/drift/sound.js'; import { loadCar } from '/src/drift/car-model.js'; import { makeMarks } from '/src/drift/marks.js';
+const $ = s => document.querySelector(s), flat = { length: 1e6, tilt: null, val: () => 0, slope: () => 0, height: () => 0, dir: () => [0, 1], find: () => ({ s: 0, d: 0 }) }; // the road that car and marks ask for
+
+const renderer = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: true }); renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(56, 1, 0.3, 2000), sun = new THREE.DirectionalLight('#ffd0a0', 2.6), toSun = new THREE.Vector3(-30, 40, -20); scene.background = new THREE.Color('#f0a97c'); scene.fog = new THREE.Fog('#f0a97c', 90, 600);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.04; Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 120 }); scene.add(sun, sun.target, new THREE.HemisphereLight('#ffe0c8', '#7a6a90', 1.5));
+
+// Ground with a 10 m grid, so speed and direction can be read
+const SIZE = 1600, tile = document.createElement('canvas'); tile.width = tile.height = 256; const g = tile.getContext('2d'); g.fillStyle = '#6d6678'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#847c8f'; g.lineWidth = 4; g.strokeRect(0, 0, 256, 256);
+const grid = new THREE.CanvasTexture(tile); grid.colorSpace = THREE.SRGBColorSpace; grid.wrapS = grid.wrapT = THREE.RepeatWrapping; grid.repeat.set(SIZE / 10, SIZE / 10); grid.anisotropy = 8;
+const lay = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.receiveShadow = true; scene.add(m); return m; };
+const ground = lay(new THREE.PlaneGeometry(SIZE, SIZE).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: grid }), 0);
+
+// The course: a circle on the left (radius 35 m) and an S-bend straight ahead, both 12 m wide with cones at the edges
+const tar = new THREE.MeshLambertMaterial({ color: '#4a4452' }), cones = [], WIDE = 6, CIRCLE = { x: 75, z: 40, r: 35 }, bend = z => 20 * (1 - Math.cos((z - 70) * 0.0363));
+const ring = lay(new THREE.RingGeometry(CIRCLE.r - WIDE, CIRCLE.r + WIDE, 96).rotateX(-Math.PI / 2), tar, 0.01); ring.position.x = CIRCLE.x; ring.position.z = CIRCLE.z;
+for (const [r, n] of [[CIRCLE.r - WIDE, 24], [CIRCLE.r + WIDE, 32]]) for (let i = 0; i < n; i++) cones.push([CIRCLE.x + Math.cos(i / n * 6.2832) * r, CIRCLE.z + Math.sin(i / n * 6.2832) * r]);
+const pos = [], idx = []; for (let i = 0; i <= 260; i++) { const z = i * 2 - 20, x = z < 70 ? 0 : bend(z), t = z < 70 ? 0 : (bend(z + 0.5) - bend(z - 0.5)), l = Math.hypot(1, t), nx = WIDE / l, nz = -t * WIDE / l; pos.push(x + nx, 0, z + nz, x - nx, 0, z - nz); if (i) idx.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1); if (i % 5 === 0) cones.push([x + nx, z + nz], [x - nx, z - nz]); }
+const s = new THREE.BufferGeometry(); s.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); s.setIndex(idx); s.computeVertexNormals(); tar.side = THREE.DoubleSide; lay(s, tar, 0.01);
+const cone = new THREE.InstancedMesh(new THREE.ConeGeometry(0.22, 0.7, 10).translate(0, 0.35, 0), new THREE.MeshLambertMaterial({ color: '#ff6a2a' }), cones.length), M = new THREE.Matrix4(); cones.forEach(([x, z], i) => cone.setMatrixAt(i, M.makeTranslation(x, 0, z))); cone.frustumCulled = false; scene.add(cone); // ponytail: cones are only for the eye, driving through them does nothing
+
+const marks = makeMarks(flat, new THREE.MeshBasicMaterial({ color: '#2b2730', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); scene.add(marks.mesh);
+const cars = await Promise.all(['ae86', 'r34'].map(k => loadCar(k))); cars.forEach((m, i) => { m.paint(0); m.root.visible = !i; scene.add(m.root); }); let shown = cars[0], c = newDrift();
+const chase = makeDriftCamera(camera), home = () => { c = newDrift(); marks.clear(); chase.reset(); };
+
+// Sliders. The values stay in this browser until Reset
+const LOUD = { sound: 60 }, ROWS = [['Drift', TUNE, ['hold', 'Gas start: hold time', 's', 0.1, 1, 0.05], ['from', 'Gas start: speed', 'km/h', 20, 90, 5], ['gain', 'Angle gain', '°/s', 15, 90, 5], ['max', 'Maximum angle', '°', 30, 60, 1], ['grip', 'Cornering in a drift', 'm/s²', 5, 18, 0.5], ['scrub', 'Speed lost to angle', 'm/s²', 3, 20, 0.5], ['fade', 'Straightening time', 's', 0.8, 3, 0.1]],
+  ['Camera', VIEW, ['back', 'Distance', 'm', 4, 12, 0.2], ['up', 'Height', 'm', 1, 5, 0.1], ['side', 'Shows side of car', '', 0, 1, 0.05], ['quick', 'Follows how quickly', '', 2, 12, 0.5]], ['Sound', LOUD, ['sound', 'Volume', '%', 0, 100, 5]]];
+const FIRST = ROWS.map(([, o]) => ({ ...o })), KEEP = 'drift-tune', all = () => Object.assign({}, ...ROWS.map(r => r[1])), keep = f => { try { return f(); } catch { return null; } }; // storage may be closed in a private window
+const old = keep(() => JSON.parse(localStorage.getItem(KEEP))) || {}; for (const [, o, ...rows] of ROWS) for (const [k, , , a, b] of rows) if (old[k] >= a && old[k] <= b) o[k] = old[k];
+function draw() { $('#sliders').replaceChildren(...ROWS.flatMap(([title, o, ...rows]) => { const h = document.createElement('h2'); h.textContent = title; return [h, ...rows.map(([k, name, unit, a, b, by]) => { const l = document.createElement('label'), i = document.createElement('input'), out = document.createElement('output'), say = () => { out.textContent = `${o[k]} ${unit}`; }; Object.assign(i, { type: 'range', min: a, max: b, step: by }); i.value = o[k]; say(); i.oninput = () => { o[k] = +i.value; say(); keep(() => localStorage.setItem(KEEP, JSON.stringify(all()))); }; l.append(name, out, i); return l; })]; })); } draw();
+$('#reset').onclick = e => { ROWS.forEach(([, o], i) => Object.assign(o, FIRST[i])); keep(() => localStorage.removeItem(KEEP)); draw(); e.target.blur(); };
+$('#copy').onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText(JSON.stringify(all())); b.textContent = 'Copied'; } catch { b.textContent = 'Could not copy'; } setTimeout(() => { b.textContent = 'Copy values'; }, 1200); b.blur(); };
+$('#car').onclick = e => { shown.root.visible = false; shown = cars[1 - cars.indexOf(shown)]; shown.root.visible = true; sound?.cylinders(cyl()); e.target.blur(); };
+// Browsers allow sound only after a key or a click
+let sound = null, ctx = null; const cyl = () => shown.kind === 'r34' ? 6 : 4, wake = () => { if (!ctx) { ctx = new AudioContext(); sound = makeSound(ctx, cyl()); } if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); }; for (const n of ['keydown', 'pointerdown']) addEventListener(n, wake); document.addEventListener('visibilitychange', () => { if (document.hidden) ctx?.suspend(); else ctx?.resume(); });
+onKey((k, d) => { if (!d) return; if (k === 'KeyR') home(); if (k === 'KeyH') $('#panel').hidden = !$('#panel').hidden; });
+const size = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+
+function frame(dt, k = keys()) {
+  runDrift(c, k, dt); used(); ground.position.x = Math.round(c.x / 10) * 10; ground.position.z = Math.round(c.z / 10) * 10; // the ground comes along, so it never ends
+  marks.update(c); shown.update(c, flat, dt); chase.update(c, shown.root.position, dt); if (sound) { sound.update(c, k, dt); sound.volume(LOUD.sound / 100); } sun.target.position.copy(shown.root.position); sun.position.copy(shown.root.position).add(toSun);
+  const deg = Math.round(Math.abs(c.b) * 57.3); $('#angle').textContent = deg > 3 ? deg + '°' : ''; $('#kmh').textContent = Math.round(Math.abs(c.v) * 3.6); renderer.render(scene, camera);
+}
+window.drift = { get car() { return c; }, frame, home, get sound() { return sound; }, hold: false }; // for tests
+let last = performance.now(); requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; if (!window.drift.hold) frame(dt); });
+</script>
+</body>
+</html>
