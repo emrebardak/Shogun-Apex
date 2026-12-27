@@ -14,7 +14,7 @@ const CSS = `#hud { position: fixed; inset: 0; container-type: inline-size; poin
 // A small canvas whose every pixel gets the nearest colour of the list. The ink behind the numbers stays a little see-through
 const RGB = [INK, PLUM, LILAC, CREAM, SUN, WINE, HOT].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), known = new Map();
 const nearest = p => { let q = known.get(p); if (q === undefined) { const [r, g, b] = [p & 255, p >> 8 & 255, p >> 16 & 255], far = RGB.map(c => (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2), i = far.indexOf(min(...far)), [x, y, z] = RGB[i]; q = p >>> 24 < 128 ? 0 : ((i ? 255 : 225) << 24 | z << 16 | y << 8 | x) >>> 0; known.set(p, q); } return q; };
-function small(name, w, h) {
+export function small(name, w, h) {
   const el = document.createElement('canvas'), g = el.getContext('2d', { willReadFrequently: true }); el.className = name; el.width = w; el.height = h; el.style.width = w * 2 + 'px'; el.style.height = h * 2 + 'px'; g.textAlign = 'center'; g.textBaseline = 'middle';
   const arc = (x, y, r, a, b, wide, color) => { g.strokeStyle = color; g.lineWidth = wide; g.beginPath(); g.arc(x, y, r, a, max(a, b)); g.stroke(); }, ray = (x, y, a, from, to, wide, color) => { g.strokeStyle = color; g.lineWidth = wide; g.beginPath(); g.moveTo(x + cos(a) * from, y + sin(a) * from); g.lineTo(x + cos(a) * to, y + sin(a) * to); g.stroke(); };
   const disc = (x, y, r) => { g.fillStyle = INK; g.beginPath(); g.arc(x, y, r, 0, 2 * PI); g.fill(); }, text = (s, x, y, size, color) => { g.font = `${size}px Jersey`; g.fillStyle = color; g.fillText(s, x, y); };

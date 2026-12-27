@@ -170,4 +170,6 @@ Medals: bronze, silver and gold for the points of each run with each car, 15 in 
 
 Sparks, petals and spray from the car: `src/look/bits.js`. When a picture is drawn: `src/look/pace.js`, always the same number of beats of the screen, one more when many pictures come late.
 
+Small map at the bottom left: `src/ui/map.js`. The driving direction is up, the finish is the orange square, the arrow is the nose of the car.
+
 Not built: gamepad, online scores, ghost, replay.

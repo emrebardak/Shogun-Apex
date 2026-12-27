@@ -2,6 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 import { makeRoad } from '../src/rules/road.js'; import { newDrift, runDrift } from '../src/drift/drift.js'; import { CAR } from '../src/drift/cars.js'; import { newScore } from '../src/drift/score.js';
 import { RUNS, HARD, allowed, border, points, newRun, runRun, better, follow, medalOf } from '../src/game/run.js';
+import { turned } from '../src/ui/map.js';
 const json = f => JSON.parse(fs.readFileSync(new URL('../data/' + f, import.meta.url))), road = makeRoad(json('road.json'), json('heights.json'));
 const put = (s, d = 0, turn = 0, v = 0, kind = 'ae86') => { const p = road.point(s, d), t = road.dir(s), c = newDrift(p[0], p[2], Math.atan2(t[0], t[1]) + turn, v, kind); c.s = s; c.d = d; return c; };
 const inside = c => { assert.ok([c.x, c.y, c.z, c.a, c.h, c.b, c.v].every(Number.isFinite), 'broken number'); const q = allowed(road, c.s, c.d, 0.9); assert.ok(Math.hypot(q.s - c.s, q.d - c.d) < 0.05, `outside at ${c.s.toFixed(1)}, ${c.d.toFixed(2)}`); };
@@ -41,4 +42,7 @@ test('medals: a robot that drifts every bend wins silver or more, one that only 
       if (c.side) { const need = rate * (v * v + 9) / (9.5 * v) * c.side, want = TOP * (1 - Math.sqrt(1 - Math.max(0, Math.min(0.97, need)))), g = c.goal * c.side; k = { gas: 1, brake: +(c.v > 24), hand: false, steer: need < -0.25 || g > want + 0.06 ? -c.side : g < want - 0.05 ? c.side : 0 }; } else if (Math.abs(bend) > 0.012 && c.v > 11 && rate * bend > 0) k = { gas: 1, brake: 0, steer: Math.sign(bend), hand: Math.abs(bend) > 0.02 }; }
     runDrift(c, k, 1 / 60); points(p, c, border(c, road, 1 / 60), 1 / 60); runRun(r, c, 1 / 60); } assert.ok(r.done); return p.total; };
   for (const kind of ['ae86', 'rx7']) { const much = go(kind, true), none = go(kind, false); console.log(kind, 'robot', much, 'calm', none); assert.ok(medalOf('upper', kind, much) >= 1, `${much}`); assert.equal(medalOf('upper', kind, none), -1, `${none}`); }
+});
+test('the small map: ahead is up, and the left side of the road is on the left', () => {
+  for (const s of [500, 3000, 5030, 6900]) { const t = road.dir(s), p = road.point(s, 0), [a, b, c, d] = turned(Math.atan2(t[0], t[1])), at = q => [a * (q[0] - p[0]) + c * (q[2] - p[2]), b * (q[0] - p[0]) + d * (q[2] - p[2])], left = at(road.point(s, 3)), ahead = at(road.point(s + 2, 0)); assert.ok(left[0] < -2.9 && Math.abs(left[1]) < 0.3, `${left}`); assert.ok(ahead[1] < -1.8, `${ahead}`); }
 });
