@@ -12,13 +12,13 @@ const cubic = (d, from, n, p) => { const i = floor(p), f = p - i, g = k => d[fro
 
 export class EngineVoice {
   constructor(rate, book, sounds, kind = 'ae86') { // sounds: { ae86, r34, extras } as Float32Array
-    Object.assign(this, { rate, book, sounds, kind, turn: 0, rpm: 900, load: 0, boost: 0, cutting: 0, firing: 0, bounce: 0, wasGas: 0, fire: 0, nextBang: 0, hush: 1, edge: 0, beat: 0, shots: [], tone: 0, rub: 0, slip: 0, low: 0, dull: 0, air: 0, out: 0 });
+    Object.assign(this, { rate, book, sounds, kind, turn: 0, rpm: 900, load: 0, boost: 0, cutting: 0, firing: 0, bounce: 0, wasGas: 0, fire: 0, nextBang: 0, hush: 1, edge: 0, beat: 0, dip: 0, shots: [], tone: 0, rub: 0, slip: 0, low: 0, dull: 0, air: 0, out: 0 });
     this.now = { rpm: 900, gas: 0, slip: 0 }; this.mix = { all: 0.6, engine: 1, turbo: 1, bangs: 1, tyres: 1 };
   }
   set(now) { Object.assign(this.now, now); }
   shot(part, loud, speed) { if (this.shots.length < 14) this.shots.push({ ...part, at: 0, loud, speed: speed * this.book.rate / this.rate }); }
   pick(list, [a, b]) { return list[a + floor(random() * (b - a))]; }
-  bang(loud) { this.banged = loud; this.shot(this.pick(this.book.parts.bangs, CARS[this.kind].pops ?? [0, 12]), loud * (0.6 + 0.4 * random()) * CARS[this.kind].bangs * this.mix.bangs, 0.8 + 0.35 * random()); }
+  bang(loud, more = 1) { this.banged = loud; this.shot(this.pick(this.book.parts.bangs, CARS[this.kind].pops ?? [0, 12]), more * loud * (0.6 + 0.4 * random()) * CARS[this.kind].bangs * this.mix.bangs, 0.8 + 0.35 * random()); }
   loops(list, d) { // the two neighbours at this place of the cycle
     let i = 0; while (i < list.length - 2 && this.rpm > list[i + 1].rpm) i++; const a = list[i], b = list[i + 1], x = clamp((this.rpm - a.rpm) / (b.rpm - a.rpm), 0, 1), read = l => { const p = this.turn % l.cycles / l.cycles * l.length; return cubic(d, l.from, l.length, p); };
     return x <= 0 ? read(a) : x >= 1 ? read(b) : read(a) * (1 - x) ** 0.75 + read(b) * x ** 0.75;
@@ -30,14 +30,14 @@ export class EngineVoice {
     if (now.gas > 0.5) this.fire = 0; this.wasGas = now.gas;
     for (let i = 0; i < out.length; i++) {
       // Limiter: at the red line the spark is cut for about 35 ms, again and again, like in the Subaru recording (70 ms for one beat)
-      const over = now.gas > 0.5 && now.rpm >= car.red * 0.985; if (this.cutting > 0) { this.cutting -= dt; if (this.cutting <= 0) { this.firing = (0.03 + 0.015 * random()) * car.beat; if (random() < 0.55) this.bang(0.55); } } else if (over && (this.firing -= dt) <= 0) this.cutting = (0.03 + 0.012 * random()) * car.beat;
+      const over = now.gas > 0.5 && now.rpm >= car.red * 0.985; if (this.cutting > 0) { this.cutting -= dt; if (this.cutting <= 0) { this.firing = (0.03 + 0.015 * random()) * car.beat; } } else if (over && (this.firing -= dt) <= 0) { this.cutting = (0.03 + 0.012 * random()) * car.beat; if (random() < 0.6) { this.bang(0.8, 3); this.dip = 0.6 * min(1, mix.bangs); } } this.dip -= this.dip * kSlow; // the bang comes in the gap and the engine steps back for a moment, so it is not covered
       const cut = this.cutting > 0; this.bounce += ((cut ? -330 : 0) - this.bounce) * soft(cut ? 0.03 : 0.018); this.rpm += (min(now.rpm, car.red) + this.bounce - this.rpm) * kRpm; this.turn = (this.turn + this.rpm / 120 * dt) % 166320; // a number that all loop lengths divide
       const gas = cut ? 0 : now.gas; this.load += (gas - this.load) * (gas > this.load ? kOn : kOff);
       // Exhaust and engine
       const on = this.loops(book[this.kind].on, bank), off = this.load < 0.98 ? this.loops(book[this.kind].off, bank) : 0, q = clamp(this.rpm / car.red, 0, 1); this.dull += (on - this.dull) * kDull;
       let s = on * this.load * (0.75 + 0.45 * q) + (1 - this.load) * (0.32 * off + 0.38 * this.dull) * (0.7 + 0.3 * q); this.low += (s - this.low) * kLow; const up = clamp((this.rpm - (car.idle ?? 900) - 100) / 1200, 0, 1); s += this.low * (car.bass + ((car.calm ?? car.bass) - car.bass) * (1 - up));
       if (car.rough) { this.edge += (s - this.edge) * kEdge; this.beat += (LUMPY[floor(this.turn * 4) % 6] - this.beat) * kBeat; s = (s + up * car.sharp * (s - this.edge)) * max(0, 1 + up * car.rough * this.beat); }
-      s *= mix.engine * (1 + (car.more ?? 0) * this.load);
+      s *= (1 - this.dip) * mix.engine * (1 + (car.more ?? 0) * this.load);
       // Turbo: spins up on gas, and anti-lag keeps it spinning while it bangs
       const blow = this.shots.find(h => h.blow); this.hush += ((blow ? 0 : 1) - this.hush) * kSlow; if (blow && now.gas > 0.5) blow.loud *= 1 - kSlow; // one turbo sound at a time: the whistle waits for the blow-off, and gas ends the blow-off
       const want = gas * blowing(car, this.rpm); this.boost += (want - this.boost) * (want > this.boost ? kUp : !car.belt && !car.fall && this.fire > tail || cut ? kKeep : kDown);

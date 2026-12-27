@@ -132,3 +132,6 @@ test('the cars feel different: angle speed, grip, power and time to spin', () =>
   const at = kind => newDrift(0, 0, 0, 20, kind), into = kind => angle(drive(at(kind), 0.8, () => ({ gas: 1, steer: 1 }))); assert.ok(into('rx7') > into('ae86') + 4 && into('ae86') > into('r34') + 4, `${into('rx7')} ${into('ae86')} ${into('r34')}`);
   const fast = kind => drive(newDrift(0, 0, 0, 0, kind), 4, () => ({ gas: 1 })).v; assert.ok(fast('r34') > 1.08 * fast('ae86')); assert.ok(tuned('brz').grip > 1.1 * TUNE.grip && tuned('s14').max > TUNE.max && tuned('rx7').spin < TUNE.spin);
 });
+test('the sliders: only moved ones are kept, and nonsense from the browser gives the start values', async () => {
+  const { all, changed, restore } = await import('../src/drift/sliders.js'), first = { ...all() }; assert.deepEqual(changed(), {}); restore({ gain: 40, max: 500, grip: 'x', bangs: 200 }); assert.deepEqual(changed(), { gain: 40, bangs: 200 }); assert.equal(TUNE.gain, 40); restore(null); assert.deepEqual(all(), first);
+});
