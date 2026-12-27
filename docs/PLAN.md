@@ -2,7 +2,7 @@
 
 A real mountain road in Japan in the browser: Mount Haruna, 7.7 km, at sunset in spring, in 3D pixel art. Desktop only.
 
-Status: **only the map is being made now. Stage 1, the hairpin stretch from 4.7 to 6.0 km, is ready to look at.** All car mechanics were removed at your wish, from the code and from this plan. They will be planned new, from zero, when the map is finished. Research: [route](../research/route.md), [plants](../research/vegetation-models.md), [dense forests](../research/vegetation-rendering.md), [models](../research/models.md), [sound](../research/sound.md). Car model rules: [CAR-MODEL-GUIDE.md](CAR-MODEL-GUIDE.md).
+Status: **playable from start to finish.** The map, the drift car (`src/drift/`), smoke, menu, runs, points and bests are joined in `src/game/`; see section 9. Research: [route](../research/route.md), [plants](../research/vegetation-models.md), [dense forests](../research/vegetation-rendering.md), [models](../research/models.md), [sound](../research/sound.md). Car model rules: [CAR-MODEL-GUIDE.md](CAR-MODEL-GUIDE.md).
 
 ## 1. Decisions
 
@@ -128,7 +128,7 @@ Each stage ends with something you open and look at. **I stop there and wait for
 3. (built) **The whole road:** all four sections with their own places, bridge, Takane viewpoint, inns and stone steps with warm lights. Every place looked at, speed measured on the weak graphics chip.
 4. (built) **Map sounds:** wind, uguisu, crows, water, drinks machines. Also built: gusts of wind, birds, evening lamps, town lights, waterfall, bus stops, shrine, sun beams.
 
-After that: car mechanics, planned new with you.
+5. (built) **The game around it:** see section 9.
 
 ---
 
@@ -144,3 +144,17 @@ None of this stops us from building and playing on your computer.
 6. Private repository, security check and link preview, as in your earlier games.
 
 This is not legal advice.
+
+---
+
+## 9. Runs and points
+
+The rules agreed in the first plan, as they are built now in `src/game/run.js` and `src/drift/score.js`.
+
+- Runs: upper half (0.09 to 3.8 km), lower half (3.8 to 7.7 km), whole road, and free drive without a clock. The clock starts when the car moves. Each section has its own time.
+- Points each second: `100 x speed (0.5 to 2) x angle (0.5 to 1.7)`, from 10 degrees and 29 km/h. Multiplier: plus 1 for every 2 seconds of drift, up to x5. 1.5 seconds to connect the next drift.
+- Close to the border: x1.5 under 1 m, x2 under 40 cm, nothing extra while touching it.
+- A hard hit (5 m/s into the border) or a spin loses the open chain, never the banked points. A hit costs up to half of the speed.
+- Saved in the browser for each car and run: best time, best points, best time of each section.
+
+Not built: a sound for hitting the border (no recording yet), other cars, gamepad, online scores.

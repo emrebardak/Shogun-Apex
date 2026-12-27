@@ -1,0 +1,59 @@
+// A run as numbers: the borders of the road, points beside the rail, the clock and the sections. No graphics in here.
+import { runScore } from '../drift/score.js';
+import { PARK } from '../rules/road.js';
+const { min, max, abs, sin, cos, exp, sqrt, hypot, atan2, PI } = Math, clamp = (v, a, b) => max(a, min(b, v)), wrap = a => atan2(sin(a), cos(a));
+
+const w = s => s; // marks a text for the language test
+export const RUNS = { upper: [w('Upper half'), 90, 3800], lower: [w('Lower half'), 3800, 7700], full: [w('Whole road'), 90, 7700], free: [w('Free drive'), 76, Infinity] }; // name, start, finish
+export const SECTIONS = [[w('The pass'), 0], [w('The view'), 2600], [w('The hairpins'), 4900], [w('Down to Ikaho'), 5800]]; // name, where it begins
+export const sectionAt = s => SECTIONS.findLastIndex(([, from]) => s >= from);
+
+const PARKED = { s0: 39, s1: 54, d0: 6.9, d1: 11.6 }, DEEP = 31; // the row of parked cars, and where the benches and machines begin
+// The nearest allowed place for a car that needs m metres to each side
+export function allowed(road, s, d, m) {
+  let q = road.hold(s, d, m) || { s, d }; q = { s: clamp(q.s, 6 + m, road.length - 8 - m), d: min(q.d, DEEP - m) };
+  const P = PARKED, out = [[q.s - (P.s0 - m), -1, 0], [P.s1 + m - q.s, 1, 0], [q.d - (P.d0 - m), 0, -1], [P.d1 + m - q.d, 0, 1]]; // how deep it stands in the row, from each side
+  if (out.every(o => o[0] > 0)) { const [deep, a, b] = out.reduce((x, y) => y[0] < x[0] ? y : x); q = { s: q.s + a * deep, d: q.d + b * deep }; }
+  return q;
+}
+
+// After every step of the car: find its place on the road and keep it inside. A light touch costs little speed, a hard hit up to half. Returns how fast it hit, m/s
+export function border(c, road, dt) {
+  c.hit = max(0, c.hit - 2 * dt); c.touch = max(0, (c.touch || 0) - dt);
+  let at = road.find(c.x, c.z, c.s), hard = 0; const t = road.dir(at.s), lie = abs(sin(c.a) * t[1] - cos(c.a) * t[0]), m = 0.92 + 1.25 * lie, q = allowed(road, at.s, at.d, m);
+  if (hypot(q.s - at.s, q.d - at.d) > 1e-4) {
+    const ds = q.s - at.s, dd = q.d - at.d, dx = t[0] * ds + t[1] * dd, dz = t[1] * ds - t[0] * dd, l = hypot(dx, dz), /* from the road's own directions: road.point() rounds a little differently, and for a light touch that difference would be the larger part */ nx = dx / l, nz = dz / l, vx = sin(c.h) * c.v, vz = cos(c.h) * c.v, into = -(vx * nx + vz * nz); c.x += dx; c.z += dz; at = q;
+    if (into > 0) {
+      if (!c.touch && into > 1.2) { hard = into; c.hit = min(1, into / 12); c.v *= 1 - 0.5 * c.hit; if (into > HARD) c.side = c.goal = 0; }
+      const turn = wrap(atan2(vx + nx * into, vz + nz * into) + (c.v < 0 ? PI : 0) - c.h) * (1 - exp(-14 * dt)); c.h += turn; if (!c.spun) c.b = wrap(c.b - turn); c.a = c.h + c.b; // it slides on along the border, the nose follows later
+    }
+    c.v -= Math.sign(c.v) * min(abs(c.v), 3 * dt); c.touch = 0.4;
+  }
+  c.s = at.s; c.d = at.d; c.y = road.height(at.s, at.d); c.gap = at.d > 0 && at.s > PARK.s0 && at.s < PARK.s1 ? 9 : road.halfAt(at.s) - abs(at.d) - m; return hard;
+}
+export const HARD = 5; // m/s into the border that costs the open chain
+
+// The points of score.js, more of them close to the rail, and none left of the open chain after a hard hit
+export function points(p, c, hard, dt) {
+  if (hard > HARD) return p.chain ? runScore(p, { ...c, spun: 1 }, 0) : 0;
+  const was = p.chain, banked = runScore(p, c, dt), won = p.chain - was; if (!banked && won > 0 && !c.touch) p.chain += won * ((p.near = c.gap < 0.4 ? 2 : c.gap < 1 ? 1.5 : 1) - 1); else p.near = 1; return banked;
+}
+
+// The clock: starts when the car moves, and keeps a time for each section
+export const newRun = id => ({ id, from: RUNS[id][1], to: RUNS[id][2], time: 0, on: false, done: false, at: sectionAt(RUNS[id][1]), since: 0, splits: {} });
+export function runRun(r, c, dt) { // returns the name of a section that was just finished, or ''
+  if (r.done || r.id === 'free') return ''; if (!r.on && abs(c.v) > 0.5) r.on = true; if (!r.on) return ''; r.time += dt;
+  const next = SECTIONS[r.at + 1]?.[1] ?? Infinity; if (c.s < min(next, r.to)) return ''; const name = SECTIONS[r.at][0]; r.splits[r.at] = r.time - r.since; r.since = r.time; r.at++; r.done = c.s >= r.to; return name;
+}
+
+// What is saved for each run and car. old may be anything that was found in the browser
+export function better(old, r, total) {
+  const ok = v => Number.isFinite(v) && v > 0, o = old && typeof old === 'object' ? old : {}, s = o.splits && typeof o.splits === 'object' ? o.splits : {}, time = !(ok(o.time) && o.time <= r.time), score = total > (ok(o.score) ? o.score : 0);
+  return { time, score, best: { time: time ? r.time : o.time, score: score ? total : ok(o.score) ? o.score : 0, splits: Object.fromEntries(Object.entries(r.splits).map(([k, v]) => [k, ok(s[k]) ? min(s[k], v) : v]).concat(Object.entries(s).filter(([k, v]) => !(k in r.splits) && ok(v)))) } };
+}
+
+// Keeps the car in its lane by itself: after the finish, and as the driver in the tests. top: m/s
+export function follow(c, road, top = 30) {
+  const p = road.point(min(road.length - 1, c.s + 5 + abs(c.v) * 0.5)), steer = clamp(wrap(atan2(p[0] - c.x, p[2] - c.z) - c.h) * 2.4, -0.68, 0.68); let v = top; // below 0.7: never starts a drift
+  for (let a = 0; a < 70; a += 4) v = min(v, sqrt(6.5 / max(1e-4, abs(road.bendAt(min(road.length - 1, c.s + a)))) + 12 * a)); return { gas: +(c.v < v), brake: +(c.v > v + 1), steer, hand: false };
+}
