@@ -1,0 +1,7 @@
+// The cameras beside the road: from every place on the road, both ways, the next one is ahead and sees the car along the road.
+import fs from 'node:fs'; import assert from 'node:assert/strict'; import * as THREE from '../lib/three.module.min.js';
+import { makeRoad } from '../src/rules/road.js'; import { makeViews } from '../src/game/views.js';
+const json = f => JSON.parse(fs.readFileSync(new URL('../data/' + f, import.meta.url))), road = makeRoad(json('road.json'), json('heights.json')), camera = new THREE.PerspectiveCamera(), views = makeViews(camera, road, () => -1e9);
+let blind = 0, n = 0; for (let s = 60; s < road.length - 60; s += 5) for (const way of [1, -1]) { const q = views.next(s, way); n++; assert.ok((q.s - s) * way > 12, `behind at ${s}`); if (!views.open(q, s)) blind++; } assert.ok(blind / n < 0.02, `${blind} of ${n} see across a bend`);
+let cuts = 0, was = 0, least = 99; const root = { matrixWorld: new THREE.Matrix4() }; for (let s = 60; s < road.length - 60; s += 0.4) { const p = road.point(s), t = road.dir(s), at = new THREE.Vector3(...p); views.see('road', { s, h: Math.atan2(t[0], t[1]), b: 0 }, at, root); if (camera.position.x !== was) { was = camera.position.x; cuts++; } least = Math.min(least, camera.position.distanceTo(at)); assert.ok(camera.fov >= 20 && camera.fov <= 60); }
+assert.ok(least > 2, 'the car drives through a camera: ' + least); assert.ok(cuts > 80 && cuts < 260, 'cuts: ' + cuts); console.log('views ok', { cameras: cuts, blind, of: n, nearest: +least.toFixed(1) });
