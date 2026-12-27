@@ -173,3 +173,13 @@ Sparks, petals and spray from the car: `src/look/bits.js`. When a picture is dra
 Small map at the bottom left: `src/ui/map.js`. The driving direction is up, the finish is the orange square, the arrow is the nose of the car.
 
 Not built: gamepad, online scores, ghost, replay.
+
+---
+
+## 10. Later: rally (noted on 2026-12-27, not started)
+
+The owner wants this after winter on Haruna. Test world first (`tools/drift.html`), then the map.
+
+1. **Rally driving.** Gravel as one more ground beside asphalt and snow. First guesses, in percent of asphalt: cornering 75, braking 65, pull 75, speed lost to angle 70. Asphalt never changes. Brown dust, tracks, no tyre squeal.
+2. **Rally car**, working name Ōkami R4. Four-wheel drive: gas pulls it forward out of a slide, so less angle and fewer spins, and it keeps more pull on loose ground. Braking while turning starts a slide, only for this car. Sound from a real recording, chosen by ear on a slider page. Two free models were found, see [models](../research/models.md); the owner has not chosen yet.
+3. **Rally map.** A new gravel forest road with small jumps (the car is glued to the road now, so jumps are new work). Time counts more than drift points. Own bests and medals.
