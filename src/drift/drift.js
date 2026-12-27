@@ -79,7 +79,7 @@ function step(c, k, dt, T) {
   c.v += push * dt; c.v -= sign(c.v) * min(abs(c.v), slow * dt);
   c.x += sin(c.h) * c.v * dt; c.z += cos(c.h) * c.v * dt;
   // What you see
-  c.vx = c.v * cos(c.b); c.vy = -c.v * sin(c.b); c.push = push; c.brake = back ? 0 : k.brake; c.gear = c.v < -0.1 ? -1 : 1; c.slip = v * abs(sin(c.b));
+  c.vx = c.v * cos(c.b); c.vy = -c.v * sin(c.b); c.push = push; c.brake = back && !k.gas ? 0 : k.brake; /* S alone at a standstill drives backwards. With gas too it holds the car, so the light stays on */ c.gear = c.v < -0.1 ? -1 : 1; c.slip = v * abs(sin(c.b));
   const wheel = clamp((1 - c.mix) * atan(c.steer * min(0.25, T.turn / max(v * v, 1)) * c.spec.base) + c.mix * (0.12 * c.steer - (c.spun ? sin(c.b) : c.b)), -0.75, 0.75); c.wheel += (wheel - c.wheel) * soft(14);
   c.w = k.hand || c.spun ? 0 : c.v / c.spec.tyre * (1 + 0.5 * c.mix * k.gas);
 }

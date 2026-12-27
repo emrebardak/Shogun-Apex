@@ -162,7 +162,7 @@ Cars: those of `src/drift/cars.js` without `out: true`. The Tsubame BX is out of
 
 Car parts: wheels, spoiler and exhaust for each car (`PARTS` in `src/drift/car-model.js`). They change only the looks and where the flames come out.
 
-Lights of the car: the rear lights have a bloom (`src/look/tail.js`: soft glows on the lamps, faint while driving, strong while braking, no blur pass, because the picture's alpha holds the outlines). Neon under the car: a colour for each car, chosen in the garage, off at first (`neon()` in `src/look/pixel.js`; it lights the ground, the snow, the smoke and the lowest part of the body).
+Lights of the car: the rear lights have a bloom (`src/look/tail.js`: soft glows on the lamps, only while braking, no blur pass, because the picture's alpha holds the outlines). Neon under the car: a colour for each car, chosen in the garage, off at first (`neon()` in `src/look/pixel.js`; it lights the ground, the snow and the smoke, never the car itself). A real-car ghost has the next colour of the list when your own neon is on.
 
 Sky: sunset, night or rain (`setSky` in `src/look/pixel.js`). Only numbers in the shaders change, so it switches at once. Rain does not change the grip. The mirror on the wet road shows only what is in the picture.
 

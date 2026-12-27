@@ -63,7 +63,7 @@ function tables() { // every colour (32 x 32 x 32) looked up once at the start, 
 }
 
 // 2. SHARED BY ALL SHADERS. uSunPower is colour x intensity of the sun, so brightness 1 means "fully lit" at any hour.
-export const U = { uTime: { value: 0 }, uGust: { value: new THREE.Vector2(0, 0) }, uSunPower: { value: new THREE.Vector3(1, 1, 1) }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uLight: { value: new THREE.Vector3(0, 1, 0) }, uCar: { value: new THREE.Matrix4().set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }, uCarSun: { value: new THREE.Vector3(0, 1, 0) }, uRival: { value: new THREE.Matrix4().set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }, uRivalSun: { value: new THREE.Vector3(0, 1, 0) }, uNeon: { value: new THREE.Color(0) }, uNight: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uBeam: { value: new THREE.Vector3(0, -1e5, 0) }, uBeamDir: { value: new THREE.Vector3(0, 0, 1) }, uRoom: { value: 0 }, uLamp: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 1)) }, uClouds: { value: null }, uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uHaze: { value: 0.0007 }, uMist: { value: new THREE.Vector2(640, 960) }, ...tables() };
+export const U = { uTime: { value: 0 }, uGust: { value: new THREE.Vector2(0, 0) }, uSunPower: { value: new THREE.Vector3(1, 1, 1) }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uLight: { value: new THREE.Vector3(0, 1, 0) }, uCar: { value: new THREE.Matrix4().set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }, uCarSun: { value: new THREE.Vector3(0, 1, 0) }, uRival: { value: new THREE.Matrix4().set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }, uRivalSun: { value: new THREE.Vector3(0, 1, 0) }, uNeon: { value: new THREE.Color(0) }, uRivalNeon: { value: new THREE.Vector4(0, 0, 0, 0) }, uNight: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uBeam: { value: new THREE.Vector3(0, -1e5, 0) }, uBeamDir: { value: new THREE.Vector3(0, 0, 1) }, uRoom: { value: 0 }, uLamp: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 1)) }, uClouds: { value: null }, uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uHaze: { value: 0.0007 }, uMist: { value: new THREE.Vector2(640, 960) }, ...tables() };
 const BAYER = 'float bay(){ ivec2 p = ivec2(gl_FragCoord.xy) & 3; int a = p.x ^ p.y; return (float(((a & 1) << 3) | ((p.y & 1) << 2) | (a & 2) | ((p.y & 2) >> 1)) + 0.5) / 16.0; }'; // even 4 x 4 pattern, 0..1
 export const WIND = `uniform float uSnow; uniform vec2 uGust; const vec2 WAY = vec2(0.832, 0.555); // a wave of wind: x is how far it has come, y how strong it is. The same rule stands in wind.js
 float gust(vec2 p){ if (uGust.y == 0.0) return 0.0; float a = dot(p, vec2(-WAY.y, WAY.x)), d = uGust.x - dot(p, WAY) + sin(a * 0.09) * 5.0 + sin(a * 0.23) * 2.0; return uGust.y * smoothstep(0.0, 9.0, d) * (1.0 - smoothstep(14.0, 46.0, d)); }`;
@@ -85,10 +85,11 @@ vec3 night(vec3 c, vec3 p){ if (uNight < 0.01) return c; vec3 v = p - uBeam; flo
 float lamplight(vec3 p, vec3 n){ if (uRoom < 0.5) return 0.0; float s = 0.0; for (int i = 0; i < 6; i++) { vec3 v = uLamp[i].xyz - p; float d = length(v), f = max(0.0, 1.0 - d / uLamp[i].w); s += f * f * (0.3 + 0.7 * max(dot(n, v / max(d, 0.01)), 0.0)); } return floor(min(s, 1.0) * 7.0 + (length(p.xz) < 2.95 ? 0.5 : bay())) / 7.0; } // no dots on the car
 vec3 skyAt(vec3 d){ float y = max(d.y, 0.0), near = dot(normalize(d.xz + 1e-5), normalize(uSunDir.xz)) * 0.5 + 0.5, s = max(dot(d, uSunDir), 0.0), b = (bay() - 0.5) * 0.5; // gold beside the sun, rose and violet away from it, blue above
   float t = mix(3.3, 5.0, near * near) - 4.4 * pow(y, 0.62) + pow(s, 10.0) * 1.3 + b; vec3 c; if (uWet > 0.5) c = soft(${ID.stone}, 2.9 + uSnow * 1.3 + near * 0.5 - 1.7 * pow(y, 0.5) + b) * mix(vec3(0.6, 0.62, 0.92), vec3(0.8, 0.84, 1.08), uSnow); else if (uNight > 0.5) c = soft(${ID.indigo}, 1.9 + near * near * 0.9 - 2.1 * pow(y, 0.6) + pow(s, 14.0) * 1.2 + b) * vec3(0.9, 0.86, 1.0); else { c = soft(${ID.dusk}, t); c = mix(c, soft(${ID.indigo}, 3.2 - 1.6 * y + b), steps(smoothstep(0.22, 0.75, y), 8.0)); } return c; }
-// Neon tubes under the driven car (uCar, from the world to the car) light the ground around it and the lowest part of its body. uNeon: their colour, black is off
-uniform mat4 uCar; uniform vec3 uNeon;
-vec3 neon(vec3 c, vec3 p){ if (uCar[3][3] < 0.5 || dot(uNeon, uNeon) < 0.001) return c; vec3 o = (uCar * vec4(p, 1.0)).xyz; float y = abs(o.y); if (y > 0.6 || dot(o, o) > 14.0) return c; vec2 q = max(abs(o.xz) - vec2(0.55, 1.6), 0.0);
-  float f = max(0.0, 1.0 - length(q) / 1.35) * (1.0 - smoothstep(0.08, 0.6, y)); f = floor(f * f * 8.0 + (o.y > 0.1 ? 0.5 : bay())) / 8.0; /* no dots on the car */ return mix(c, uNeon * (0.5 + 0.9 * dot(c, vec3(0.3, 0.6, 0.1))), f * (0.72 + 0.2 * max(max(uNight, uSnow), uRoom))); }
+// Neon tubes under the driven car (uCar, from the world to the car) light what is around it, never the car itself (neon: false in pixelate). uNeon: their colour, black is off. uRival, uRivalNeon: the same for a second car, w is how strong
+uniform mat4 uCar, uRival; uniform vec3 uNeon; uniform vec4 uRivalNeon;
+vec3 tubes(vec3 c, vec3 p, mat4 car, vec3 colour, float strong){ if (car[3][3] < 0.5 || dot(colour, colour) * strong < 0.001) return c; vec3 o = (car * vec4(p, 1.0)).xyz; float y = abs(o.y); if (y > 0.6 || dot(o, o) > 14.0) return c; vec2 q = max(abs(o.xz) - vec2(0.55, 1.6), 0.0);
+  float f = max(0.0, 1.0 - length(q) / 1.35) * (1.0 - smoothstep(0.08, 0.6, y)); f = floor(f * f * 8.0 + bay()) / 8.0; return mix(c, colour * (0.5 + 0.9 * dot(c, vec3(0.3, 0.6, 0.1))), f * strong * (0.72 + 0.2 * max(max(uNight, uSnow), uRoom))); }
+vec3 neon(vec3 c, vec3 p){ return tubes(tubes(c, p, uRival, uRivalNeon.rgb, uRivalNeon.w), p, uCar, uNeon, 1.0); }
 vec3 haze(vec3 c, vec3 p){ c = neon(night(c, p), p); vec3 v = p - cameraPosition; float L = length(v), from = 130.0 - 90.0 * uWet; if (L < from) return c; float low = 1.0 - smoothstep(uMist.x, uMist.y, p.y + (noise(p.xz * 0.006 + uTime * 0.01) - 0.5) * 110.0), f = 1.0 - exp(-(L - from) * uHaze * (1.0 + 2.6 * low)); return mix(c, skyAt(normalize(vec3(v.x, 0.03 * L, v.z))), min(steps(f, 12.0), 0.96)); } // clear beside you, soft far away, in banks down in the valley
 `;
 
@@ -108,7 +109,7 @@ const SHADE = `float clean(sampler2D m, vec2 size, float bias, vec4 c){ c.xyz /=
   vec4 a = vec4((1.0 - f.x) * (1.0 - f.x) * (1.0 - f.x), 4.0 - 6.0 * f.x * f.x + 3.0 * f.x * f.x * f.x, 0.0, f.x * f.x * f.x) / 6.0, b = vec4((1.0 - f.y) * (1.0 - f.y) * (1.0 - f.y), 4.0 - 6.0 * f.y * f.y + 3.0 * f.y * f.y * f.y, 0.0, f.y * f.y * f.y) / 6.0; a.z = 1.0 - a.x - a.y - a.w; b.z = 1.0 - b.x - b.y - b.w; float s = 0.0;
   for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) s += a[x] * b[y] * LIT(x - 1, y - 1); return step(0.5, s); }
 // The driven car is the one thing that moves and casts a shadow: two boxes, body and roof, on the way from here to the sun. uCar: from the world to the car, all zero without a car. uRival: the same for a second car
-uniform mat4 uRival; uniform vec3 uCarSun, uRivalSun;
+uniform vec3 uCarSun, uRivalSun;
 bool boxed(vec3 o, vec3 sun, vec3 mid, vec3 half_){ vec3 k = 1.0 / sun, a = (mid - half_ - o) * k, b = (mid + half_ - o) * k, lo = min(a, b), hi = max(a, b); return max(max(lo.x, lo.y), lo.z) > 0.0 && max(max(lo.x, lo.y), lo.z) < min(min(hi.x, hi.y), hi.z); }
 float beneath(mat4 car, vec3 sun, vec3 p){ if (car[3][3] < 0.5) return 1.0; vec3 o = (car * vec4(p, 1.0)).xyz; if ( dot(o, o) > 60.0 || all(lessThan(abs(o - vec3(0.0, 0.8, 0.0)), vec3(0.95, 0.66, 2.35)))) return 1.0; return boxed(o, sun, vec3(0.0, 0.52, 0.0), vec3(0.8, 0.34, 2.1)) || boxed(o, sun, vec3(0.0, 1.02, -0.25), vec3(0.6, 0.22, 0.95)) ? 0.0 : 1.0; }
 float under(vec3 p){ if (uRoom > 0.5) return 1.0; /* in the garage the car is in the shadow picture */ return min(beneath(uCar, uCarSun, p), beneath(uRival, uRivalSun, p)); }`;
@@ -117,13 +118,13 @@ if (!LIGHTS.includes('clean(')) throw Error('Three.js changed how it reads shado
 
 // 3. SURFACES. Give any MeshStandardMaterial this look. lift: brighter or darker, range: contrast, sat: colour strength.
 // color: GLSL that may change diffuseColor.rgb, with vW as the place in the world. seat: GLSL that sets st, the ramp and the place on it (0..6), without looking for a colour.
-// `more` there makes it lighter, `day` says how much sun arrives. vary: attributes and varyings. bend: GLSL that moves `transformed` and fills them. calm: both sides of a leaf keep the same light. ink: 'full' outlines, 'soft' only around the shape (leaves), 'none' (grass).
-export function pixelate(m, { color = '', head = '', vary = '', bend = '', seat = '', snow = '', ink = 'full', calm = false, lift = 0, range = 5.6, sat = 1.35, uniforms = {} } = {}) {
+// `more` there makes it lighter, `day` says how much sun arrives. vary: attributes and varyings. bend: GLSL that moves `transformed` and fills them. calm: both sides of a leaf keep the same light. ink: 'full' outlines, 'soft' only around the shape (leaves), 'none' (grass). neon: false for a car, the light under it does not reach it.
+export function pixelate(m, { color = '', head = '', vary = '', bend = '', seat = '', snow = '', ink = 'full', calm = false, neon = true, lift = 0, range = 5.6, sat = 1.35, uniforms = {} } = {}) {
   const f = n => Number(n).toFixed(3); m.roughness = Math.max(m.roughness, 0.4); m.metalness = 0;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;\nuniform float uTime;\n' + WIND + '\n' + vary).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + bend).replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwp = instanceMatrix * wp;\n#endif\nvW = (modelMatrix * wp).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;\n${HEAD}\n${vary.replace(/attribute [^;]*;/g, '')}\n${head}`).replace('#include <map_fragment>', `#include <map_fragment>\n${color}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;\n${neon ? HEAD : HEAD.replace('neon(night(c, p), p)', 'night(c, p)')}\n${vary.replace(/attribute [^;]*;/g, '')}\n${head}`).replace('#include <map_fragment>', `#include <map_fragment>\n${color}`)
       .replace('#include <normal_fragment_begin>', calm ? 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;' : '#include <normal_fragment_begin>')
       .replace('#include <lights_fragment_begin>', LIGHTS).replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n' + SHADE)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.diffuseColor = vec3(1.0); material.diffuseContribution = vec3(1.0);') // light is measured without the colour
@@ -138,7 +139,7 @@ export function pixelate(m, { color = '', head = '', vary = '', bend = '', seat 
         #include <opaque_fragment>
         gl_FragColor.a = ${ink === 'none' ? '1.0;' : ink === 'soft' ? '0.5;' : ''} ${ink === 'full' ? '' : '//'} 1.0 + (wet * max(uWet, uRoom) > 0.5 ? 1024.0 : 0.0) + floor((normal.x * 0.5 + 0.5) * 31.0 + 0.5) * 32.0 + floor((normal.y * 0.5 + 0.5) * 31.0 + 0.5); // the direction of the surface, for the outlines`);
   };
-  m.customProgramCacheKey = () => 'pixel' + [color, head, vary, bend, seat, snow, ink, calm, lift, range, sat].join('|'); return m;
+  m.customProgramCacheKey = () => 'pixel' + [color, head, vary, bend, seat, snow, ink, calm, neon, lift, range, sat].join('|'); return m;
 }
 
 // 4. THE PICTURE. pixel: width of one art pixel on the screen (2 = pixel art, 1 = finer, needs a stronger graphics chip).
