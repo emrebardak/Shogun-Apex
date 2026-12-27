@@ -1,0 +1,5 @@
+// Places every tree, bush and blade of grass and measures the ground, once. Run `npm run bake` after changing places.js, land.js or a tree shape.
+import fs from 'node:fs'; import { makeRoad } from '../src/rules/road.js'; import { makeLand } from '../src/world/land.js'; import { treeShapes, measure } from '../src/world/plants.js'; import { placeTrees, polesOf, spotsOf, boxOf, tilesOf, pack } from '../src/world/places.js'; import { FROM, TO } from '../src/world/world.js';
+const J = f => JSON.parse(fs.readFileSync(new URL('../data/' + f, import.meta.url))), R = makeRoad(J('road.json'), J('heights.json')), L = makeLand(R, J('land.json')), box = boxOf(R), spots = spotsOf(R, L), t = performance.now();
+const P = placeTrees(R, L, box, FROM, TO, treeShapes().map(measure), polesOf(R, L, FROM, TO, spots), spots), out = pack(P, tilesOf(R, box), L); fs.writeFileSync(new URL('../data/world.bin', import.meta.url), out);
+console.log(Object.entries(P).map(([k, v]) => `${k} ${v.length}`).join(', '), `${(out.length / 1e6).toFixed(1)} MB, ${((performance.now() - t) / 1000).toFixed(1)} s`); for (const p of spots) console.log(p.name, p.s, p.side);

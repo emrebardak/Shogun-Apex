@@ -1,5 +1,5 @@
 // The shape of the mountain as numbers: real heights far away, pulled to the road close to it. No graphics in here.
-import { PARK } from '../rules/road.js';
+import { PARK, BRIDGE } from '../rules/road.js';
 const { max, min, abs, floor, hypot, sign } = Math, clamp = (v, a, b) => max(a, min(b, v));
 const read = g => ({ ...g, a: new Int16Array(Uint8Array.from(atob(g.b64), c => c.charCodeAt(0)).buffer) });
 export const seeded = (n = 1) => () => { n = n + 0x6d2b79f5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -23,7 +23,7 @@ export function makeLand(road, data) {
   const pull = e => { const k = clamp(1 - e / 20, 0, 1), q = max(e - 2.3, 0); return k * k / (q * q * 0.06 + 0.015); };
   // top: the ground you see. Otherwise the ground mesh, which hides under the road and its verge
   function height(x, z, top = true, L = legs(x, z)) {
-    let sum = raw(x, z), w = 1; for (const { s, d, side, e } of L) { if (e > 20) continue; const y = side > 0 && halfOn(s, 1) > 12 ? road.val(road.y, s) : road.height(s, clamp(d, -road.halfAt(s), road.halfAt(s))), h = wallAt(s, side), r = e < (top ? 0.7 : 2.3) ? y - (top ? 0 : 0.4) : h > 0.15 ? y + h - 0.04 : y - 0.1 - max(0, e - 1) * 0.08, k = pull(e); sum += r * k; w += k; }
+    let sum = raw(x, z), w = 1; for (const { s, d, side, e } of L) { if (e > 20) continue; const y = side > 0 && halfOn(s, 1) > 12 ? road.val(road.y, s) : road.height(s, clamp(d, -road.halfAt(s), road.halfAt(s))), h = wallAt(s, side), r = e < (top ? 0.7 : 2.3) ? y - (top ? 0 : 0.4) : h > 0.15 ? y + h - 0.04 : y - 0.1 - max(0, e - 1) * 0.08, k = pull(e), b = clamp(min(s - BRIDGE.s0, BRIDGE.s1 - s) / 3 + 1, 0, 1); /* under the bridge: the gorge */ sum += (r * (1 - b) + min(y - 4.2 + abs(s - (BRIDGE.s0 + BRIDGE.s1) / 2) * 0.12, max(raw(x, z), y - 7)) * b) * k; w += k; }
     return sum / w;
   }
   const outside = (x, z) => legs(x, z).reduce((m, l) => min(m, l.e), 99);

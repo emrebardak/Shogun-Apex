@@ -1,5 +1,6 @@
 // The road as numbers. s: metres from the start of the line, d: metres to the left of its middle. No graphics in here.
 export const PARK = { s0: 20, s1: 68, d: 38 }; // the parking area at the top is a wide piece of road on the left side
+export const BRIDGE = { s0: 7277, s1: 7297 }; // here the road crosses a small gorge
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
 
 export function makeRoad(line, ground) {

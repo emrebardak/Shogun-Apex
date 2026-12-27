@@ -5,8 +5,8 @@ const $ = s => document.querySelector(s), cover = (a, b = '') => { $('#cover').h
 document.documentElement.lang = LANG; cover(t('Loading') + '...');
 const PLACES = [['Cherry road', 4940], ['First hairpin', 5015], ['Second hairpin', 5225], ['Cedar bend', 5630], ['From above', 5400, 30, -0.35]], { min, max, sin, cos, exp } = Math;
 async function start() {
-  const json = f => fetch('./data/' + f).then(r => { if (!r.ok) throw Error(f + ' ' + r.status); return r.json(); }), [line, heights, land] = await Promise.all(['road.json', 'heights.json', 'land.json'].map(json)), road = makeRoad(line, heights);
-  const view = createPixelView($('#view')), { scene, camera } = view, sky = await new THREE.TextureLoader().loadAsync('./assets/sky/clouds.jpg'); sky.wrapS = THREE.RepeatWrapping; U.uClouds.value = sky; const world = await makeWorld(view, road, land);
+  const json = f => fetch('./data/' + f).then(r => { if (!r.ok) throw Error(f + ' ' + r.status); return r.json(); }), [line, heights, land, baked] = await Promise.all([...['road.json', 'heights.json', 'land.json'].map(json), fetch('./data/world.bin').then(r => { if (!r.ok) throw Error('world.bin ' + r.status); return r.arrayBuffer(); })]), road = makeRoad(line, heights);
+  const view = createPixelView($('#view')), { scene, camera } = view, sky = await new THREE.TextureLoader().loadAsync('./assets/sky/clouds.jpg'); sky.wrapS = THREE.RepeatWrapping; U.uClouds.value = sky; const world = await makeWorld(view, road, land, baked);
   // the camera flies freely, or glides along the road by itself
   const eye = { yaw: 0, tilt: 0, pace: 8, glide: false, s: 0 }, at = camera.position, v = new THREE.Vector3(), want = new THREE.Vector3(), front = new THREE.Vector3(), spot = new THREE.Vector3(), held = new Set(), [x0, z0, x1, z1] = world.box; let clock = 0, drag = false, bent = 0;
   const roadYaw = s => { const a = road.dir(max(0, s - 3)), b = road.dir(min(road.length - 1, s + 7)); return Math.atan2(a[0] + b[0], a[1] + b[1]); }, wrap = a => Math.atan2(sin(a), cos(a));

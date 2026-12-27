@@ -1,5 +1,5 @@
 // Trees, bushes, grass and flowers. All shapes are made here in code; one material draws them all.
-import * as THREE from '../../lib/three.module.min.js'; import { pixelate, ID, HEAD, U } from '../look/pixel.js'; import { GRASS } from './street.js'; import { noise, seeded } from './land.js'; import { photograph } from './far.js'; import { placeTrees } from './places.js';
+import * as THREE from '../../lib/three.module.min.js'; import { pixelate, ID, HEAD, U } from '../look/pixel.js'; import { GRASS } from './street.js'; import { seeded } from './land.js'; import { photograph } from './far.js';
 const { sin, cos, PI, max, min, floor, hypot, sqrt } = Math, R = k => parseFloat(ID[k]);
 export { R };
 
@@ -63,13 +63,14 @@ export function scatter(scene, list, { near, nearTo = 1e9, material, cell = 40, 
   for (const some of cells.values()) { const o = new THREE.InstancedMesh(near, material, some.length); some.forEach((v, i) => o.setMatrixAt(i, M.compose(P.set(v[0], v[1], v[2]), Q.setFromAxisAngle(Y, v[3]), S.setScalar(v[4])))); o.computeBoundingSphere(); o.castShadow = shadow; o.receiveShadow = light; scene.add(o); out.push({ a: [o], c: o.boundingSphere.center, r: cell * 0.6, nearTo }); }
   return out;
 }
-// Trees: real shapes close by, their pictures further away. each: [x, y, z, turn, size, kind]
+// Trees: real shapes close by, their pictures further away. Real ones in small squares, pictures in large pieces: few drawing orders. each: [x, y, z, turn, size, kind]
 export function forest(scene, list, { shapes, photos, material, cell, nearTo, shadow }) {
-  const cells = new Map(), Y = new THREE.Vector3(0, 1, 0); for (const v of list) { const k = floor(v[0] / cell) + ',' + floor(v[2] / cell); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(v); }
-  return [...cells.values()].map(some => { const m = some.map(v => new THREE.Matrix4().compose(new THREE.Vector3(v[0], v[1], v[2]), new THREE.Quaternion().setFromAxisAngle(Y, v[3]), new THREE.Vector3().setScalar(v[4]))), b = photos.mesh(m, some.map(v => v[5]), shadow); scene.add(b);
-    return { a: null, b, c: b.boundingSphere.center, r: cell * 0.6, nearTo, make() { return shapes.flatMap((g, k) => { const own = m.filter((_, i) => some[i][5] === k); if (!own.length) return []; const o = new THREE.InstancedMesh(g, material, own.length); own.forEach((q, i) => o.setMatrixAt(i, q)); o.computeBoundingSphere(); o.castShadow = true; scene.add(o); return [o]; }); } }; }); // the real shapes are only put together when you come close
+  const cells = new Map(), pieces = new Map(), Y = new THREE.Vector3(0, 1, 0), into = (map, k, v) => { if (!map.has(k)) map.set(k, []); map.get(k).push(v); }, BIG = 240; for (const v of list) into(cells, floor(v[0] / cell) + ',' + floor(v[2] / cell), v);
+  const out = [...cells.values()].map(some => { const m = some.map(v => new THREE.Matrix4().compose(new THREE.Vector3(v[0], v[1], v[2]), new THREE.Quaternion().setFromAxisAngle(Y, v[3]), new THREE.Vector3().setScalar(v[4]))), c = { x: (floor(some[0][0] / cell) + 0.5) * cell, z: (floor(some[0][2] / cell) + 0.5) * cell }, r = cell * 0.6; some.forEach((v, i) => into(pieces, floor(v[0] / BIG) + ',' + floor(v[2] / BIG), [m[i], [v[5], c.x, c.z, nearTo + r]]));
+    return { a: null, c, r, nearTo, make() { return shapes.flatMap((g, k) => { const own = m.filter((_, i) => some[i][5] === k); if (!own.length) return []; const o = new THREE.InstancedMesh(g, material, own.length); own.forEach((q, i) => o.setMatrixAt(i, q)); o.computeBoundingSphere(); o.castShadow = true; scene.add(o); return [o]; }); } }; }); // the real shapes are only put together when you come close
+  for (const some of pieces.values()) scene.add(photos.mesh(some.map(v => v[0]), some.map(v => v[1]), shadow)); return out;
 }
-export const show = (cells, p) => { for (const q of cells) { const n = hypot(q.c.x - p.x, q.c.z - p.z) - q.r < q.nearTo; if (n && !q.a) q.a = q.make(); if (q.a && q.near !== n) for (const o of q.a) o.visible = n; if (q.b) q.b.visible = !n; q.near = n; } };
+export const show = (cells, p) => { for (const q of cells) { const n = hypot(q.c.x - p.x, q.c.z - p.z) < q.nearTo + q.r; if (n && !q.a) q.a = q.make(); if (q.a && q.near !== n) for (const o of q.a) o.visible = n; q.near = n; } };
 
 // 4. THE TREES of this mountain, and how much room each one takes
 export function treeShapes() {
@@ -77,16 +78,11 @@ export function treeShapes() {
   return [cedar(1, 21, 3.1), cedar(2, 24, 3.5), crown(4, { high: 12, wide: 4.8, lumps: 8, cards: 19, size: 1.8, tone: [G, 3.9], inner: [G, 2.8], trunk: bark, cell: 2 }), crown(5, { high: 9.5, wide: 4.1, lumps: 7, cards: 19, size: 1.6, tone: [R('leaf'), 3.5], inner: [R('leaf'), 2.4], trunk: bark, cell: 2 }), crown(6, { high: 7, wide: 3.4, lumps: 6, cards: 18, size: 1.4, tone: [R('red'), 2.7], inner: [R('red'), 1.8], trunk: bark, cell: 2 }), crown(22, { ...blossom, high: 8.6, wide: 4.7, lumps: 9, lean: 0.9 }), crown(21, { ...blossom, high: 7.6, wide: 4.3, lumps: 8, lean: 1.4 })]; }
 export function measure(g) { // middle, radius, lowest and highest leaf; the few leaves that stick out most do not count
   const p = g.attributes.position, l = g.attributes.leaf, v = []; for (let i = 0; i < p.count; i++) if (l.getW(i) === 1) v.push([p.getX(i), p.getY(i), p.getZ(i)]); const mean = k => v.reduce((s, q) => s + q[k], 0) / v.length, x = mean(0), z = mean(2), far = v.map(q => hypot(q[0] - x, q[2] - z)).sort((a, b) => a - b), high = v.map(q => q[1]).sort((a, b) => a - b), part = (a, f) => a[floor((a.length - 1) * f)]; return { x, z, r: part(far, 0.93), low: part(high, 0.05), top: part(high, 0.99) }; }
-export function makePlants(renderer, scene, road, land, box, from, to, poles) {
-  const r = seeded(12), leaves = leafMaterial(), blades = grassMaterial(), all = [], put = (lists, k, v) => (lists[k] ??= []).push(v), park = s => s < 75, shapes = treeShapes(), { cherry, close, away, shrubs } = placeTrees(road, land, box, from, to, shapes.map(measure), poles), trees = cherry;
-  const place = (s, side, e) => { const q = road.point(s, side * (road.halfAt(s) + e)), L = land.legs(q[0], q[2]); return { x: q[0], z: q[2], y: land.height(q[0], q[2], true, L), free: L.reduce((m, l) => min(m, l.e), 99) }; };
-  const photos = photograph(renderer, shapes, leaves.map); all.push(...forest(scene, [...cherry, ...close], { shapes, photos, material: leaves, cell: 40, nearTo: 48, shadow: true }), ...forest(scene, away, { shapes, photos, material: leaves, cell: 110, nearTo: 30, shadow: false }));
-  // bushes, grass and flowers beside the road
-  const grass = [[], [], [], []], shrub = [0, 1, 2].map(k => shrubs.filter(b => b[5] === k)); for (const side of [1, -1]) for (let s = from; s < to; s += 0.5) { if (side > 0 && park(s)) continue; const wall = land.wallAt(s, side) > 0.15; for (let k = 0; k < 7; k++) { const e = (wall ? 1.15 : 0.75) + r() ** 1.6 * 7; if (e > 4 && r() < 0.35) continue; const q = place(s + r() * 0.5, side, e); if (q.free < e - 0.4) continue; const f = noise(q.x * 0.12, q.z * 0.12); put(grass, f > 0.66 && r() < 0.4 ? (noise(q.x * 0.03, q.z * 0.03) > 0.5 ? 2 : 3) : r() < 0.5 ? 0 : 1, [q.x, q.y, q.z, r() * 6.3, 0.75 + r() * 0.6]); } }
-  [bush(1, R('moss'), 2, 3.4), bush(2, R('pink'), 0, 3.3), bush(3, R('spring'), 2, 3.6)].forEach((g, k) => all.push(...scatter(scene, shrub[k], { near: g, nearTo: 100, material: leaves, cell: 60 })));
-  [tuft(1), tuft(2), tuft(3, [R('yellow'), 4]), tuft(4, [R('white'), 5])].forEach((g, k) => all.push(...scatter(scene, grass[k], { near: g, nearTo: 50, material: blades, cell: 32, shadow: false, light: true })));
-  const grid = new Map(); for (const [x, , z] of trees) { const k = floor(x / 8) + ',' + floor(z / 8); if (!grid.has(k)) grid.set(k, []); grid.get(k).push([x, z]); }
-  return { cells: all, trees, pinkAt(x, z) { let b = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [a, c] of grid.get((floor(x / 8) + i) + ',' + (floor(z / 8) + j)) || []) b = max(b, 1 - hypot(a - x, c - z) / 7.5); return max(0, b); }, count: { cherry: trees.length, close: close.length, away: away.length, grass: grass.flat().length } };
+export function makePlants(renderer, scene, { cherry, close, away, shrubs, grass }) {
+  const leaves = leafMaterial(), shapes = treeShapes(), photos = photograph(renderer, shapes, leaves.map), of = (list, k) => list.filter(b => b[5] === k), all = [...forest(scene, [...cherry, ...close], { shapes, photos, material: leaves, cell: 40, nearTo: 48, shadow: true }), ...forest(scene, away, { shapes, photos, material: leaves, cell: 110, nearTo: 30, shadow: false })], blades = grassMaterial();
+  [bush(1, R('moss'), 2, 3.4), bush(2, R('pink'), 0, 3.3), bush(3, R('spring'), 2, 3.6)].forEach((g, k) => all.push(...scatter(scene, of(shrubs, k), { near: g, nearTo: 100, material: leaves, cell: 60 })));
+  [tuft(1), tuft(2), tuft(3, [R('yellow'), 4]), tuft(4, [R('white'), 5])].forEach((g, k) => all.push(...scatter(scene, of(grass, k), { near: g, nearTo: 50, material: blades, cell: 32, shadow: false, light: true })));
+  return { cells: all, eye: photos.eye, trees: cherry, count: { cherry: cherry.length, close: close.length, away: away.length, grass: grass.length } };
 }
 // Petals: they leave a cherry tree near the camera, sail down, lie on the ground for a while and start again
 export function makePetals(scene, land, trees, n = 520) {
