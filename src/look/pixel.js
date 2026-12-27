@@ -1,6 +1,6 @@
 // The pixel art look (WebGL2, Three.js r184). From the game Coralin, changed for one long road at sunset.
 // The rule of tones and ramps, and several ramps, come from github.com/aimrdy/dotta-experiments (MIT, see lib/dotta-LICENSE.txt).
-import * as THREE from '../../lib/three.module.min.js'; import { paintClouds, TOP } from './clouds.js';
+import * as THREE from '../../lib/three.module.min.js';
 
 // 1. COLOURS. Each ramp has seven tones, dark to light. Dark ones lean to violet and blue, light ones to yellow.
 const hex = s => s.split(' ').map(c => [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16)));
@@ -120,7 +120,11 @@ export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 }
   sun.castShadow = true; sun.shadow.mapSize.set(MAP, MAP); renderer.shadowMap.autoUpdate = false; sun.shadow.normalBias = 0.05; Object.assign(sun.shadow.camera, { left: -BOX, right: BOX, top: BOX, bottom: -BOX, near: 1, far: 420 }); scene.add(sun, sun.target);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = (projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position * 100.0, 1.0)).xyww; }',
     fragmentShader: `${HEAD} varying vec3 vD; uniform sampler2D uClouds; void main(){ vec3 d = normalize(vD); float s = dot(d, uSunDir); vec3 c = skyAt(d); if (s > 0.99915) c = vec3(1.0, 0.93, 0.72); else if (s > 0.9985) c = max(c, vec3(1.0, 0.76, 0.42));
-      if (d.y > 0.0) { float b = (bay() - 0.5) * 0.45; vec4 puff = texture2D(uClouds, vec2(fract(atan(d.x, -d.z) / 6.283185 + uTime * 0.00012), degrees(asin(d.y)) / ${TOP}.0)); if (puff.r > 0.5 && d.y < 0.87) c = mix(soft(${ID.dusk}, puff.g / puff.r * 7.0 + b), c, steps(smoothstep(0.13, 0.02, d.y) * 0.75, 8.0)); } // puffy clouds, melting into the haze low down
+      if (d.y > 0.02) { float b = bay() - 0.5, melt = max(smoothstep(0.17, 0.03, d.y), smoothstep(0.982, 0.996, s)), /* open around the sun */ near = pow(max(s, 0.0), 4.0); vec3 under = c; // clouds as in Coralin: a real sky, read as light and dark only, then painted with the evening ramp
+        vec2 at = vec2(atan(d.x, -d.z) / 6.283185 + 0.656 + uTime * 0.00015, 1.0 - clamp(acos(d.y) / 3.141593 * 1.882353, 0.001, 0.955)); vec3 a = textureLod(uClouds, at, 0.0).rgb, far = textureLod(uClouds, at, 2.6).rgb; float pale = 1.0 - min(far.r, min(far.g, far.b)) / max(max(far.r, max(far.g, far.b)), 0.01), L = dot(a, vec3(0.3, 0.6, 0.1));
+        if (pale < 0.42 + b * 0.12 && L > 0.42) c = soft(${ID.dusk}, clamp(1.5 + (L - 0.5) * 8.2 + 0.9 * near - 0.9 * d.y, 0.8, 6.0) + b * 0.6);
+        else { vec2 q = d.xz / (d.y + 0.2) * 1.5, w = uTime * vec2(0.006, 0.0025), o = normalize(uSunDir.xz) * 0.12; float n = noise(q * 0.9 + w) * 0.42 + noise(q * 2.3 + w * 1.6) * 0.27 + noise(q * 5.3 + w * 2.0) * 0.17 + noise(q * 12.0) * 0.09 + noise(q * 26.0) * 0.05, m = noise((q + o) * 2.3 + w * 1.6), lit = clamp(0.5 + (0.5 - m) * 1.6 + (0.66 - n) * 2.0, 0.0, 1.0); if (smoothstep(0.585, 0.655, n) > bay()) c = soft(${ID.dusk}, 1.7 + lit * 2.4 + 1.2 * near - 1.1 * d.y + b * 0.5); } // small ones that drift over it
+        c = mix(c, under, steps(melt, 8.0)); }
        gl_FragColor = vec4(c, 0.0); }` })); sky.frustumCulled = false; sky.renderOrder = -1; scene.add(sky);
 
   const world = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); // half float: alpha carries numbers up to 1024
@@ -156,5 +160,5 @@ export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 }
   async function warm() {
     const seen = []; scene.traverse(o => { seen.push([o, o.visible]); o.visible = true; }); renderer.setRenderTarget(world); await renderer.compileAsync(scene, camera); render(0); renderer.getContext().finish(); seen.forEach(([o, v]) => { o.visible = v; }); scene.matrixWorldAutoUpdate = false; // nothing in the map moves; whatever moves later calls updateMatrixWorld itself
   }
-  resize(); setSun(-0.35, 0.16, 0.5); U.uClouds.value = paintClouds(renderer, -0.35); addEventListener('resize', resize); return { renderer, scene, camera, sun, render, resize, setSun, focus, warm };
+  resize(); setSun(-0.35, 0.16, 0.5); addEventListener('resize', resize); return { renderer, scene, camera, sun, render, resize, setSun, focus, warm };
 }
