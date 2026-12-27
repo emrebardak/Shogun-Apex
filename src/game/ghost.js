@@ -14,6 +14,10 @@ export function readRun(text) { // null: nothing saved, or not a run
       when(s) { const S = i => f[1 + i * N + 2]; while (j < n - 2 && S(j + 1) < s) j++; while (j > 0 && S(j) > s) j--; const d = S(j + 1) - S(j); return min(time, (j + (d > 0 ? max(0, min(1, (s - S(j)) / d)) : 0)) * step); } }; } catch { return null; } // when: how long the ghost needed to that place
 }
 
+// Ghosts that come with the game: runs of its maker, in assets/ghosts. Everybody races them until an own run is faster. To add one, copy the text of touge-ghost-(name) from the browser into a file
+export const GIVEN = ['run-upper-r34-snow'];
+export const faster = (a, b) => { const p = readRun(a), q = readRun(b); return p && (!q || p.time <= q.time) ? a : q ? b : null; };
+
 // The car as one shape: a single draw call in place of 40. Its colours stand in its corners, colours[0] and [1] take the place of the paint. Taken from the player's own car as it looks now, so nothing is loaded. hub: the middle of the wheel a corner belongs to, and 1 at the back, 2 at the front, 0 on the body. lamp: 1 for the rear lights, 2 for the headlights
 function melt(root, colours) {
   root.updateMatrixWorld(true); const pos = [], nor = [], hub = [], col = [], lamp = [], idx = [], tint = new THREE.Color(), M = new THREE.Matrix4(), T = new THREE.Matrix3(), v = new THREE.Vector3(), W = /^wheel_/;
