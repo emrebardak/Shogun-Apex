@@ -1,7 +1,7 @@
 # Car model guide
 
 How a car model must be made so it can be dropped into the game. For you, or for a modeller you hire.
-Working title of the game: Touge. First two cars: an AE86 type and an R34 type.
+Name of the game: Shōgun Apex. First two cars: an AE86 type and an R34 type.
 
 **Short version:** one `.glb` file per car, true size in metres, front facing +Z, four separate wheels, paint as its own material, no logos, and a licence that allows a public web game.
 

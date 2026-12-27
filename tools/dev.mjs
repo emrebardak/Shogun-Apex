@@ -9,4 +9,4 @@ createServer(async (q, r) => {
     const data = await readFile(join(root, path === '/' ? 'index.html' : path));
     r.writeHead(200, { 'content-type': TYPE[extname(path || '.html')] || (path === '/' ? TYPE['.html'] : 'application/octet-stream'), 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' }).end(data);
   } catch (e) { r.writeHead(e.code === 'ENOENT' || e.code === 'EISDIR' ? 404 : 400).end(); }
-}).listen(port, '127.0.0.1', () => console.log(`Touge: http://localhost:${port}`));
+}).listen(port, '127.0.0.1', () => console.log(`Shōgun Apex: http://localhost:${port}`));
