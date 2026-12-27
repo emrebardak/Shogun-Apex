@@ -124,7 +124,7 @@ Your OK on this plan covers this list. Anything else, I ask first.
 Each stage ends with something you open and look at. **I stop there and wait for you.**
 
 1. **One finished corner:** a hairpin with sky, mountains, ground, road, walls, cherries, cedars, grass, petals, long shadows. You decide colours and pixel size.
-2. (built) **The parking area** at the top, with view, vending machines, water tower and the two parked cars.
+2. (built) **The parking area** at the top, with view, vending machines, water tower and the five parked cars.
 3. (built) **The whole road:** all four sections with their own places, bridge, Takane viewpoint, inns and stone steps with warm lights. Every place looked at, speed measured on the weak graphics chip.
 4. (built) **Map sounds:** wind, uguisu, crows, water, drinks machines. Also built: gusts of wind, birds, evening lamps, town lights, waterfall, bus stops, shrine, sun beams.
 
@@ -140,6 +140,7 @@ None of this stops us from building and playing on your computer.
 2. **Road line.** OpenStreetMap must be named in the game with a link, and `road.json` stays available under its licence (ODbL). Our code and art are not affected.
 3. **Credits page** for every CC BY model and sound, with a note that they were changed.
 4. **Names.** No real car names in the game itself, and nothing from Initial D: not "Akina", not the tofu shop, not the car's lettering.
-5. Private repository, security check and link preview, as in your earlier games.
+5. **BRZ type car.** Its file says "Sketchfab Standard" licence. A web page hands the model file to every visitor, and that licence may not allow it. Before going online, or before this repository becomes public: ask the maker (thcyrax) in writing, or take the car out.
+6. Private repository, security check and link preview, as in your earlier games.
 
 This is not legal advice.
