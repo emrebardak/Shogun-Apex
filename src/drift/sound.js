@@ -1,7 +1,7 @@
 // What the engine does while the car drives, and the link to the sound thread (engine-voice.js)
 import { CARS, blowing } from './engine-voice.js';
 const { min, max, abs, sin, exp } = Math, clamp = (v, a, b) => max(a, min(b, v)), TOPS = [52, 88, 128, 175], IDLE = 900; // km/h that each gear reaches at the red line
-export const LOUD = { volume: 60, engine: 100, turbo: 100, bangs: 100, tyres: 70 }; // percent, for the sliders
+export const LOUD = { volume: 60, engine: 115, turbo: 135, bangs: 135, tyres: 50 }; // percent, for the sliders
 
 
 export const newEngine = () => ({ gear: 0, rpm: IDLE, cut: 0, boost: 0 }) // boost: 0 to 1, for the gauge;

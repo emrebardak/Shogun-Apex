@@ -1,5 +1,5 @@
 // The camera for drifting. It turns with the way the car travels, so the corner stays in view and the angle of the car is easy to read.
-export const VIEW = { back: 6.8, up: 2.3, side: 0.9, quick: 4, shake: 3 }; // side: 0 behind the car's nose, 1 behind the way it travels. quick: how fast it follows a change of angle. shake: how much the limiter shakes it
+export const VIEW = { back: 6.8, up: 2.3, side: 0.95, quick: 4.5, shake: 1 }; // side: 0 behind the car's nose, 1 behind the way it travels. quick: how fast it follows a change of angle. shake: how much the limiter shakes it
 const { sin, cos, exp, min, atan2 } = Math, wrap = a => atan2(sin(a), cos(a));
 
 export function makeDriftCamera(camera) {
