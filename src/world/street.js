@@ -27,7 +27,7 @@ if (kind < 0.5) { // asphalt. u: metres from the middle, s: metres along, w: hal
 } else { // far forest: crowns as spots, light on the side of the sun
   float L = length(cameraPosition - vW), k = L < 900.0 ? 0.11 : L < 2600.0 ? 0.045 : 0.016; vec2 q = p * k, o = normalize(uSunDir.xz) * 0.35; float n = noise(q), l = noise(q + o) * 0.6 + noise((q + o) * 2.1) * 0.4 - n * 0.6 - noise(q * 2.1) * 0.4, sort = noise(p * 0.006) + noise(p * 0.05) * 0.35;
   st = sort > 0.86 ? vec2(${ID.spring}, 2.6) : vec2(${ID.cedar}, 2.5); if (noise(p * 0.03 + 30.0) > 0.8) st = vec2(${ID.sakura}, 3.0); st.y -= clamp(l * 5.0, -1.0, 1.0); }`;
-export const streetMaterial = () => pixelate(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), { vary: 'attribute vec4 way; attribute float pink; varying vec4 vWay; varying float vPink;', bend: 'vWay = way; vPink = pink;', head: HEADER, seat: SEAT });
+export const streetMaterial = (side = THREE.DoubleSide) => pixelate(new THREE.MeshStandardMaterial({ side, shadowSide: THREE.DoubleSide }), { vary: 'attribute vec4 way; attribute float pink; varying vec4 vWay; varying float vPink;', bend: 'vWay = way; vPink = pink;', head: HEADER, seat: SEAT });
 
 class Pile { // many strips in one mesh
   p = []; n = []; w = []; k = []; i = [];

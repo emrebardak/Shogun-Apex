@@ -1,6 +1,6 @@
 // The pixel art look (WebGL2, Three.js r184). From the game Coralin, changed for one long road at sunset.
 // The rule of tones and ramps, and several ramps, come from github.com/aimrdy/dotta-experiments (MIT, see lib/dotta-LICENSE.txt).
-import * as THREE from '../../lib/three.module.min.js';
+import * as THREE from '../../lib/three.module.min.js'; import { paintClouds, TOP } from './clouds.js';
 
 // 1. COLOURS. Each ramp has seven tones, dark to light. Dark ones lean to violet and blue, light ones to yellow.
 const hex = s => s.split(' ').map(c => [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16)));
@@ -62,7 +62,7 @@ function tables() { // every colour (32 x 32 x 32) looked up once at the start, 
 }
 
 // 2. SHARED BY ALL SHADERS. uSunPower is colour x intensity of the sun, so brightness 1 means "fully lit" at any hour.
-export const U = { uTime: { value: 0 }, uSunPower: { value: new THREE.Vector3(1, 1, 1) }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uHaze: { value: 0.00042 }, uMist: { value: new THREE.Vector2(640, 900) }, ...tables() };
+export const U = { uTime: { value: 0 }, uSunPower: { value: new THREE.Vector3(1, 1, 1) }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uLight: { value: new THREE.Vector3(0, 1, 0) }, uClouds: { value: null }, uHaze: { value: 0.0007 }, uMist: { value: new THREE.Vector2(640, 960) }, ...tables() };
 const BAYER = 'float bay(){ ivec2 p = ivec2(gl_FragCoord.xy) & 3; int a = p.x ^ p.y; return (float(((a & 1) << 3) | ((p.y & 1) << 2) | (a & 2) | ((p.y & 2) >> 1)) + 0.5) / 16.0; }'; // even 4 x 4 pattern, 0..1
 export const HEAD = `
 uniform sampler2D uLut, uRamp; uniform float uTime, uHaze; uniform vec2 uMist; uniform vec3 uSunPower, uSunDir;
@@ -76,7 +76,7 @@ float hash(vec2 p){ p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.3
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 vec3 skyAt(vec3 d){ float y = max(d.y, 0.0), near = dot(normalize(d.xz + 1e-5), normalize(uSunDir.xz)) * 0.5 + 0.5, s = max(dot(d, uSunDir), 0.0), b = (bay() - 0.5) * 0.5; // gold beside the sun, rose and violet away from it, blue above
   float t = mix(3.3, 5.0, near * near) - 4.4 * pow(y, 0.62) + pow(s, 10.0) * 1.3 + b; vec3 c = soft(${ID.dusk}, t); return mix(c, soft(${ID.indigo}, 3.2 - 1.6 * y + b), steps(smoothstep(0.22, 0.75, y), 8.0)); }
-vec3 haze(vec3 c, vec3 p){ vec3 v = p - cameraPosition; float L = length(v), low = 1.0 - smoothstep(uMist.x, uMist.y, p.y), f = 1.0 - exp(-max(L - 50.0, 0.0) * uHaze * (1.0 + 2.2 * low)); return mix(c, skyAt(normalize(vec3(v.x, 0.03 * L, v.z))), min(steps(f, 12.0), 0.96)); } // thicker down in the valley
+vec3 haze(vec3 c, vec3 p){ vec3 v = p - cameraPosition; float L = length(v); if (L < 130.0) return c; float low = 1.0 - smoothstep(uMist.x, uMist.y, p.y + (noise(p.xz * 0.006 + uTime * 0.01) - 0.5) * 110.0), f = 1.0 - exp(-(L - 130.0) * uHaze * (1.0 + 2.6 * low)); return mix(c, skyAt(normalize(vec3(v.x, 0.03 * L, v.z))), min(steps(f, 12.0), 0.96)); } // clear beside you, soft far away, in banks down in the valley
 `;
 
 // Shadows with one clean edge: 16 points of the shadow picture smoothed together, then light or dark, nothing between
@@ -119,10 +119,9 @@ export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 }
   const BOX = 80, MAP = 4096, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fov, 1, 0.4, 16000), sun = new THREE.DirectionalLight(0xffffff, 3); camera.rotation.order = 'YXZ';
   sun.castShadow = true; sun.shadow.mapSize.set(MAP, MAP); renderer.shadowMap.autoUpdate = false; sun.shadow.normalBias = 0.05; Object.assign(sun.shadow.camera, { left: -BOX, right: BOX, top: BOX, bottom: -BOX, near: 1, far: 420 }); scene.add(sun, sun.target);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = (projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position * 100.0, 1.0)).xyww; }',
-    fragmentShader: `${HEAD} varying vec3 vD; void main(){ vec3 d = normalize(vD); float s = dot(d, uSunDir); vec3 c = skyAt(d);
-      if (d.y > 0.0) { vec2 p = d.xz / (d.y + 0.16), q = vec2(dot(p, vec2(0.94, 0.34)), dot(p, vec2(-0.34, 0.94)) * 2.6) * 0.8 + uTime * 0.003; float n = noise(q) * 0.55 + noise(q * 2.3 + 7.0) * 0.3 + noise(q * 5.1) * 0.15, under = noise(q + vec2(0.0, 0.16)) * 0.55 + noise((q + vec2(0.0, 0.16)) * 2.3 + 7.0) * 0.3 + noise(q * 5.1) * 0.15, on = smoothstep(0.02, 0.1, d.y) * (1.0 - smoothstep(0.5, 0.9, d.y)); // long flat clouds, lit from below
-        if (n * on > 0.53) { float light = clamp((n - under) * 9.0 + 0.5, 0.0, 1.0), near = pow(max(s, 0.0), 3.0); c = soft(${ID.dusk}, 2.2 + light * 1.7 + near * 1.6 - d.y * 1.2 + (bay() - 0.5) * 0.4); } }
-      if (s > 0.99915) c = vec3(1.0, 0.93, 0.72); else if (s > 0.9985) c = max(c, vec3(1.0, 0.76, 0.42)); gl_FragColor = vec4(c, 0.0); }` })); sky.frustumCulled = false; sky.renderOrder = -1; scene.add(sky);
+    fragmentShader: `${HEAD} varying vec3 vD; uniform sampler2D uClouds; void main(){ vec3 d = normalize(vD); float s = dot(d, uSunDir); vec3 c = skyAt(d); if (s > 0.99915) c = vec3(1.0, 0.93, 0.72); else if (s > 0.9985) c = max(c, vec3(1.0, 0.76, 0.42));
+      if (d.y > 0.0) { float b = (bay() - 0.5) * 0.45; vec4 puff = texture2D(uClouds, vec2(fract(atan(d.x, -d.z) / 6.283185 + uTime * 0.00012), degrees(asin(d.y)) / ${TOP}.0)); if (puff.r > 0.5 && d.y < 0.87) c = mix(soft(${ID.dusk}, puff.g / puff.r * 7.0 + b), c, steps(smoothstep(0.13, 0.02, d.y) * 0.75, 8.0)); } // puffy clouds, melting into the haze low down
+       gl_FragColor = vec4(c, 0.0); }` })); sky.frustumCulled = false; sky.renderOrder = -1; scene.add(sky);
 
   const world = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); // half float: alpha carries numbers up to 1024
   const end = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: world.texture }, tDepth: { value: world.depthTexture }, uRes: { value: new THREE.Vector2() }, uNF: { value: new THREE.Vector2(camera.near, camera.far) }, uFar: { value: outlineFar }, uSunV: { value: new THREE.Vector3() } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `
@@ -146,7 +145,7 @@ export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 }
   }
   // The sun. The light comes a little higher than the sun you see, or the forest would put everything in shadow
   const side = new THREE.Vector3(), top = new THREE.Vector3(), light = new THREE.Vector3(), last = new THREE.Vector3(1e9, 0, 0);
-  function setSun(turn, high, lightHigh) { const at = (v, e) => v.set(Math.sin(turn) * Math.cos(e), Math.sin(e), -Math.cos(turn) * Math.cos(e)); at(U.uSunDir.value, high); at(light, lightHigh); sun.color.setRGB(1, 0.8, 0.6); sun.intensity = 3; U.uSunPower.value.set(1, 0.8, 0.6).multiplyScalar(3); side.set(0, 1, 0).cross(light).normalize(); top.copy(light).cross(side); }
+  function setSun(turn, high, lightHigh) { const at = (v, e) => v.set(Math.sin(turn) * Math.cos(e), Math.sin(e), -Math.cos(turn) * Math.cos(e)); at(U.uSunDir.value, high); at(light, lightHigh); U.uLight.value.copy(light); sun.color.setRGB(1, 0.8, 0.6); sun.intensity = 3; U.uSunPower.value.set(1, 0.8, 0.6).multiplyScalar(3); side.set(0, 1, 0).cross(light).normalize(); top.copy(light).cross(side); }
   function focus(p) { // nothing that casts a shadow moves, so the shadow picture is only made again after 8 m. Whole texels, so edges do not crawl
     if (last.distanceTo(p) < 8) return; last.copy(p); const cell = BOX * 2 / MAP, a = Math.round(p.dot(side) / cell) * cell, b = Math.round(p.dot(top) / cell) * cell; sun.target.position.set(0, 0, 0).addScaledVector(side, a).addScaledVector(top, b).addScaledVector(light, p.dot(light)); sun.position.copy(sun.target.position).addScaledVector(light, 260); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
   function render(time) {
@@ -157,5 +156,5 @@ export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 }
   async function warm() {
     const seen = []; scene.traverse(o => { seen.push([o, o.visible]); o.visible = true; }); renderer.setRenderTarget(world); await renderer.compileAsync(scene, camera); render(0); renderer.getContext().finish(); seen.forEach(([o, v]) => { o.visible = v; }); scene.matrixWorldAutoUpdate = false; // nothing in the map moves; whatever moves later calls updateMatrixWorld itself
   }
-  resize(); setSun(-0.35, 0.16, 0.5); addEventListener('resize', resize); return { renderer, scene, camera, sun, render, resize, setSun, focus, warm };
+  resize(); setSun(-0.35, 0.16, 0.5); U.uClouds.value = paintClouds(renderer, -0.35); addEventListener('resize', resize); return { renderer, scene, camera, sun, render, resize, setSun, focus, warm };
 }
