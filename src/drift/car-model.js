@@ -1,6 +1,5 @@
 // The cars you see: loads the files, turns the wheels, leans the body, lights the brakes.
-import * as THREE from '../../lib/three.module.min.js'; import { GLTFLoader } from '../../lib/addons/loaders/GLTFLoader.js';
-export const PAINT = { ae86: [['#e4e8e6', '#1c1f27'], ['#b3202c', '#1c1f27'], ['#9aa4ad', '#2b3039'], ['#8fd6bd', '#1c1f27']], r34: [['#2350d8'], ['#e4e8e6'], ['#8f9aa5'], ['#f0702a']] };
+import * as THREE from '../../lib/three.module.min.js'; import { GLTFLoader } from '../../lib/addons/loaders/GLTFLoader.js'; import { CAR } from './cars.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), up = V(), fw = V(), si = V(), M = new THREE.Matrix4(), X = V(1, 0, 0), Y = V(0, 1, 0), q = new THREE.Quaternion();
 export async function loadCar(kind, change = m => m) {
   const file = (await new GLTFLoader().loadAsync(`./assets/cars/${kind}.glb`)).scene, root = new THREE.Group(), body = new THREE.Group(), mats = {}, wheels = [], hubs = []; root.add(body);
@@ -8,7 +7,7 @@ export async function loadCar(kind, change = m => m) {
   for (const o of [...file.children]) { if (/^wheel_/.test(o.name)) { wheels.push(o); root.add(o); } else if (/^caliper_/.test(o.name)) { hubs.push(o); root.add(o); } else body.add(o); }
   let front = 0, rear = 0, lean = 0, dip = 0;
   return { kind, root, mats, wheels,
-    paint(i) { const [a, b] = PAINT[kind][i]; mats.paint.color.set(a); if (b && mats.paint_2) mats.paint_2.color.set(b); },
+    paint(i) { const [a, b] = CAR[kind].paint[i]; mats.paint.color.set(a); if (b && mats.paint_2) mats.paint_2.color.set(b); },
     update(c, road, dt) {
       const sa = Math.sin(c.a), ca = Math.cos(c.a), ahead = c.left || 0; root.position.set(c.x + (c.vx * sa + c.vy * ca) * ahead, c.y, c.z + (c.vx * ca - c.vy * sa) * ahead); // drawn where it is now, between two steps
       const t = road.dir(c.s), g = road.slope(c.s), b = Math.abs(c.d) < 12 ? road.val(road.tilt, c.s) : 0; up.set(-(t[0] * g - t[1] * b), 1, -(t[1] * g + t[0] * b)).normalize(); fw.set(sa, 0, ca); fw.addScaledVector(up, -fw.dot(up)).normalize(); si.crossVectors(up, fw); root.quaternion.setFromRotationMatrix(M.makeBasis(si, up, fw));

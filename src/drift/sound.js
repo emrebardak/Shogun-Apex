@@ -1,5 +1,5 @@
 // What the engine does while the car drives, and the link to the sound thread (engine-voice.js)
-import { RED } from './engine-voice.js';
+import { CARS, blowing } from './engine-voice.js';
 const { min, max, abs, sin, exp } = Math, clamp = (v, a, b) => max(a, min(b, v)), TOPS = [52, 88, 128, 175], IDLE = 900; // km/h that each gear reaches at the red line
 export const LOUD = { volume: 60, engine: 100, turbo: 100, bangs: 100, tyres: 70 }; // percent, for the sliders
 
@@ -7,11 +7,11 @@ export const LOUD = { volume: 60, engine: 100, turbo: 100, bangs: 100, tyres: 70
 export const newEngine = () => ({ gear: 0, rpm: IDLE, cut: 0, boost: 0 }) // boost: 0 to 1, for the gauge;
 export function turnEngine(e, c, gas, dt) {
   // The rear wheels spin faster than the road in a drift, more with more angle: a big angle sits on the limiter
-  const kmh = abs(c.v) * 3.6 * (1 + c.mix * gas * (0.12 + 0.35 * abs(sin(c.b)))), at = g => kmh / TOPS[g] * RED, hold = c.mix > 0.5; e.cut = max(0, e.cut - dt); // in a drift the driver stays in the low gear
+  const car = CARS[c.kind], RED = car.red, kmh = abs(c.v) * 3.6 * (1 + c.mix * gas * (0.12 + 0.35 * abs(sin(c.b)))), at = g => kmh / TOPS[g] * RED, hold = c.mix > 0.5; e.cut = max(0, e.cut - dt); // in a drift the driver stays in the low gear
   if (!e.cut) { if (at(e.gear) > RED * (hold ? 1.2 : 0.97) && e.gear < TOPS.length - 1) { e.gear++; e.cut = 0.14; } else if (e.gear && at(e.gear - 1) < RED * (hold ? 1.02 : 0.7)) { e.gear--; e.cut = 0.1; } }
   const free = c.free && gas, least = gas && c.gear > 0 && e.gear === 0 ? 3200 : IDLE, want = free ? RED : clamp(at(e.gear), least, RED); // the clutch slips when it starts
   e.rpm += (want - e.rpm) * (1 - exp(-dt * (free ? 6 : c.free ? 3 : want > e.rpm ? 16 : 11)));
-  const blow = (e.cut ? 0.4 : 1) * gas * clamp((e.rpm - 2300) / 3200, 0, 1); e.boost += (blow - e.boost) * (1 - exp(-dt / (blow > e.boost ? 0.5 : 0.12))); return e; // the same turbo as in engine-voice.js, which runs in the sound thread
+  const blow = (e.cut ? 0.4 : 1) * gas * blowing(car, e.rpm); e.boost += (blow - e.boost) * (1 - exp(-dt / (blow > e.boost ? car.lag : 0.12))); return e; // the same turbo as in engine-voice.js, which runs in the sound thread
 }
 // What the sound thread has to know, from the car and the keys
 export function heard(e, c, k) { const v = abs(c.v), rub = max(c.slip, k.hand && v > 2 ? v * 0.45 : 0); return { rpm: e.rpm, gas: e.cut ? 0.4 * k.gas : k.gas, slip: clamp((rub - 2.5) / 9, 0, 1) }; }
@@ -19,7 +19,8 @@ export function heard(e, c, k) { const v = abs(c.v), rub = max(c.slip, k.hand &&
 const wav = b => Float32Array.from(new Int16Array(b, 44), v => v / 32768); // the files are plain 16-bit, as tools/bake-car-sound.mjs writes them
 export async function makeSound(ctx, kind, onBang = () => {}) { // onBang(loud): the moment a bang is heard, for the flames
   const here = f => new URL('../../assets/sound/' + f, import.meta.url), get = async f => { const r = await fetch(here(f)); if (!r.ok) throw Error(f + ' ' + r.status); return r; };
-  const [book, ae86, r34, extras] = await Promise.all([get('sound.json').then(r => r.json()), ...['ae86', 'r34', 'extras'].map(f => get(f + '.wav').then(r => r.arrayBuffer()).then(wav))]);
-  await ctx.audioWorklet.addModule(new URL('./engine-voice.js', import.meta.url)); const node = new AudioWorkletNode(ctx, 'car', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { book, sounds: { ae86, r34, extras }, kind } }); node.connect(ctx.destination); node.port.onmessage = ({ data }) => onBang(data.bang);
-  return { node, car(kind) { node.port.postMessage({ kind }); }, update(e, c, k) { node.port.postMessage({ now: heard(e, c, k), mix: { all: (LOUD.volume / 100) ** 2 * 1.6, engine: LOUD.engine / 100, turbo: LOUD.turbo / 100, bangs: LOUD.bangs / 100, tyres: LOUD.tyres / 100 } }); } };
+  const load = f => get(f + '.wav').then(r => r.arrayBuffer()).then(wav), [book, extras, first] = await Promise.all([get('sound.json').then(r => r.json()), load('extras'), load(kind)]); // the other engines are fetched when their car is chosen
+  await ctx.audioWorklet.addModule(new URL('./engine-voice.js', import.meta.url)); const node = new AudioWorkletNode(ctx, 'car', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { book, sounds: { extras, [kind]: first }, kind } }); node.connect(ctx.destination); node.port.onmessage = ({ data }) => onBang(data.bang);
+  const have = new Set([kind]); let want = kind;
+  return { node, async car(kind) { want = kind; const sound = have.has(kind) ? undefined : await load(kind); have.add(kind); if (want === kind) node.port.postMessage({ kind, sound }); else have.delete(kind); }, update(e, c, k) { node.port.postMessage({ now: heard(e, c, k), mix: { all: (LOUD.volume / 100) ** 2 * 1.6, engine: LOUD.engine / 100, turbo: LOUD.turbo / 100, bangs: LOUD.bangs / 100, tyres: LOUD.tyres / 100 } }); } };
 }
