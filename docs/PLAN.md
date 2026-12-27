@@ -141,7 +141,8 @@ None of this stops us from building and playing on your computer.
 3. **Credits page** for every CC BY model and sound, with a note that they were changed.
 4. **Names.** No real car names in the game itself, and nothing from Initial D: not "Akina", not the tofu shop, not the car's lettering.
 5. **BRZ type car.** Its file says "Sketchfab Standard" licence. A web page hands the model file to every visitor, and that licence may not allow it. Before going online, or before this repository becomes public: ask the maker (thcyrax) in writing, or take the car out.
-6. Private repository, security check and link preview, as in your earlier games.
+6. **Engine of the Hotaru R.** Its recording has the Sampling Plus 1.0 licence: credit needed, and not allowed in advertising. Replace it if the game is ever advertised.
+7. Private repository, security check and link preview, as in your earlier games.
 
 This is not legal advice.
 
@@ -157,4 +158,6 @@ The rules agreed in the first plan, as they are built now in `src/game/run.js` a
 - A hard hit (5 m/s into the border) or a spin loses the open chain, never the banked points. A hit costs up to half of the speed.
 - Saved in the browser for each car and run: best time, best points, best time of each section.
 
-Not built: a sound for hitting the border (no recording yet), other cars, gamepad, online scores.
+Cars: all five of `src/drift/cars.js`. Settings: smoke (light, medium, dense), camera shake (off, low, full), sound and volume.
+
+Not built: a sound for hitting the border (no recording yet), gamepad, online scores.

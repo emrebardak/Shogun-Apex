@@ -1,19 +1,19 @@
 // The run on the real road: the car never leaves it, every run can be finished, points and bests follow the plan.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { makeRoad } from '../src/rules/road.js'; import { newDrift, runDrift } from '../src/drift/drift.js'; import { newScore } from '../src/drift/score.js';
+import { makeRoad } from '../src/rules/road.js'; import { newDrift, runDrift } from '../src/drift/drift.js'; import { CAR } from '../src/drift/cars.js'; import { newScore } from '../src/drift/score.js';
 import { RUNS, HARD, allowed, border, points, newRun, runRun, better, follow } from '../src/game/run.js';
 const json = f => JSON.parse(fs.readFileSync(new URL('../data/' + f, import.meta.url))), road = makeRoad(json('road.json'), json('heights.json'));
-const put = (s, d = 0, turn = 0, v = 0) => { const p = road.point(s, d), t = road.dir(s), c = newDrift(p[0], p[2], Math.atan2(t[0], t[1]) + turn, v); c.s = s; c.d = d; return c; };
+const put = (s, d = 0, turn = 0, v = 0, kind = 'ae86') => { const p = road.point(s, d), t = road.dir(s), c = newDrift(p[0], p[2], Math.atan2(t[0], t[1]) + turn, v, kind); c.s = s; c.d = d; return c; };
 const inside = c => { assert.ok([c.x, c.y, c.z, c.a, c.h, c.b, c.v].every(Number.isFinite), 'broken number'); const q = allowed(road, c.s, c.d, 0.9); assert.ok(Math.hypot(q.s - c.s, q.d - c.d) < 0.05, `outside at ${c.s.toFixed(1)}, ${c.d.toFixed(2)}`); };
 
 test('random keys for ten minutes: always on the road, never a broken number, and it can always drive on', () => {
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (const s of [45, 760, 2650, 5050, 5360, 7280, 7690]) { let c = put(s), k = {}; for (let i = 0; i < 5200; i++) { if (i % 14 === 0) k = { gas: +(rnd() < 0.8), brake: +(rnd() < 0.12), steer: [-1, 0, 1][rnd() * 3 | 0], hand: rnd() < 0.15 }; runDrift(c, k, 1 / 60); border(c, road, 1 / 60); inside(c); }
-    const from = c.s; c = put(from); for (let i = 0; i < 300; i++) { runDrift(c, follow(c, road, 15), 1 / 60); border(c, road, 1 / 60); } assert.ok(c.s > from + 20 || from > 7650, `stuck at ${from}`); }
+  for (const kind in CAR) for (const s of [45, 760, 2650, 5050, 5360, 7280, 7690]) { let c = put(s, 0, 0, 0, kind), k = {}; for (let i = 0; i < 1100; i++) { if (i % 14 === 0) k = { gas: +(rnd() < 0.8), brake: +(rnd() < 0.12), steer: [-1, 0, 1][rnd() * 3 | 0], hand: rnd() < 0.15 }; runDrift(c, k, 1 / 60); border(c, road, 1 / 60); inside(c); }
+    const from = c.s; c = put(from, 0, 0, 0, kind); for (let i = 0; i < 300; i++) { runDrift(c, follow(c, road, 15), 1 / 60); border(c, road, 1 / 60); } assert.ok(c.s > from + 20 || from > 7650, `stuck at ${from}`); }
 });
-test('a simple driver finishes every run, with a time for each section', () => {
-  for (const id of ['upper', 'lower', 'full']) { const r = newRun(id), c = put(r.from); let hits = 0, t = 0; while (!r.done && t < 900) { runDrift(c, follow(c, road), 1 / 60); hits += border(c, road, 1 / 60) > HARD; runRun(r, c, 1 / 60); t += 1 / 60; }
-    assert.ok(r.done, `${id} not finished, at ${c.s}`); assert.equal(hits, 0, 'the driver hit something'); assert.equal(Object.keys(r.splits).length, { upper: 2, lower: 3, full: 4 }[id]); assert.ok(Math.abs(Object.values(r.splits).reduce((a, b) => a + b) - r.time) < 0.05); console.log(id, r.time.toFixed(0), 's'); }
+test('a simple driver finishes every run with every car, with a time for each section', () => {
+  for (const [kind, id] of [['ae86', 'upper'], ['ae86', 'lower'], ...Object.keys(CAR).map(k => [k, 'full'])]) { const r = newRun(id), c = put(r.from, 0, 0, 0, kind); let hits = 0, t = 0; while (!r.done && t < 900) { runDrift(c, follow(c, road), 1 / 60); hits += border(c, road, 1 / 60) > HARD; runRun(r, c, 1 / 60); t += 1 / 60; }
+    assert.ok(r.done, `${id} not finished, at ${c.s}`); assert.equal(hits, 0, 'the driver hit something'); assert.equal(Object.keys(r.splits).length, { upper: 2, lower: 3, full: 4 }[id]); assert.ok(Math.abs(Object.values(r.splits).reduce((a, b) => a + b) - r.time) < 0.05); console.log(kind, id, r.time.toFixed(0), 's'); }
 });
 test('the clock waits until the car moves, and free drive has none', () => {
   const r = newRun('upper'), c = put(90); runRun(r, c, 5); assert.equal(r.time, 0); c.v = 5; runRun(r, c, 1); assert.equal(r.time, 1); const f = newRun('free'); runRun(f, c, 1); assert.equal(f.time, 0);
