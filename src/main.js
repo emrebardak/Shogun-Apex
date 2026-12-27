@@ -37,7 +37,7 @@ async function start() {
   dom.addEventListener('wheel', e => { eye.pace = max(1.5, min(40, eye.pace * exp(-e.deltaY * 0.0015))); }, { passive: true });
   function frame(dt, k) { if (game.state !== 'look') return game.frame(dt, k); clock += dt; step(dt); spot.copy(at).addScaledVector(front.setY(0).normalize(), 45); spot.y = world.height(spot.x, spot.z) + 1.5; view.focus(spot); world.update(camera, dt); sound.update(at, eye.yaw, eye.tilt, dt); view.render(clock); }
   window.touge = { game, sound, road, view, world, eye, go, frame, hold: false }; // for tests
-  frame(0); await view.warm(); let last = performance.now(); requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (now - last < 11.5 || window.touge.hold) return; const dt = min(0.05, (now - last) / 1000); last = now; frame(dt); }); // a fast screen shows every second picture: enough, and less heat
+  frame(0); await view.warm(game.garage); let last = performance.now(); requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (now - last < 11.5 || window.touge.hold) return; const dt = min(0.05, (now - last) / 1000); last = now; frame(dt); }); // a fast screen shows every second picture: enough, and less heat
   cover(''); document.body.classList.add('ready');
 }
 start().catch(e => { console.error(e); cover(t('The game could not start'), String(e.message || e)); });

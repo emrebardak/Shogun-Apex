@@ -1,11 +1,11 @@
 # Touge
 
-A real mountain road in Japan, Mount Haruna, in the browser: a drift game in 3D pixel art, spring, sunset. Five cars, the whole 7.7 km downhill or one half of it for time and points, free drive, and a free camera. Sunset, night or rain, with music. English and Turkish, keyboard, desktop only. See [docs/PLAN.md](docs/PLAN.md).
+A real mountain road in Japan, Mount Haruna, in the browser: a drift game in 3D pixel art, spring, sunset. Five cars, the whole 7.7 km downhill or one half of it for time and points, free drive, a free camera, and a garage with an old cherry tree where cars get their colour, wheels, spoiler and exhaust. Sunset, night or rain, with music. English and Turkish, keyboard, desktop only. See [docs/PLAN.md](docs/PLAN.md).
 
 ```
 npm run dev     # then open http://localhost:8125   (needs Node 22 or newer, nothing to install)
 npm run bake    # only after changing where things grow: writes data/world.bin
-npm test        # road, ground, trees, languages, drift, smoke, runs
+npm test        # road, ground, trees, languages, drift, smoke, parts, garage, runs
 ```
 
 ## Credits

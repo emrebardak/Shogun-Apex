@@ -4,6 +4,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), up = V(), fw = V(), si = V(),
 // Parts to choose. Spoilers and exhausts are in the car's own file, already in their place; wheels fit every car. The first one a car has is the one it comes with. Only looks: the driving stays the same
 export const PARTS = { wheels: ['stock', 'mesh', 'cross', 'six', 'ten', 'star'], spoiler: ['stock', 'none', 'duck', 'street', 'gt'], exhaust: ['stock', 'single', 'twin'] };
 const load = async name => (await new GLTFLoader().loadAsync(`./assets/cars/${name}.glb`)).scene, size = o => new THREE.Box3().setFromObject(o); let rims;
+export async function spareWheel(name, change) { const o = (await (rims ??= load('wheels'))).getObjectByName(name).clone(); o.traverse(q => { if (q.isMesh) q.material = change(q.material); }); return o; } // a wheel to put somewhere. change: gets each material, gives the one to use
 export async function loadCar(kind, change = m => m) {
   const [file, all] = await Promise.all([load(kind), rims ??= load('wheels')]), root = new THREE.Group(), body = new THREE.Group(), mats = {}, wheels = [], hubs = []; root.add(body);
   const dress = o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.material = mats[o.material.name] ??= change(o.material.clone(), o.material.name); } }; file.traverse(dress);
