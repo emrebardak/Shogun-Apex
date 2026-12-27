@@ -141,7 +141,7 @@ export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 }
     void main(){ vec2 px = 1.0 / uRes, uv = (floor(vUv * uRes) + 0.5) / uRes; vec4 s = texture2D(t, uv); vec3 col = s.rgb; float w0 = inv(uv), z = 1.0 / w0;
       if (abs(s.a - 1.0) > 0.25) { bool solid = s.a > 1.25; float behind = 0.0, front = 0.0, crease = 0.0; vec3 n = face(s.a); // alpha exactly 1 means "no outlines here" (water)
         for (int i = 0; i < 4; i++) { vec2 o = (i == 0 ? vec2(1, 0) : i == 1 ? vec2(-1, 0) : i == 2 ? vec2(0, 1) : vec2(0, -1)) * px; float wq = inv(uv + o), wo = inv(uv - o), bend = (wq + wo - 2.0 * w0) * z; vec4 q = texture2D(t, uv + o); if (abs(q.a - 1.0) < 0.25) continue;
-          if (wq > w0 && (solid ? bend > 0.05 : wq * z > 1.12)) behind = max(behind, smoothstep(uFar, uFar * 0.35, 1.0 / wq)); // something nearer beside it: dark line, on the thing behind
+          if (wq > w0 && (solid ? bend > 0.05 && abs(texture2D(t, uv - o).a - 1.0) > 0.25 : wq * z > 1.12)) /* smoke or water on the other side bends it too, that is no edge */ behind = max(behind, smoothstep(uFar, uFar * 0.35, 1.0 / wq)); // something nearer beside it: dark line, on the thing behind
           else if (solid && q.a > 1.25 && abs(bend) < 0.03) { vec3 m = face(q.a); crease = max(crease, step(dot(n, m), 0.8) * step(0.06, dot(n - m, uSunV))); } // an edge that turns to the sun: light line
           if (i == 2 && solid && bend < -0.05 && wq < w0) front = 1.0; } // upper rim of a shape: light line
         col *= 1.0 - behind * (1.0 - vec3(0.13, 0.12, 0.2)); col *= 1.0 + 0.42 * max(crease, front) * smoothstep(uFar * 0.7, uFar * 0.2, z) * (1.0 - behind); }

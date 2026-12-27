@@ -1,1 +1,1 @@
-{ "name": "touge", "private": true, "type": "module", "scripts": { "dev": "node tools/dev.mjs", "bake": "node tools/bake-world.mjs", "test": "node --test tests/road.test.mjs tests/land.test.mjs tests/trees.test.mjs tests/lang.test.mjs" } }
+{ "name": "touge", "private": true, "type": "module", "scripts": { "dev": "node tools/dev.mjs", "bake": "node tools/bake-world.mjs", "test": "node --test tests/road.test.mjs tests/land.test.mjs tests/trees.test.mjs tests/lang.test.mjs tests/drift.test.mjs tests/smoke.test.mjs" } }
