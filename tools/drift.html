@@ -20,8 +20,9 @@ button { font: inherit; color: var(--cream); background: #43335c; border: 0; pad
 <div id="now"><div id="angle"></div><span id="kmh">0</span> <small>km/h</small></div>
 <script type="module">
 // A flat place to feel and tune the drift. Nothing of the game's map is used:  npm run dev, then /tools/drift.html
+// To keep new slider values: Copy values, then write them into TUNE in src/drift/drift.js and VIEW in src/drift/camera.js
 import * as THREE from '/lib/three.module.min.js';
-import { newDrift, runDrift, TUNE } from '/src/drift/drift.js'; import { keys, used, onKey } from '/src/drift/keys.js'; import { makeDriftCamera, VIEW } from '/src/drift/camera.js'; import { makeSound } from '/src/drift/sound.js'; import { loadCar } from '/src/drift/car-model.js'; import { makeMarks } from '/src/drift/marks.js';
+import { newDrift, runDrift, TUNE } from '/src/drift/drift.js'; import { keys, used, onKey } from '/src/drift/keys.js'; import { makeDriftCamera, VIEW } from '/src/drift/camera.js'; import { loadCar } from '/src/drift/car-model.js'; import { makeMarks } from '/src/drift/marks.js';
 const $ = s => document.querySelector(s), flat = { length: 1e6, tilt: null, val: () => 0, slope: () => 0, height: () => 0, dir: () => [0, 1], find: () => ({ s: 0, d: 0 }) }; // the road that car and marks ask for
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: true }); renderer.shadowMap.enabled = true;
@@ -47,25 +48,23 @@ const cars = await Promise.all(['ae86', 'r34'].map(k => loadCar(k))); cars.forEa
 const chase = makeDriftCamera(camera), home = () => { c = newDrift(); marks.clear(); chase.reset(); };
 
 // Sliders. The values stay in this browser until Reset
-const LOUD = { sound: 60 }, ROWS = [['Drift', TUNE, ['hold', 'Gas start: hold time', 's', 0.1, 1, 0.05], ['from', 'Gas start: speed', 'km/h', 20, 90, 5], ['gain', 'Angle gain', '°/s', 15, 90, 5], ['max', 'Maximum angle', '°', 30, 60, 1], ['grip', 'Cornering in a drift', 'm/s²', 5, 18, 0.5], ['scrub', 'Speed lost to angle', 'm/s²', 3, 20, 0.5], ['fade', 'Straightening time', 's', 0.8, 3, 0.1]],
-  ['Camera', VIEW, ['back', 'Distance', 'm', 4, 12, 0.2], ['up', 'Height', 'm', 1, 5, 0.1], ['side', 'Shows side of car', '', 0, 1, 0.05], ['quick', 'Follows how quickly', '', 2, 12, 0.5]], ['Sound', LOUD, ['sound', 'Volume', '%', 0, 100, 5]]];
+const ROWS = [['Drift', TUNE, ['hold', 'Gas start: hold time', 's', 0.1, 1, 0.05], ['from', 'Gas start: speed', 'km/h', 20, 90, 5], ['gain', 'Angle gain', '°/s', 15, 90, 5], ['max', 'Maximum angle', '°', 30, 60, 1], ['grip', 'Cornering in a drift', 'm/s²', 5, 18, 0.5], ['scrub', 'Speed lost to angle', 'm/s²', 3, 20, 0.5], ['fade', 'Straightening time', 's', 0.8, 3, 0.1]],
+  ['Camera', VIEW, ['back', 'Distance', 'm', 4, 12, 0.2], ['up', 'Height', 'm', 1, 5, 0.1], ['side', 'Shows side of car', '', 0, 1, 0.05], ['quick', 'Follows how quickly', '', 2, 12, 0.5]]];
 const FIRST = ROWS.map(([, o]) => ({ ...o })), KEEP = 'drift-tune', all = () => Object.assign({}, ...ROWS.map(r => r[1])), keep = f => { try { return f(); } catch { return null; } }; // storage may be closed in a private window
 const old = keep(() => JSON.parse(localStorage.getItem(KEEP))) || {}; for (const [, o, ...rows] of ROWS) for (const [k, , , a, b] of rows) if (old[k] >= a && old[k] <= b) o[k] = old[k];
 function draw() { $('#sliders').replaceChildren(...ROWS.flatMap(([title, o, ...rows]) => { const h = document.createElement('h2'); h.textContent = title; return [h, ...rows.map(([k, name, unit, a, b, by]) => { const l = document.createElement('label'), i = document.createElement('input'), out = document.createElement('output'), say = () => { out.textContent = `${o[k]} ${unit}`; }; Object.assign(i, { type: 'range', min: a, max: b, step: by }); i.value = o[k]; say(); i.oninput = () => { o[k] = +i.value; say(); keep(() => localStorage.setItem(KEEP, JSON.stringify(all()))); }; l.append(name, out, i); return l; })]; })); } draw();
 $('#reset').onclick = e => { ROWS.forEach(([, o], i) => Object.assign(o, FIRST[i])); keep(() => localStorage.removeItem(KEEP)); draw(); e.target.blur(); };
 $('#copy').onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText(JSON.stringify(all())); b.textContent = 'Copied'; } catch { b.textContent = 'Could not copy'; } setTimeout(() => { b.textContent = 'Copy values'; }, 1200); b.blur(); };
-$('#car').onclick = e => { shown.root.visible = false; shown = cars[1 - cars.indexOf(shown)]; shown.root.visible = true; sound?.cylinders(cyl()); e.target.blur(); };
-// Browsers allow sound only after a key or a click
-let sound = null, ctx = null; const cyl = () => shown.kind === 'r34' ? 6 : 4, wake = () => { if (!ctx) { ctx = new AudioContext(); sound = makeSound(ctx, cyl()); } if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); }; for (const n of ['keydown', 'pointerdown']) addEventListener(n, wake); document.addEventListener('visibilitychange', () => { if (document.hidden) ctx?.suspend(); else ctx?.resume(); });
+$('#car').onclick = e => { shown.root.visible = false; shown = cars[1 - cars.indexOf(shown)]; shown.root.visible = true; e.target.blur(); };
 onKey((k, d) => { if (!d) return; if (k === 'KeyR') home(); if (k === 'KeyH') $('#panel').hidden = !$('#panel').hidden; });
 const size = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
 function frame(dt, k = keys()) {
   runDrift(c, k, dt); used(); ground.position.x = Math.round(c.x / 10) * 10; ground.position.z = Math.round(c.z / 10) * 10; // the ground comes along, so it never ends
-  marks.update(c); shown.update(c, flat, dt); chase.update(c, shown.root.position, dt); if (sound) { sound.update(c, k, dt); sound.volume(LOUD.sound / 100); } sun.target.position.copy(shown.root.position); sun.position.copy(shown.root.position).add(toSun);
+  marks.update(c); shown.update(c, flat, dt); chase.update(c, shown.root.position, dt); sun.target.position.copy(shown.root.position); sun.position.copy(shown.root.position).add(toSun);
   const deg = Math.round(Math.abs(c.b) * 57.3); $('#angle').textContent = deg > 3 ? deg + '°' : ''; $('#kmh').textContent = Math.round(Math.abs(c.v) * 3.6); renderer.render(scene, camera);
 }
-window.drift = { get car() { return c; }, frame, home, get sound() { return sound; }, hold: false }; // for tests
+window.drift = { get car() { return c; }, frame, home, hold: false }; // for tests
 let last = performance.now(); requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; if (!window.drift.hold) frame(dt); });
 </script>
 </body>

@@ -5,13 +5,13 @@
 const { min, max, abs, sign, sin, cos, exp, atan, PI } = Math, clamp = (v, a, b) => max(a, min(b, v)), RAD = PI / 180;
 
 export const TUNE = { // what the test page has sliders for
-  hold: 0.35,  // s of gas + full steering until the car lets go
-  from: 40,    // km/h, slowest gas start
-  gain: 45,    // degrees a second that steering adds
-  max: 50,     // degrees, never more
-  grip: 10,    // m/s2, how hard the drifting car turns
-  scrub: 11,   // m/s2, speed lost to the angle (at 90 degrees)
-  fade: 1.4,   // s to straighten from 35 degrees after lifting the gas
+  hold: 0.25,  // s of gas + full steering until the car lets go
+  from: 35,    // km/h, slowest gas start
+  gain: 70,    // degrees a second that steering adds
+  max: 55,     // degrees, never more
+  grip: 9.5,   // m/s2, how hard the drifting car turns
+  scrub: 11.5, // m/s2, speed lost to the angle (at 90 degrees)
+  fade: 2.3,   // s to straighten from 35 degrees after lifting the gas
 };
 const STEP = 1 / 120, HAND_FROM = 30 / 3.6, SLOW = 32 / 3.6, SLOWEST = 20 / 3.6, TIGHT = 35 * RAD, SMALL = 8 * RAD, LOOSE = 12 * RAD, START = 20 * RAD, START_HAND = 25 * RAD, LAG = 0.5; // s that b is behind its goal, and the fade needs to build up
 const SPEC = { base: 2.4, tyre: 0.3 }, GRIP = 11, POWER = 130, PULL = 9, DRAG = 0.0022;
