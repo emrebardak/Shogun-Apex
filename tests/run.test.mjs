@@ -1,7 +1,7 @@
 // The run on the real road: the car never leaves it, every run can be finished, points and bests follow the plan.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 import { makeRoad } from '../src/rules/road.js'; import { newDrift, runDrift } from '../src/drift/drift.js'; import { CAR } from '../src/drift/cars.js'; import { newScore } from '../src/drift/score.js';
-import { RUNS, HARD, allowed, border, points, newRun, runRun, better, follow } from '../src/game/run.js';
+import { RUNS, HARD, allowed, border, points, newRun, runRun, better, follow, medalOf } from '../src/game/run.js';
 const json = f => JSON.parse(fs.readFileSync(new URL('../data/' + f, import.meta.url))), road = makeRoad(json('road.json'), json('heights.json'));
 const put = (s, d = 0, turn = 0, v = 0, kind = 'ae86') => { const p = road.point(s, d), t = road.dir(s), c = newDrift(p[0], p[2], Math.atan2(t[0], t[1]) + turn, v, kind); c.s = s; c.d = d; return c; };
 const inside = c => { assert.ok([c.x, c.y, c.z, c.a, c.h, c.b, c.v].every(Number.isFinite), 'broken number'); const q = allowed(road, c.s, c.d, 0.9); assert.ok(Math.hypot(q.s - c.s, q.d - c.d) < 0.05, `outside at ${c.s.toFixed(1)}, ${c.d.toFixed(2)}`); };
@@ -34,4 +34,11 @@ test('points: more beside the rail, a hard hit loses only the open chain', () =>
 test('bests: only better values replace old ones, broken saved data is ignored', () => {
   const r = { time: 100, splits: { 0: 60, 1: 40 } }; for (const bad of [null, 5, 'x', {}, { time: 'a', splits: 3 }, { time: -1, score: NaN }]) { const b = better(bad, r, 900); assert.ok(b.time && b.score && b.best.time === 100 && b.best.score === 900); }
   const b = better({ time: 90, score: 2000, splits: { 0: 65, 1: 25 } }, r, 900); assert.ok(!b.time && !b.score); assert.deepEqual(b.best, { time: 90, score: 2000, splits: { 0: 60, 1: 25 } }); assert.equal(RUNS.full[2], 7700);
+});
+test('medals: a robot that drifts every bend wins silver or more, one that only follows the road wins none', () => {
+  assert.equal(medalOf('upper', 'ae86', 7999), -1); assert.equal(medalOf('upper', 'ae86', 16000), 1); assert.equal(medalOf('full', 'r34', 54000), 2); assert.equal(medalOf('free', 'r34', 1e6), -1); assert.equal(medalOf('lower', 'brz', 20800), 2); assert.equal(medalOf('upper', 'ae86', undefined), -1);
+  const TOP = 35 * Math.PI / 180, go = (kind, drifts) => { const r = newRun('upper'), c = put(r.from, 0, 0, 0, kind), p = newScore(); for (let i = 0; i < 60 * 400 && !r.done; i++) { let k = follow(c, road, 26); if (drifts) { const v = Math.max(c.v, 1), q = road.point(c.s + 5 + v * 0.55, 0), rate = Math.atan2(Math.sin(Math.atan2(q[0] - c.x, q[2] - c.z) - c.h), Math.cos(Math.atan2(q[0] - c.x, q[2] - c.z) - c.h)) * 2.2; let bend = 0; for (let a = 4; a < 8 + v * 0.8; a += 4) { const b = road.bendAt(c.s + a); if (Math.abs(b) > Math.abs(bend)) bend = b; }
+      if (c.side) { const need = rate * (v * v + 9) / (9.5 * v) * c.side, want = TOP * (1 - Math.sqrt(1 - Math.max(0, Math.min(0.97, need)))), g = c.goal * c.side; k = { gas: 1, brake: +(c.v > 24), hand: false, steer: need < -0.25 || g > want + 0.06 ? -c.side : g < want - 0.05 ? c.side : 0 }; } else if (Math.abs(bend) > 0.012 && c.v > 11 && rate * bend > 0) k = { gas: 1, brake: 0, steer: Math.sign(bend), hand: Math.abs(bend) > 0.02 }; }
+    runDrift(c, k, 1 / 60); points(p, c, border(c, road, 1 / 60), 1 / 60); runRun(r, c, 1 / 60); } assert.ok(r.done); return p.total; };
+  for (const kind of ['ae86', 'rx7']) { const much = go(kind, true), none = go(kind, false); console.log(kind, 'robot', much, 'calm', none); assert.ok(medalOf('upper', kind, much) >= 1, `${much}`); assert.equal(medalOf('upper', kind, none), -1, `${none}`); }
 });
