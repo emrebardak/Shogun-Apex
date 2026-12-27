@@ -2,8 +2,8 @@
 // It keeps one crankshaft turning and reads the two loops nearest to the revs at the same place of the engine's cycle, so gliding through the revs has no wobble.
 const { min, max, abs, exp, floor, random, tanh, sqrt, PI } = Math, clamp = (v, a, b) => max(a, min(b, v));
 export const CARS = { // red: the limiter. beat: how slowly it beats. boost, bass, bangs: how much of each. lag: s the turbo needs. tone: its pitch. belt: a supercharger, it turns with the engine and has no blow-off
-  ae86: { red: 7600, beat: 1, boost: 0.55, bass: 1.5, bangs: 0.75, lag: 0.5, tone: 1 }, r34: { red: 7600, beat: 1, boost: 1, bass: 1.9, bangs: 1, lag: 0.5, tone: 1 }, s14: { red: 7400, beat: 1.35, boost: 0.9, bass: 1.8, bangs: 0.9, lag: 0.75, tone: 0.92 },
-  rx7: { red: 9000, beat: 0.75, boost: 0.8, bass: 1.2, bangs: 1.25, lag: 0.3, tone: 1.12 }, brz: { red: 7400, beat: 1, boost: 0.5, bass: 1.4, bangs: 0.5, lag: 0.06, tone: 0.85, belt: true },
+  ae86: { red: 7600, beat: 1, boost: 0.55, bass: 1.5, bangs: 0.75, lag: 0.5, tone: 1 }, r34: { red: 7600, beat: 1, boost: 1, bass: 1.9, bangs: 1, lag: 0.5, tone: 1 }, s14: { red: 7400, beat: 2, boost: 0.9, bass: 1.2, bangs: 0.9, lag: 0.75, tone: 0.92 },
+  rx7: { red: 9000, beat: 0.75, boost: 0.8, bass: 0.9, bangs: 1.25, lag: 0.3, tone: 1.12 }, brz: { red: 7400, beat: 1, boost: 0.7, bass: 1.7, bangs: 0.5, lag: 0.06, tone: 0.85, belt: true },
 };
 export const blowing = (car, rpm) => car.belt ? clamp(rpm / car.red, 0, 1) ** 1.5 : clamp((rpm - 2300) / 3200, 0, 1); // the boost that these revs give in the end
 
