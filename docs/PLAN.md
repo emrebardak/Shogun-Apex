@@ -124,9 +124,9 @@ Your OK on this plan covers this list. Anything else, I ask first.
 Each stage ends with something you open and look at. **I stop there and wait for you.**
 
 1. **One finished corner:** a hairpin with sky, mountains, ground, road, walls, cherries, cedars, grass, petals, long shadows. You decide colours and pixel size.
-2. **The parking area** at the top, with view, vending machines, water tower and the two parked cars.
-3. **The whole road:** all four sections with their own places, bridge, Takane viewpoint, inns and stone steps with warm lights. Every place looked at, speed measured on the weak graphics chip.
-4. **Map sounds:** wind, birds, forest.
+2. (built) **The parking area** at the top, with view, vending machines, water tower and the two parked cars.
+3. (built) **The whole road:** all four sections with their own places, bridge, Takane viewpoint, inns and stone steps with warm lights. Every place looked at, speed measured on the weak graphics chip.
+4. (built) **Map sounds:** wind, uguisu, crows, water, drinks machines. Also built: gusts of wind, birds, evening lamps, town lights, waterfall, bus stops, shrine, sun beams.
 
 After that: car mechanics, planned new with you.
 
