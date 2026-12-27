@@ -43,7 +43,7 @@ const s = new THREE.BufferGeometry(); s.setAttribute('position', new THREE.Float
 const cone = new THREE.InstancedMesh(new THREE.ConeGeometry(0.22, 0.7, 10).translate(0, 0.35, 0), new THREE.MeshLambertMaterial({ color: '#ff6a2a' }), cones.length), M = new THREE.Matrix4(); cones.forEach(([x, z], i) => cone.setMatrixAt(i, M.makeTranslation(x, 0, z))); cone.frustumCulled = false; scene.add(cone); // ponytail: cones are only for the eye, driving through them does nothing
 
 const marks = makeMarks(flat, new THREE.MeshBasicMaterial({ color: '#2b2730', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); scene.add(marks.mesh);
-const cars = await Promise.all(Object.keys(CAR).map(k => loadCar(k))); cars.forEach((m, i) => { m.paint(0); m.root.visible = !i; scene.add(m.root); }); const flames = cars.map(makeFlames), calm = matchMedia('(prefers-reduced-motion: reduce)'); let shown = cars[0], c = newDrift(), engine = newEngine();
+const cars = (await Promise.all(Object.keys(CAR).map(k => loadCar(k).catch(e => { if (!CAR[k].out) throw e; })))).filter(Boolean); /* the file of a car marked out may be missing: the Tsubame's is not on GitHub */ cars.forEach((m, i) => { m.paint(0); m.root.visible = !i; scene.add(m.root); }); const flames = cars.map(makeFlames), calm = matchMedia('(prefers-reduced-motion: reduce)'); let shown = cars[0], c = newDrift(), engine = newEngine();
 const keep = f => { try { return f(); } catch { return null; } }, BEST = 'drift-best', best = keep(() => JSON.parse(localStorage.getItem(BEST))) || {}; let score = newScore(best[shown.kind]); // the best drift of each car. Storage may be closed in a private window
 const chase = makeDriftCamera(camera), hud = makeHud(), home = () => { c = newDrift(0, 0, 0, 0, shown.kind); engine = newEngine(); score = newScore(best[shown.kind]); marks.clear(); chase.reset(); };
 
@@ -61,7 +61,7 @@ function pick(i) { shown.root.visible = false; shown = cars[i]; shown.root.visib
 $('#cars').append(...cars.map((m, i) => { const b = document.createElement('button'); b.textContent = CAR[m.kind].name; b.onclick = () => { pick(i); b.blur(); }; return b; })); $('#cars').firstChild.classList.add('on');
 // Browsers allow sound only after a key or a click
 let sound = null, ctx = null; const wake = () => { if (!ctx) { ctx = new AudioContext(); makeSound(ctx, shown.kind, loud => flames[cars.indexOf(shown)].fire(loud)).then(s => { sound = s; s.car(shown.kind); }, e => console.error('No sound:', e)); } else if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); }; for (const n of ['keydown', 'pointerdown']) addEventListener(n, wake); document.addEventListener('visibilitychange', () => { if (document.hidden) ctx?.suspend(); else ctx?.resume(); });
-onKey((k, d) => { if (!d) return; if (k === 'KeyR') home(); if (/^Digit[1-5]$/.test(k)) pick(+k[5] - 1); if (k === 'KeyH') $('#panel').hidden = !$('#panel').hidden; });
+onKey((k, d) => { if (!d) return; if (k === 'KeyR') home(); if (/^Digit[1-5]$/.test(k) && cars[k[5] - 1]) pick(+k[5] - 1); if (k === 'KeyH') $('#panel').hidden = !$('#panel').hidden; });
 const size = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
 function frame(dt, k = keys()) {
