@@ -1,4 +1,4 @@
-// The five cars as data. feel: what the car makes of the sliders in TUNE (1 = as set there; max: degrees more or less), so the Suzume drives exactly as the sliders say.
+// The five cars as data. out: not in the game, only in the test world (tools/drift.html). feel: what the car makes of the sliders in TUNE (1 = as set there; max: degrees more or less), so the Suzume drives exactly as the sliders say.
 //   gain, snap: how quickly the angle grows and follows. grip: tighter drifts. scrub: speed lost to angle. fade, swap, spin: as in TUNE. power: engine
 // spec: metres, from the model files. tyre: radius, rear and half: where the rear wheels are. pipes: ends of the exhaust. The engine's side of a car is in engine-voice.js
 export const CAR = {
@@ -10,6 +10,6 @@ export const CAR = {
     feel: { gain: 1.1, snap: 1, max: 5, grip: 1.18, scrub: 0.9, fade: 1.2, swap: 0.95, spin: 1.5, power: 1.08 } }, // the drift car: biggest angle, keeps its speed, forgives
   rx7: { name: 'Hotaru R', paint: [['#f2b21c'], ['#b3202c'], ['#e4e8e6'], ['#2b3039']], pipes: [[-0.42, 0.24, -2.1]], spec: { base: 2.45, tyre: 0.336, rear: 1.23, half: 0.69 },
     feel: { gain: 1.3, snap: 1.2, max: 2, grip: 1, scrub: 1, fade: 0.75, swap: 0.9, spin: 0.7, power: 1.15 } }, // quick and nervous
-  brz: { name: 'Tsubame BX', paint: [['#2fae9c'], ['#2350d8'], ['#e4e8e6'], ['#d8402c']], pipes: [[0.48, 0.28, -2.14], [-0.48, 0.28, -2.14]], spec: { base: 2.57, tyre: 0.32, rear: 1.285, half: 0.78 },
+  brz: { out: true, name: 'Tsubame BX', paint: [['#2fae9c'], ['#2350d8'], ['#e4e8e6'], ['#d8402c']], pipes: [[0.48, 0.28, -2.14], [-0.48, 0.28, -2.14]], spec: { base: 2.57, tyre: 0.32, rear: 1.285, half: 0.78 },
     feel: { gain: 0.95, snap: 1.05, max: -6, grip: 1.38, scrub: 1.05, fade: 0.85, swap: 0.95, spin: 1.2, power: 1.27 } }, // strong and planted: most grip, less angle, tightest corners
 };

@@ -124,7 +124,7 @@ Your OK on this plan covers this list. Anything else, I ask first.
 Each stage ends with something you open and look at. **I stop there and wait for you.**
 
 1. **One finished corner:** a hairpin with sky, mountains, ground, road, walls, cherries, cedars, grass, petals, long shadows. You decide colours and pixel size.
-2. (built) **The parking area** at the top, with view, vending machines, water tower and the five parked cars.
+2. (built) **The parking area** at the top, with view, vending machines, water tower and the parked cars.
 3. (built) **The whole road:** all four sections with their own places, bridge, Takane viewpoint, inns and stone steps with warm lights. Every place looked at, speed measured on the weak graphics chip.
 4. (built) **Map sounds:** wind, uguisu, crows, water, drinks machines. Also built: gusts of wind, birds, evening lamps, town lights, waterfall, bus stops, shrine, sun beams.
 
@@ -136,11 +136,11 @@ Each stage ends with something you open and look at. **I stop there and wait for
 
 None of this stops us from building and playing on your computer.
 
-1. **Height data.** Japan's map office allows use with credit, but a public game with processed heights inside may need an application. **Way out:** Europe's free Copernicus height map. I checked that the file for this area exists (2 MB). It is coarser (30 m), so the road would need more smoothing, and the ground would be softer. `bake-road.mjs` can use either one. We ask the office or switch, before going online.
+1. **Height data.** Japan's map office allows use with credit, but a public game with processed heights inside may need an application. **Way out:** Europe's free Copernicus height map. I checked that the file for this area exists (2 MB). It is coarser (30 m), so the road would need more smoothing, and the ground would be softer. `bake-road.mjs` can use either one. **Decided by the owner on 2026-12-27:** we keep the present data and its credit, without asking the office or switching.
 2. **Road line.** OpenStreetMap must be named in the game with a link, and `road.json` stays available under its licence (ODbL). Our code and art are not affected.
 3. **Credits page** for every CC BY model and sound, with a note that they were changed.
 4. **Names.** No real car names in the game itself, and nothing from Initial D: not "Akina", not the tofu shop, not the car's lettering.
-5. **BRZ type car.** Its file says "Sketchfab Standard" licence. A web page hands the model file to every visitor, and that licence may not allow it. Before going online, or before this repository becomes public: ask the maker (thcyrax) in writing, or take the car out.
+5. **BRZ type car.** Its file says "Sketchfab Standard" licence. A web page hands the model file to every visitor, and that licence may not allow it. Before going online, or before this repository becomes public: ask the maker (thcyrax) in writing, or take the car out. **Taken out of the game on 2026-12-27.** The game never loads the file any more, but `assets/cars/brz.glb` is still in the repository: leave it out of the upload, and keep the repository private.
 6. **Engine of the Hotaru R.** Its recording has the Sampling Plus 1.0 licence: credit needed, and not allowed in advertising. Replace it if the game is ever advertised.
 7. Private repository, security check and link preview, as in your earlier games.
 
@@ -158,7 +158,7 @@ The rules agreed in the first plan, as they are built now in `src/game/run.js` a
 - A hard hit (5 m/s into the border) or a spin loses the open chain, never the banked points. A hit costs up to half of the speed.
 - Saved in the browser for each car and run: best time, best points, best time of each section.
 
-Cars: all five of `src/drift/cars.js`. Settings: smoke (light, medium, dense), camera shake (off, low, full), sound on or off, and three volumes: car (with crashes), environment, music.
+Cars: those of `src/drift/cars.js` without `out: true`. The Tsubame BX is out of the game since 2026-12-27; its files stay, and it still drives in the test world. Settings: smoke (light, medium, dense), camera shake (off, low, full), sound on or off, and three volumes: car (with crashes), environment, music.
 
 Car parts: wheels, spoiler and exhaust for each car (`PARTS` in `src/drift/car-model.js`). They change only the looks and where the flames come out.
 
