@@ -1,6 +1,6 @@
 # Multiplayer plan
 
-Written on 2026-12-27. Nothing of this is built yet.
+Written on 2026-12-27. Step 1, the ghost, is built; rooms and tandem points are not.
 
 **In short:** 2 to 4 friends open the same link and drive the same mountain together. Each computer drives its own car. A small server passes on where the cars are. Cars go through each other. The way there has three steps: a ghost car, rooms, tandem points. Each step is useful by itself.
 
@@ -32,14 +32,15 @@ The drift sliders go back to their start values in a room, so everybody drives t
 
 ## 3. Steps
 
-### Step 1: ghost car (no server)
+### Step 1: ghost car (no server), built on 2026-12-27
 
 Race your own best run. It needs the hardest drawing work of multiplayer, a second car on the road, and shows whether it stays fast.
 
 - `src/game/replay.js` already records a run and gives back any moment of it, also between two pictures. The ghost uses the same tape with fewer values, 10 times a second.
 - Saved in the browser with the best time, for each run, car and season. About 60 kB for 5 minutes (estimate). If there is no room left, the run is still saved, without a ghost.
 - The ghost is drawn see-through or in one colour, with no smoke and no sound. It can be switched off.
-- Needed in the code: a second car of the same kind at the same time, and a shadow for more than one car (`uCar` in `src/look/pixel.js` holds only one).
+- Learned: a normal car takes about 40 draw calls and cost 1.4 ms more even on the fast chip. Melted into one shape (`melt` in `src/game/ghost.js`) it costs nothing that can be measured. For friends' cars the same way: one shape per car, with the colour of each part stored in its corners.
+- Left for step 2: a shadow for more than one car (`uCar` in `src/look/pixel.js` holds only one). The ghost has none.
 
 **Done when:** the ghost follows the saved run exactly, a test proves it, and the picture takes at most 1 ms longer on the AMD chip.
 

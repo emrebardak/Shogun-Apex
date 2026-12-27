@@ -7,7 +7,7 @@ const HEAD = 3, TURNS = new Set(['a', 'h', 'b']), HELD = new Set(['gear', 'spun'
 export function makeTape() {
   let list = [], clock = 0, cut = true, i = 0; const begin = () => list[0]?.[0] ?? 0;
   const put = (o, names, p, q, f, from) => { for (const [n, k] of names.entries()) { const a = p[from + n], b = q[from + n]; o[k] = HELD.has(k) ? a : a + (TURNS.has(k) ? atan2(sin(b - a), cos(b - a)) : b - a) * f; } return from + names.length; };
-  return { get length() { return list.length ? list.at(-1)[0] - begin() : 0; }, clear() { list = []; clock = i = 0; cut = true; }, jump() { cut = true; }, // jump: the car was put somewhere else
+  return { get length() { return list.length ? list.at(-1)[0] - begin() : 0; }, next: dt => list.length ? clock - begin() + dt : 0, /* the moment the next picture will have */ clear() { list = []; clock = i = 0; cut = true; }, jump() { cut = true; }, // jump: the car was put somewhere else
     add(c, at, e, k, hard, dt) { // once per picture. at: where the car is drawn, hard: m/s of a hit just now
       if (!list.length && Math.abs(c.v) < 0.3) return; clock += dt; const all = { ...c, x: at.x, y: at.y, z: at.z, touch: c.touch || 0 }; list.push(Float32Array.from([clock, hard, cut, ...CAR.map(n => all[n]), ...ENGINE.map(n => e[n]), ...KEYS.map(n => +k[n] || 0)])); cut = false;
       if (clock - begin() > MOST + 10) list.splice(0, list.findIndex(p => p[0] > clock - MOST)); },

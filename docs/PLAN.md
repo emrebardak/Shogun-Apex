@@ -178,9 +178,11 @@ Cameras: behind the car (`src/drift/camera.js`, the only one its sliders change)
 
 Replay: `src/game/replay.js`, from the result and from the pause. A tape keeps what the car did in each picture (not the keys), up to 15 minutes, only until the next run. The bar has every camera, one that changes by itself, slow motion and a time line. Smoke, marks, sparks and engine sound are made again from the tape.
 
+Ghost: `src/game/ghost.js`, the fastest run of each run, car and season (`ghost-run-...` in the browser, about 23 kB a minute), taken from the tape at the finish. The whole car is one shape in one colour, a single draw call, and its wheels turn in the shader: it costs 0.03 ms on the AMD chip. No smoke, sound or shadow. The number beside the clock is the time to it at the same place. It can be switched off in the menu.
+
 Small map at the bottom left: `src/ui/map.js`. The driving direction is up, the finish is the orange square, the arrow is the nose of the car.
 
-Not built: gamepad, online scores, ghost, saving a replay. The plan for a ghost and for driving with friends: [MULTIPLAYER.md](MULTIPLAYER.md).
+Not built: gamepad, online scores, saving a replay. The plan for driving with friends: [MULTIPLAYER.md](MULTIPLAYER.md).
 
 ---
 

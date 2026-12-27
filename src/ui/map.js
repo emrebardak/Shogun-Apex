@@ -8,12 +8,13 @@ export const turned = (h, k = 1) => [-k * cos(h), -k * sin(h), k * sin(h), -k * 
 export function makeMap(road) {
   const map = small('map', SIZE, SIZE), g = map.el.getContext('2d'), end = road.length - 1; map.el.style.left = '20px'; map.el.style.bottom = '16px';
   const line = (from, to) => { const out = []; for (let a = from; a < to; a += PIECE) { const path = new Path2D(), b = min(to, a + PIECE); for (let s = a; ; s = min(b, s + 4)) { const q = road.point(s, 0); path.lineTo(q[0], q[2]); if (s >= b) break; } out.push({ path, mid: road.point((a + b) / 2, 0) }); } return out; }, all = line(0, end); /* in pieces: only those near the car are drawn, the whole road costs 1 ms more */ let run = null, way, goal;
-  return { el: map.el, update(c, r) { // the car and the run
+  return { el: map.el, update(c, r, ghost) { // the car, the run, and the ghost if there is one
     if (r !== run) { run = r; way = line(r.from, min(r.to, end)); goal = r.to < end ? road.point(r.to, 0) : null; }
     const [a, b, d, e] = turned(c.h, SCALE), put = (x, z) => [MID + a * (x - c.x) + d * (z - c.z), DOWN + b * (x - c.x) + e * (z - c.z)], draw = (pieces, wide, color) => { g.lineWidth = wide / SCALE; g.strokeStyle = color; for (const p of pieces) if (hypot(p.mid[0] - c.x, p.mid[2] - c.z) < FAR) g.stroke(p.path); };
     map.clear(); map.disc(MID, MID, MID - 1); g.save(); g.beginPath(); g.arc(MID, MID, MID - 5, 0, 2 * PI); g.clip(); g.lineJoin = g.lineCap = 'round';
     g.setTransform(a, b, d, e, ...put(0, 0)); draw(all, 4, LILAC); draw(way, 5, CREAM); g.resetTransform();
     if (goal) { const [x, y] = put(goal[0], goal[2]); g.fillStyle = INK; g.fillRect(x - 6, y - 6, 12, 12); g.fillStyle = SUN; g.fillRect(x - 4, y - 4, 8, 8); }
+    if (ghost) { const [x, y] = put(ghost.x, ghost.z); g.fillStyle = INK; g.beginPath(); g.arc(x, y, 7, 0, 2 * PI); g.fill(); g.fillStyle = LILAC; g.beginPath(); g.arc(x, y, 5, 0, 2 * PI); g.fill(); }
     g.restore(); map.arc(MID, MID, MID - 3, 0, 2 * PI, 3, PLUM);
     g.save(); g.translate(MID, DOWN); g.rotate(c.h - c.a); g.beginPath(); g.moveTo(0, -9); g.lineTo(7, 7); g.lineTo(0, 4); g.lineTo(-7, 7); g.closePath(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke(); g.fillStyle = SUN; g.fill(); g.restore(); map.show(); // the arrow is the nose: in a drift it points into the bend
   } };
