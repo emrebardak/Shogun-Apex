@@ -39,8 +39,8 @@ Race your own best run. It needs the hardest drawing work of multiplayer, a seco
 - `src/game/replay.js` already records a run and gives back any moment of it, also between two pictures. The ghost uses the same tape with fewer values, 10 times a second.
 - Saved in the browser with the best time, for each run, car and season. About 60 kB for 5 minutes (estimate). If there is no room left, the run is still saved, without a ghost.
 - The ghost is drawn see-through or in one colour, with no smoke and no sound. It can be switched off.
-- Learned: a normal car takes about 40 draw calls and cost 1.4 ms more even on the fast chip. Melted into one shape (`melt` in `src/game/ghost.js`) it costs nothing that can be measured. For friends' cars the same way: one shape per car, with the colour of each part stored in its corners.
-- Left for step 2: a shadow for more than one car (`uCar` in `src/look/pixel.js` holds only one). The ghost has none.
+- Learned: a normal car takes about 40 draw calls and cost 1.4 ms more even on the fast chip. Melted into one shape (`melt` in `src/game/ghost.js`) it costs nothing that can be measured. The same shape also draws a real car, with the colour of each part in its corners. Friends' cars can use it as it is.
+- Left for step 2: shadows for three other cars. `src/look/pixel.js` has room for one (`uRival`).
 
 **Done when:** the ghost follows the saved run exactly, a test proves it, and the picture takes at most 1 ms longer on the AMD chip.
 
