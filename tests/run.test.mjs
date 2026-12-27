@@ -46,3 +46,8 @@ test('medals: a robot that drifts every bend wins silver or more, one that only 
 test('the small map: ahead is up, and the left side of the road is on the left', () => {
   for (const s of [500, 3000, 5030, 6900]) { const t = road.dir(s), p = road.point(s, 0), [a, b, c, d] = turned(Math.atan2(t[0], t[1])), at = q => [a * (q[0] - p[0]) + c * (q[2] - p[2]), b * (q[0] - p[0]) + d * (q[2] - p[2])], left = at(road.point(s, 3)), ahead = at(road.point(s + 2, 0)); assert.ok(left[0] < -2.9 && Math.abs(left[1]) < 0.3, `${left}`); assert.ok(ahead[1] < -1.8, `${ahead}`); }
 });
+test('snow: the calm driver still finishes without a crash, a hit hurts less, medals ask for more', () => {
+  const r = newRun('full'), c = put(r.from); c.snow = true; let hits = 0, t = 0; while (!r.done && t < 1200) { runDrift(c, follow(c, road), 1 / 60); hits += border(c, road, 1 / 60) > HARD; runRun(r, c, 1 / 60); t += 1 / 60; } assert.ok(r.done, `at ${c.s}`); assert.equal(hits, 0);
+  const crash = snow => { const c = put(2130, 0, 1.2, 22); c.snow = snow; let hard = 0; for (let i = 0; i < 90; i++) { runDrift(c, { gas: 0, brake: 0, steer: 0, hand: false }, 1 / 60); hard = Math.max(hard, border(c, road, 1 / 60)); inside(c); } return hard; }; assert.ok(crash(true) < 0.7 * crash(false));
+  assert.equal(medalOf('upper', 'ae86', 16000), 1); assert.equal(medalOf('upper', 'ae86', 16000, true), 0);
+});

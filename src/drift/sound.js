@@ -14,7 +14,7 @@ export function turnEngine(e, c, gas, dt) {
   const blow = (e.cut ? 0.4 : 1) * gas * blowing(car, e.rpm); e.boost += (blow - e.boost) * (1 - exp(-dt / (blow > e.boost ? car.lag : car.fall ?? 0.12))); return e; // the same turbo as in engine-voice.js, which runs in the sound thread
 }
 // What the sound thread has to know, from the car and the keys
-export function heard(e, c, k) { const v = abs(c.v), rub = max(c.slip, k.hand && v > 2 ? v * 0.45 : 0); return { rpm: e.rpm, gas: e.cut ? 0.4 * k.gas : k.gas, slip: clamp((rub - 2.5) / 9, 0, 1) }; }
+export function heard(e, c, k) { const v = abs(c.v), rub = max(c.slip, k.hand && v > 2 ? v * 0.45 : 0); return { rpm: e.rpm, gas: e.cut ? 0.4 * k.gas : k.gas, slip: c.snow ? 0 : clamp((rub - 2.5) / 9, 0, 1) }; } // tyres do not squeal on snow
 
 const wav = b => Float32Array.from(new Int16Array(b, 44), v => v / 32768); // the files are plain 16-bit, as tools/bake-car-sound.mjs writes them
 export async function makeSound(ctx, kind, onBang = () => {}) { // onBang(loud): the moment a bang is heard, for the flames

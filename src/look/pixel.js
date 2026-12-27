@@ -31,8 +31,9 @@ export const RAMPS = {
   sea: hex('071430 0c2a55 124a80 1a76a8 2aa6c4 66d2d6 d2f7ee'),
   sky: hex('142350 1d3f86 2a66b8 4390d6 73b9e8 a8daf2 dcf3f8'),
   dusk: hex('2a1d4e 4c2a68 85407a c25a74 ee8463 fdb768 ffe9a6'),
+  snow: hex('232a52 5868a4 b2c0e6 d3dcee eef2f7 fbfdff ffffff'),
 };
-const KEYS = Object.keys(RAMPS), BY_NAME = new Set(['road', 'cedar', 'spring', 'sakura', 'sea', 'sky', 'dusk']);
+const KEYS = Object.keys(RAMPS), BY_NAME = new Set(['road', 'cedar', 'spring', 'sakura', 'sea', 'sky', 'dusk', 'snow']);
 export const ID = Object.fromEntries(KEYS.map((k, i) => [k, `${i}.0`])); // ready for GLSL: tone(${ID.sea}, 3.0)
 if (KEYS.length > 32) throw Error('The ramp picture holds 32 ramps');
 
@@ -62,9 +63,9 @@ function tables() { // every colour (32 x 32 x 32) looked up once at the start, 
 }
 
 // 2. SHARED BY ALL SHADERS. uSunPower is colour x intensity of the sun, so brightness 1 means "fully lit" at any hour.
-export const U = { uTime: { value: 0 }, uGust: { value: new THREE.Vector2(0, 0) }, uSunPower: { value: new THREE.Vector3(1, 1, 1) }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uLight: { value: new THREE.Vector3(0, 1, 0) }, uCar: { value: new THREE.Matrix4().set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }, uCarSun: { value: new THREE.Vector3(0, 1, 0) }, uNight: { value: 0 }, uWet: { value: 0 }, uBeam: { value: new THREE.Vector3(0, -1e5, 0) }, uBeamDir: { value: new THREE.Vector3(0, 0, 1) }, uRoom: { value: 0 }, uLamp: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 1)) }, uClouds: { value: null }, uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uHaze: { value: 0.0007 }, uMist: { value: new THREE.Vector2(640, 960) }, ...tables() };
+export const U = { uTime: { value: 0 }, uGust: { value: new THREE.Vector2(0, 0) }, uSunPower: { value: new THREE.Vector3(1, 1, 1) }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uLight: { value: new THREE.Vector3(0, 1, 0) }, uCar: { value: new THREE.Matrix4().set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }, uCarSun: { value: new THREE.Vector3(0, 1, 0) }, uNight: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uBeam: { value: new THREE.Vector3(0, -1e5, 0) }, uBeamDir: { value: new THREE.Vector3(0, 0, 1) }, uRoom: { value: 0 }, uLamp: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 1)) }, uClouds: { value: null }, uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uHaze: { value: 0.0007 }, uMist: { value: new THREE.Vector2(640, 960) }, ...tables() };
 const BAYER = 'float bay(){ ivec2 p = ivec2(gl_FragCoord.xy) & 3; int a = p.x ^ p.y; return (float(((a & 1) << 3) | ((p.y & 1) << 2) | (a & 2) | ((p.y & 2) >> 1)) + 0.5) / 16.0; }'; // even 4 x 4 pattern, 0..1
-export const WIND = `uniform vec2 uGust; const vec2 WAY = vec2(0.832, 0.555); // a wave of wind: x is how far it has come, y how strong it is. The same rule stands in wind.js
+export const WIND = `uniform float uSnow; uniform vec2 uGust; const vec2 WAY = vec2(0.832, 0.555); // a wave of wind: x is how far it has come, y how strong it is. The same rule stands in wind.js
 float gust(vec2 p){ if (uGust.y == 0.0) return 0.0; float a = dot(p, vec2(-WAY.y, WAY.x)), d = uGust.x - dot(p, WAY) + sin(a * 0.09) * 5.0 + sin(a * 0.23) * 2.0; return uGust.y * smoothstep(0.0, 9.0, d) * (1.0 - smoothstep(14.0, 46.0, d)); }`;
 export const HEAD = `${WIND}
 uniform sampler2D uLut, uRamp; uniform float uTime, uHaze, uNight, uWet; uniform vec3 uBeam, uBeamDir; uniform vec2 uMist; uniform vec3 uSunPower, uSunDir; uniform float uRoom; uniform vec4 uLamp[6];
@@ -83,9 +84,18 @@ vec3 night(vec3 c, vec3 p){ if (uNight < 0.01) return c; vec3 v = p - uBeam; flo
 // Lamps of a room light what is near them. Only in the garage (uRoom): place and reach of each one
 float lamplight(vec3 p, vec3 n){ if (uRoom < 0.5) return 0.0; float s = 0.0; for (int i = 0; i < 6; i++) { vec3 v = uLamp[i].xyz - p; float d = length(v), f = max(0.0, 1.0 - d / uLamp[i].w); s += f * f * (0.3 + 0.7 * max(dot(n, v / max(d, 0.01)), 0.0)); } return floor(min(s, 1.0) * 7.0 + (length(p.xz) < 2.95 ? 0.5 : bay())) / 7.0; } // no dots on the car
 vec3 skyAt(vec3 d){ float y = max(d.y, 0.0), near = dot(normalize(d.xz + 1e-5), normalize(uSunDir.xz)) * 0.5 + 0.5, s = max(dot(d, uSunDir), 0.0), b = (bay() - 0.5) * 0.5; // gold beside the sun, rose and violet away from it, blue above
-  float t = mix(3.3, 5.0, near * near) - 4.4 * pow(y, 0.62) + pow(s, 10.0) * 1.3 + b; vec3 c; if (uWet > 0.5) c = soft(${ID.stone}, 2.9 + near * 0.5 - 1.7 * pow(y, 0.5) + b) * vec3(0.6, 0.62, 0.92); else if (uNight > 0.5) c = soft(${ID.indigo}, 1.9 + near * near * 0.9 - 2.1 * pow(y, 0.6) + pow(s, 14.0) * 1.2 + b) * vec3(0.9, 0.86, 1.0); else { c = soft(${ID.dusk}, t); c = mix(c, soft(${ID.indigo}, 3.2 - 1.6 * y + b), steps(smoothstep(0.22, 0.75, y), 8.0)); } return c; }
+  float t = mix(3.3, 5.0, near * near) - 4.4 * pow(y, 0.62) + pow(s, 10.0) * 1.3 + b; vec3 c; if (uWet > 0.5) c = soft(${ID.stone}, 2.9 + uSnow * 1.3 + near * 0.5 - 1.7 * pow(y, 0.5) + b) * mix(vec3(0.6, 0.62, 0.92), vec3(0.8, 0.84, 1.08), uSnow); else if (uNight > 0.5) c = soft(${ID.indigo}, 1.9 + near * near * 0.9 - 2.1 * pow(y, 0.6) + pow(s, 14.0) * 1.2 + b) * vec3(0.9, 0.86, 1.0); else { c = soft(${ID.dusk}, t); c = mix(c, soft(${ID.indigo}, 3.2 - 1.6 * y + b), steps(smoothstep(0.22, 0.75, y), 8.0)); } return c; }
 vec3 haze(vec3 c, vec3 p){ c = night(c, p); vec3 v = p - cameraPosition; float L = length(v), from = 130.0 - 90.0 * uWet; if (L < from) return c; float low = 1.0 - smoothstep(uMist.x, uMist.y, p.y + (noise(p.xz * 0.006 + uTime * 0.01) - 0.5) * 110.0), f = 1.0 - exp(-(L - from) * uHaze * (1.0 + 2.6 * low)); return mix(c, skyAt(normalize(vec3(v.x, 0.03 * L, v.z))), min(steps(f, 12.0), 0.96)); } // clear beside you, soft far away, in banks down in the valley
 `;
+
+// Winter (uSnow 1). Snow lies on everything that looks up. The seat of a material may set st; this comes after it, so without snow nothing changes
+export const LIES = `float up = nw.y + (noise(vW.xz * 2.3 + vW.y * 1.7) - 0.5) * 0.36; if (up > 0.6 && glow + more < 0.2) st = vec2(${ID.snow}, 3.3);`;
+// What winter makes of a plant. True: nothing is there. leaf: as in plants.js, uv: place on the picture of leaves, at: place in the plant, n: direction of the surface
+export const WINTER = `bool winter(inout vec2 st, vec4 leaf, vec2 uv, vec3 at, vec3 n){ int id = int(leaf.x + 0.5); if (leaf.w < 0.1) { if (n.y > 0.55) st = vec2(${ID.snow}, 3.2); return false; }
+  if (id == int(${ID.cedar})) { if (uv.y + (noise(at.xz * 1.9 + at.y * 1.3) - 0.5) * 0.7 > 0.5) st = vec2(${ID.snow}, 3.1 + (st.y - 2.75) * 0.35); return false; } // each bough carries its own snow
+  if (id == int(${ID.pink}) || id == int(${ID.moss})) { st.x = ${ID.moss}; st.y -= 0.5; if (n.y + (noise(at.xz * 3.1 + at.y) - 0.5) * 0.8 > 0.3) st = vec2(${ID.snow}, 3.3); return false; } // evergreen bushes
+  if (leaf.w < 0.5) return true; vec2 q = vec2(fract(uv.x * 4.0), uv.y) - vec2(0.5, 0.08); float r = length(q), f = fract(atan(q.x, q.y) * 2.6 + sin(r * 9.0 + leaf.y * 20.0) * 0.22 + leaf.y * 7.0); // the others are bare: a fan of twigs with frost on them
+  if (f > 0.5 - r * 0.22) return true; st = f > 0.17 ? vec2(${ID.snow}, 3.2 + (st.y - leaf.y) * 0.25) : vec2(${ID.bark}, 3.0); return false; }`;
 
 // Shadows with one clean edge: 16 points of the shadow picture smoothed together, then light or dark, nothing between
 const SHADE = `float clean(sampler2D m, vec2 size, float bias, vec4 c){ c.xyz /= c.w; c.z += bias; if (min(c.x, c.y) < 0.0 || max(max(c.x, c.y), c.z) > 1.0) return 1.0; vec2 p = c.xy * size - 0.5, f = fract(p); ivec2 i = ivec2(floor(p)), end = ivec2(size) - 1;
@@ -103,7 +113,7 @@ if (!LIGHTS.includes('clean(')) throw Error('Three.js changed how it reads shado
 // 3. SURFACES. Give any MeshStandardMaterial this look. lift: brighter or darker, range: contrast, sat: colour strength.
 // color: GLSL that may change diffuseColor.rgb, with vW as the place in the world. seat: GLSL that sets st, the ramp and the place on it (0..6), without looking for a colour.
 // `more` there makes it lighter, `day` says how much sun arrives. vary: attributes and varyings. bend: GLSL that moves `transformed` and fills them. calm: both sides of a leaf keep the same light. ink: 'full' outlines, 'soft' only around the shape (leaves), 'none' (grass).
-export function pixelate(m, { color = '', head = '', vary = '', bend = '', seat = '', ink = 'full', calm = false, lift = 0, range = 5.6, sat = 1.35, uniforms = {} } = {}) {
+export function pixelate(m, { color = '', head = '', vary = '', bend = '', seat = '', snow = '', ink = 'full', calm = false, lift = 0, range = 5.6, sat = 1.35, uniforms = {} } = {}) {
   const f = n => Number(n).toFixed(3); m.roughness = Math.max(m.roughness, 0.4); m.metalness = 0;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, uniforms);
@@ -115,14 +125,15 @@ export function pixelate(m, { color = '', head = '', vary = '', bend = '', seat 
       .replace('#include <opaque_fragment>', `
         vec3 raw = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, ${f(sat)}), 0.0); vec2 st = seat(raw); float more = 0.0, wet = 0.0; vec3 nw = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
         float full = max(dot(uSunPower, vec3(0.3333)), 0.01), day = dot(reflectedLight.directDiffuse, vec3(0.3333)) * 3.14159 / full, shine = dot(reflectedLight.directSpecular, vec3(0.3333)) / full, glow = dot(totalEmissiveRadiance, vec3(0.4)); day = mix(day, 0.1, uWet); float lamp = lamplight(vW, nw); more += lamp * (0.42 + 0.2 * uNight); ${seat}
+        ${snow && `if (uSnow > 0.5 && uRoom < 0.5) { ${snow}\n }`}
         float t = min(day, 1.35) * 0.46 + 0.27 + nw.y * 0.07 + smoothstep(0.12, 0.5, shine) * 0.3 + glow + more + ${f(lift)};
-        float at = clamp(st.y + 0.5 + (t - 0.5) * ${f(range)}, 0.0, 6.0); vec3 c = tone(st.x, at);
+        float at = clamp(st.y + 0.5 + (t - 0.5) * ${f(range)}, 0.0, 6.0); vec3 c = int(st.x + 0.5) == int(${ID.snow}) ? soft(st.x, at) : tone(st.x, at); // snow has half tones too, or its tracks would not show in the shade
         c *= at >= 3.0 ? vec3(1.08, 0.86, 0.76) : vec3(0.74, 0.62, 0.92); // sunset: light tones warm, dark tones violet
         c *= mix(vec3(1.0), vec3(1.12, 1.0, 0.84), min(1.0, lamp * 1.3)); shines = clamp(glow * 7.0 + lamp * 2.2, 0.0, 1.0); if (uRoom > 0.5 && vW.z > -4.0) shines = max(shines, length(vW.xz) < 2.95 ? 0.95 : 0.6); /* in the garage the paint keeps its colour at night */ if (glow > 0.3) c *= mix(vec3(1.0), totalEmissiveRadiance / max(max(totalEmissiveRadiance.r, totalEmissiveRadiance.g), max(totalEmissiveRadiance.b, 0.01)), 0.65 * uNight); /* at night a light has its own colour: brake lights are red, not cream */ outgoingLight = haze(c, vW);
         #include <opaque_fragment>
         gl_FragColor.a = ${ink === 'none' ? '1.0;' : ink === 'soft' ? '0.5;' : ''} ${ink === 'full' ? '' : '//'} 1.0 + (wet * max(uWet, uRoom) > 0.5 ? 1024.0 : 0.0) + floor((normal.x * 0.5 + 0.5) * 31.0 + 0.5) * 32.0 + floor((normal.y * 0.5 + 0.5) * 31.0 + 0.5); // the direction of the surface, for the outlines`);
   };
-  m.customProgramCacheKey = () => 'pixel' + [color, head, vary, bend, seat, ink, calm, lift, range, sat].join('|'); return m;
+  m.customProgramCacheKey = () => 'pixel' + [color, head, vary, bend, seat, snow, ink, calm, lift, range, sat].join('|'); return m;
 }
 
 // 4. THE PICTURE. pixel: width of one art pixel on the screen (2 = pixel art, 1 = finer, needs a stronger graphics chip).
@@ -131,7 +142,7 @@ export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 }
   const BOX = 80, MAP = 2048, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fov, 1, 0.4, 16000), sun = new THREE.DirectionalLight(0xffffff, 3); camera.rotation.order = 'YXZ';
   sun.castShadow = true; sun.shadow.mapSize.set(MAP, MAP); renderer.shadowMap.autoUpdate = false; sun.shadow.normalBias = 0.05; Object.assign(sun.shadow.camera, { left: -BOX, right: BOX, top: BOX, bottom: -BOX, near: 1, far: 420 }); scene.add(sun, sun.target);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = (projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position * 100.0, 1.0)).xyww; }',
-    fragmentShader: `${HEAD} varying vec3 vD; uniform sampler2D uClouds; vec3 cloud(float t){ return uWet > 0.5 ? soft(${ID.stone}, t * 0.42 + 1.0) * vec3(0.6, 0.62, 0.92) : uNight > 0.5 ? soft(${ID.indigo}, t * 0.5 + 0.2) * vec3(0.95, 0.88, 1.0) : soft(${ID.dusk}, t); } void main(){ vec3 d = normalize(vD); float s = dot(d, uSunDir); vec3 c = skyAt(d); if (uWet > 0.5) s = 0.0; if (uNight > 0.5 && uWet < 0.5 && d.y > 0.03) { vec2 at = vec2(atan(d.x, d.z) * 90.0, d.y * 110.0), q = floor(at); float h = hash(q + 40.0); if (h > 0.955 && length(at - q - 0.5 - (vec2(hash(q + 7.0), hash(q + 19.0)) - 0.5) * 0.6) < 0.07 + (h - 0.955) * 1.6) c = mix(c, vec3(0.8, 0.88, 1.0), 0.45 + 0.4 * sin(uTime * (1.0 + h * 9.0) + h * 900.0)); }
+    fragmentShader: `${HEAD} varying vec3 vD; uniform sampler2D uClouds; vec3 cloud(float t){ return uWet > 0.5 ? soft(${ID.stone}, t * 0.42 + 1.0 + uSnow * 1.2) * mix(vec3(0.6, 0.62, 0.92), vec3(0.8, 0.84, 1.08), uSnow) : uNight > 0.5 ? soft(${ID.indigo}, t * 0.5 + 0.2) * vec3(0.95, 0.88, 1.0) : soft(${ID.dusk}, t); } void main(){ vec3 d = normalize(vD); float s = dot(d, uSunDir); vec3 c = skyAt(d); if (uWet > 0.5) s = 0.0; if (uNight > 0.5 && uWet < 0.5 && d.y > 0.03) { vec2 at = vec2(atan(d.x, d.z) * 90.0, d.y * 110.0), q = floor(at); float h = hash(q + 40.0); if (h > 0.955 && length(at - q - 0.5 - (vec2(hash(q + 7.0), hash(q + 19.0)) - 0.5) * 0.6) < 0.07 + (h - 0.955) * 1.6) c = mix(c, vec3(0.8, 0.88, 1.0), 0.45 + 0.4 * sin(uTime * (1.0 + h * 9.0) + h * 900.0)); }
       if (s > 0.99915) c = uNight > 0.5 ? vec3(0.86, 0.92, 1.0) * (noise(d.xy * 260.0) > 0.62 ? 0.78 : 1.0) : vec3(1.0, 0.93, 0.72); else if (s > 0.9985) c = max(c, uNight > 0.5 ? vec3(0.2, 0.28, 0.5) : vec3(1.0, 0.76, 0.42));
       if (d.y > 0.02) { float b = bay() - 0.5, melt = max(smoothstep(0.17, 0.03, d.y), smoothstep(0.982, 0.996, s)), /* open around the sun */ near = pow(max(s, 0.0), 4.0); vec3 under = c; // clouds as in Coralin: a real sky, read as light and dark only, then painted with the evening ramp
         vec2 at = vec2(atan(d.x, -d.z) / 6.283185 + 0.656 + uTime * 0.00015, 1.0 - clamp(acos(d.y) / 3.141593 * 1.882353, 0.001, 0.955)); vec3 a = textureLod(uClouds, at, 0.0).rgb, far = textureLod(uClouds, at, 2.6).rgb; float pale = 1.0 - min(far.r, min(far.g, far.b)) / max(max(far.r, max(far.g, far.b)), 0.01), L = dot(a, vec3(0.3, 0.6, 0.1));
@@ -187,6 +198,6 @@ export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 }
     const seen = []; scene.traverse(o => { seen.push([o, o.visible]); o.visible = true; }); renderer.setRenderTarget(world); await renderer.compileAsync(scene, camera); render(0); renderer.getContext().finish(); seen.forEach(([o, v]) => { o.visible = v; }); scene.matrixWorldAutoUpdate = false; // nothing in the map moves; whatever moves later calls updateMatrixWorld itself
   }
   // The three evenings: 'sunset', 'night' with the moon where the sun was, and 'rain'. Only numbers change, so it can be switched at any time
-  function setSky(name) { const night = name === 'night', rain = name === 'rain'; U.uNight.value = night ? 1 : rain ? 0.55 : 0; U.uWet.value = rain ? 1 : 0; U.uHaze.value = rain ? 0.0035 : 0.0007; end.uniforms.uRay.value.set(...night ? [0.1, 0.16, 0.34] : rain ? [0, 0, 0] : [1, 0.6, 0.24]); setSun(-0.35, night ? 0.3 : 0.16, 0.5); }
+  function setSky(name, winter = false) { const night = name === 'night', rain = name === 'rain'; U.uSnow.value = +winter; last.set(1e9, 0, 0); /* bare trees have other shadows */ U.uNight.value = night ? 1 : rain ? (winter ? 0.25 : 0.55) : 0; U.uWet.value = rain ? 1 : 0; U.uHaze.value = rain ? (winter ? 0.006 : 0.0035) : 0.0007; /* in winter the rain is thick snowfall */ end.uniforms.uRay.value.set(...night ? [0.1, 0.16, 0.34] : rain ? [0, 0, 0] : [1, 0.6, 0.24]); setSun(-0.35, night ? 0.3 : 0.16, 0.5); }
   resize(); setSun(-0.35, 0.16, 0.5); addEventListener('resize', resize); return { renderer, scene, camera, sun, sky, render, resize, setSky, focus, warm };
 }

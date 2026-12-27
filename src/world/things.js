@@ -2,7 +2,7 @@
 import * as THREE from '../../lib/three.module.min.js'; import { ID } from '../look/pixel.js'; import { Shape, R, thingMaterial, scatter } from './plants.js'; import { POLE, wire, lampOf, hasLamp } from './places.js';
 const { PI, abs, sign, atan2, floor } = Math;
 export function makeThings(scene, road, land, posts, lines, from, to, spots) {
-  const material = thingMaterial(), cells = [], W = R('white'), D = R('dark'), O = R('orange'), Y = R('yellow'), S = R('stone'), facing = s => { const t = road.dir(s); return atan2(t[0], t[1]); };
+  const material = thingMaterial(true), cells = [], W = R('white'), D = R('dark'), O = R('orange'), Y = R('yellow'), S = R('stone'), facing = s => { const t = road.dir(s); return atan2(t[0], t[1]); };
   const put = (list, g, to, cell = 60, shadow = true) => cells.push(...scatter(scene, list, { near: g.done(), nearTo: to, material, cell, shadow, light: true })), at = (s, side, e) => { const q = road.point(s, side * (road.halfAt(s) + e)); return [q[0], land.height(q[0], q[2]), q[2]]; };
   put(posts.map(([x, y, z, s]) => [x, y, z, facing(s), 1]), new Shape().box([0, 0.3, 0], [0.12, 0.92, 0.12], S, 3.4), 110);
   const marks = []; for (let s = from; s < to; s += 20) for (const side of [1, -1]) if (land.wallAt(s, side) < 0.15 && !(side > 0 && s < 75) && !spots.some(p => p.gap && p.side === side && abs(p.s - s) < p.gap + 1)) marks.push([...at(s + 1, side, 0.95), facing(s) + PI, 1]); put(marks, new Shape().box([0, 0.5, 0], [0.09, 1.1, 0.09], W, 5).box([0, 0.93, 0.01], [0.13, 0.13, 0.13], O, 4.2), 150, 80);

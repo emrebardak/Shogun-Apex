@@ -45,7 +45,7 @@ const mouth = (g, x, y, front, w) => g.box([x, y + 0.02, 0], [0.5, 1.9, w + 1], 
 // height of the ground as it is drawn: flat pieces between points 1.25 m (at the road) or 5 m apart. Water must lie above both
 const drawn = (land, x, z) => max(...[1.25, 5].map(c => { const i = floor(x / c), j = floor(z / c), p = x / c - i, q = z / c - j, h = (a, b) => land.height((i + a) * c, (j + b) * c, false); return p + q < 1 ? h(0, 0) * (1 - p - q) + h(1, 0) * p + h(0, 1) * q : h(1, 1) * (p + q - 1) + h(0, 1) * (1 - p) + h(1, 0) * (1 - q); }));
 export async function makeVillage(scene, road, land, spots, poles) {
-  const material = thingMaterial(), lamps = [], cells = [], water = [], rnd = seeded(41), done = (g, range = 320) => cells.push(...scatter(scene, [[...g.origin, g.turn, 1]], { near: g.done(), nearTo: range, material, cell: 60, light: true }));
+  const material = thingMaterial(true), lamps = [], cells = [], water = [], rnd = seeded(41), done = (g, range = 320) => cells.push(...scatter(scene, [[...g.origin, g.turn, 1]], { near: g.done(), nearTo: range, material, cell: 60, light: true }));
   const place = (s, side) => { const p = road.point(s, side * road.halfAt(s)), t = road.dir(s), turn = atan2(t[0], t[1]) + (side > 0 ? 0 : PI), c = cos(turn), n = sin(turn), g = Object.assign(new Shape(), { origin: p, turn }), at = (x, y, z) => [p[0] + x * c + z * n, p[1] + y, p[2] + z * c - x * n], lit = [];
     return { g, at, lit, H: (x, z = 0) => { const q = at(x, 0, z); return land.height(q[0], q[2]) - p[1]; }, end(range) { done(g, range); for (const l of lit) { const q = at(l.x, l.y, l.z); lamps.push({ ...l, x: q[0], y: q[1], z: q[2], always: true }); } } }; };
   for (const p of spots) { const { g, H, at, lit, end } = place(p.s, p.side);

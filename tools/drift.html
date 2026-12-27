@@ -15,7 +15,7 @@ body:has(#panel:not([hidden])) #hud { left: 370px; } [hidden] { display: none !i
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="panel"><div id="cars"></div><div id="sliders"></div><button id="reset">Reset sliders</button> <button id="copy">Copy values</button>
+<div id="panel"><div id="cars"></div><p><button id="snow">Ground: asphalt</button></p><div id="sliders"></div><button id="reset">Reset sliders</button> <button id="copy">Copy values</button>
 <p><b>W A S D / arrows</b> drive, <b>Space</b> handbrake</p><p><b>R</b> back to start, <b>H</b> hide this, <b>1 - 5</b> cars</p></div>
 <script type="module">
 // A flat place to feel and tune the drift. Nothing of the game's map is used:  npm run dev, then /tools/drift.html
@@ -45,7 +45,8 @@ const cone = new THREE.InstancedMesh(new THREE.ConeGeometry(0.22, 0.7, 10).trans
 const marks = makeMarks(flat, new THREE.MeshBasicMaterial({ color: '#2b2730', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); scene.add(marks.mesh);
 const cars = (await Promise.all(Object.keys(CAR).map(k => loadCar(k).catch(e => { if (!CAR[k].out) throw e; })))).filter(Boolean); /* the file of a car marked out may be missing: the Tsubame's is not on GitHub */ cars.forEach((m, i) => { m.paint(0); m.root.visible = !i; scene.add(m.root); }); const flames = cars.map(makeFlames), calm = matchMedia('(prefers-reduced-motion: reduce)'); let shown = cars[0], c = newDrift(), engine = newEngine();
 const keep = f => { try { return f(); } catch { return null; } }, BEST = 'drift-best', best = keep(() => JSON.parse(localStorage.getItem(BEST))) || {}; let score = newScore(best[shown.kind]); // the best drift of each car. Storage may be closed in a private window
-const chase = makeDriftCamera(camera), hud = makeHud(), home = () => { c = newDrift(0, 0, 0, 0, shown.kind); engine = newEngine(); score = newScore(best[shown.kind]); marks.clear(); chase.reset(); };
+let snowy = false; $('#snow').onclick = e => { snowy = c.snow = !snowy; e.target.textContent = `Ground: ${snowy ? 'snow' : 'asphalt'}`; tar.color.set(snowy ? '#dfe6f2' : '#4a4452'); ground.material.color.set(snowy ? '#cfd8ff' : '#ffffff'); marks.mesh.material.color.set(snowy ? '#9aa6cc' : '#2b2730'); e.target.blur(); };
+const chase = makeDriftCamera(camera), hud = makeHud(), home = () => { c = newDrift(0, 0, 0, 0, shown.kind); c.snow = snowy; engine = newEngine(); score = newScore(best[shown.kind]); marks.clear(); chase.reset(); };
 
 // Sliders. The values stay in this browser until Reset
 const KEEP = 'drift-tune'; restore(keep(() => JSON.parse(localStorage.getItem(KEEP))));

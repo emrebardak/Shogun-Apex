@@ -164,6 +164,10 @@ Car parts: wheels, spoiler and exhaust for each car (`PARTS` in `src/drift/car-m
 
 Sky: sunset, night or rain (`setSky` in `src/look/pixel.js`). Only numbers in the shaders change, so it switches at once. Rain does not change the grip. The mirror on the wet road shows only what is in the picture.
 
+Season: spring or winter (`Season` in the main menu, not in the pause, because it changes the driving). Winter is one number in the shaders, `uSnow`: snow on all that looks up (`LIES` in `src/look/pixel.js`), bare frosted trees and snow on the cedars (`WINTER`, the same rule for near and far trees), road and banks (`SNOWED` in `src/world/street.js`), flakes (`src/world/light.js`). In winter the sky "rain" is snowfall. The garage stays in spring.
+
+Snow does change the grip: `SNOW` in `src/drift/drift.js`, in percent of the asphalt, with sliders in the menu and in the test world. The banks make a hit softer. Winter has its own bests (`run-...-snow`) and medals (1.7 times the points, from the robot). Tyres do not squeal on snow; a sound of their own is still missing.
+
 Sounds of a hit and of scraping: `hit` and `rub` in `src/sound.js`. Music: `src/music.js`, four songs by DOS-88.
 
 Medals: bronze, silver and gold for the points of each run with each car, 12 in all (`GOALS` in `src/game/run.js`). The targets come from a robot driver, not from people yet: change them when real scores are known. Nothing extra is saved, a medal follows from the best score.
