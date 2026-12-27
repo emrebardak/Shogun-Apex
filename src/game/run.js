@@ -1,5 +1,5 @@
 // A run as numbers: the borders of the road, points beside the rail, the clock and the sections. No graphics in here.
-import { runScore } from '../drift/score.js';
+import { runScore } from '../drift/score.js'; import { SNOW } from '../drift/drift.js';
 import { PARK } from '../rules/road.js';
 const { min, max, abs, sin, cos, exp, sqrt, hypot, atan2, PI } = Math, clamp = (v, a, b) => max(a, min(b, v)), wrap = a => atan2(sin(a), cos(a));
 
@@ -19,15 +19,16 @@ export function allowed(road, s, d, m) {
 
 // After every step of the car: find its place on the road and keep it inside. A light touch costs little speed, a hard hit up to half. Returns how fast it hit, m/s
 export function border(c, road, dt) {
+  const soft = c.snow ? 0.6 : 1; // a bank of snow lies in front of the rail: a hit does less, but it holds the car back
   c.hit = max(0, c.hit - 2 * dt); c.touch = max(0, (c.touch || 0) - dt);
   let at = road.find(c.x, c.z, c.s), hard = 0; const t = road.dir(at.s), lie = abs(sin(c.a) * t[1] - cos(c.a) * t[0]), m = 0.92 + 1.25 * lie, q = allowed(road, at.s, at.d, m);
   if (hypot(q.s - at.s, q.d - at.d) > 1e-4) {
-    const ds = q.s - at.s, dd = q.d - at.d, dx = t[0] * ds + t[1] * dd, dz = t[1] * ds - t[0] * dd, l = hypot(dx, dz), /* from the road's own directions: road.point() rounds a little differently, and for a light touch that difference would be the larger part */ nx = dx / l, nz = dz / l, vx = sin(c.h) * c.v, vz = cos(c.h) * c.v, into = -(vx * nx + vz * nz); c.x += dx; c.z += dz; at = q;
+    const ds = q.s - at.s, dd = q.d - at.d, dx = t[0] * ds + t[1] * dd, dz = t[1] * ds - t[0] * dd, l = hypot(dx, dz), /* from the road's own directions: road.point() rounds a little differently, and for a light touch that difference would be the larger part */ nx = dx / l, nz = dz / l, vx = sin(c.h) * c.v, vz = cos(c.h) * c.v, into = -(vx * nx + vz * nz), hurt = into * soft; c.x += dx; c.z += dz; at = q;
     if (into > 0) {
-      if (!c.touch && into > 1.2) { hard = into; c.hit = min(1, into / 12); c.v *= 1 - 0.5 * c.hit; if (into > HARD) c.side = c.goal = 0; }
+      if (!c.touch && hurt > 1.2) { hard = hurt; c.hit = min(1, hurt / 12); c.v *= 1 - 0.5 * c.hit; if (hurt > HARD) c.side = c.goal = 0; }
       const turn = wrap(atan2(vx + nx * into, vz + nz * into) + (c.v < 0 ? PI : 0) - c.h) * (1 - exp(-14 * dt)); c.h += turn; if (!c.spun) c.b = wrap(c.b - turn); c.a = c.h + c.b; // it slides on along the border, the nose follows later
     }
-    c.v -= Math.sign(c.v) * min(abs(c.v), 3 * dt); c.touch = 0.4;
+    c.v -= Math.sign(c.v) * min(abs(c.v), (c.snow ? 5 : 3) * dt); c.touch = 0.4;
   }
   c.s = at.s; c.d = at.d; c.y = road.height(at.s, at.d); c.gap = at.d > 0 && at.s > PARK.s0 && at.s < PARK.s1 ? 9 : road.halfAt(at.s) - abs(at.d) - m; return hard;
 }
@@ -54,10 +55,11 @@ export function better(old, r, total) {
 
 // Medals, for the points of a finished run. A robot that drifts every bend gets about 30,000 on one half, one that drifts only the sharp ones 16,000 (tests/run.test.mjs). The BRZ type slides less
 export const MEDALS = [w('Bronze'), w('Silver'), w('Gold')], GOALS = { upper: [8000, 16000, 26000], lower: [8000, 16000, 26000], full: [17000, 34000, 54000] };
-export const goalsOf = (id, kind) => (GOALS[id] || []).map(v => kind === 'brz' ? v * 0.8 : v), medalOf = (id, kind, score) => goalsOf(id, kind).findLastIndex(v => score >= v); // -1: none
+// On snow the slides are longer: the robot gets 1.5 to 2 times the points there
+export const goalsOf = (id, kind, snow = false) => (GOALS[id] || []).map(v => (kind === 'brz' ? v * 0.8 : v) * (snow ? 1.7 : 1)), medalOf = (id, kind, score, snow) => goalsOf(id, kind, snow).findLastIndex(v => score >= v); // -1: none
 
 // Keeps the car in its lane by itself: after the finish, and as the driver in the tests. top: m/s
 export function follow(c, road, top = 30) {
-  const p = road.point(min(road.length - 1, c.s + 5 + abs(c.v) * 0.5)), steer = clamp(wrap(atan2(p[0] - c.x, p[2] - c.z) - c.h) * 2.4, -0.68, 0.68); let v = top; // below 0.7: never starts a drift
-  for (let a = 0; a < 70; a += 4) v = min(v, sqrt(6.5 / max(1e-4, abs(road.bendAt(min(road.length - 1, c.s + a)))) + 12 * a)); return { gas: +(c.v < v), brake: +(c.v > v + 1), steer, hand: false };
+  const p = road.point(min(road.length - 1, c.s + 5 + abs(c.v) * 0.5)), steer = clamp(wrap(atan2(p[0] - c.x, p[2] - c.z) - c.h) * 2.4, -0.68, 0.68); let v = top; const g = c.snow ? SNOW.snowGrip / 100 : 1, b = c.snow ? SNOW.snowStop / 100 : 1; // below 0.7: never starts a drift
+  for (let a = 0; a < 70; a += 4) v = min(v, sqrt(6.5 * g / max(1e-4, abs(road.bendAt(min(road.length - 1, c.s + a)))) + 12 * b * a)); return { gas: +(c.v < v), brake: +(c.v > v + 1), steer, hand: false };
 }

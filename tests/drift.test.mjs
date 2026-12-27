@@ -135,3 +135,8 @@ test('the cars feel different: angle speed, grip, power and time to spin', () =>
 test('the sliders: only moved ones are kept, and nonsense from the browser gives the start values', async () => {
   const { all, changed, restore } = await import('../src/drift/sliders.js'), first = { ...all() }; assert.deepEqual(changed(), {}); restore({ gain: 40, max: 500, grip: 'x', bangs: 200 }); assert.deepEqual(changed(), { gain: 40, bangs: 200 }); assert.equal(TUNE.gain, 40); restore(null); assert.deepEqual(all(), first);
 });
+test('snow: slower to stop, wider bends, and nothing of it reaches the asphalt', () => {
+  const stop = snow => { const c = at(80); c.snow = snow; let t = 0; while (c.v > 0.3 && t < 20) { runDrift(c, { ...OFF, brake: 1 }, 1 / 60); t += 1 / 60; } return t; }, turn = snow => { const c = at(80); c.snow = snow; return drive(c, 1, () => ({ steer: 0.6 })).h; };
+  assert.ok(stop(true) > 1.6 * stop(false), `${stop(true)}`); assert.ok(turn(true) < 0.75 * turn(false), `${turn(true)}`); assert.deepEqual(tuned('ae86', false), tuned('ae86'));
+  for (const kind in CAR) { const c = newDrift(0, 0, 0, 45 / 3.6, kind); c.snow = true; drive(c, 3, t => ({ gas: 1, steer: t < 0.5 ? 1 : 0, hand: t < 0.15 })); assert.ok(angle(c) > 10 && !c.spun, `${kind} does not hold a drift on snow: ${angle(c)}`); }
+});

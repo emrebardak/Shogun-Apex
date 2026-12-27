@@ -24,6 +24,7 @@ export function makeSmoke(scene) {
         if (behind * sun * smoothstep(0.52, 0.86, r + lump * 0.4) * smoothstep(0.25, 0.8, sky) > 0.5 + dots * 0.2) c = tone(${ID.yellow}, 4.6 + r + dots) * vec3(1.0, 0.9, 0.8); // the sun behind it: a gold edge
         else if (lit * mix(0.55, 1.0, sun) > 0.56 + dots * 0.1) c = tone(${ID.white}, 3.3 + lit * 2.9 + dots) * vec3(1.05, 0.91, 0.8); // in the light
         else c = mix(tone(${ID.white}, 1.9 + sky * 3.0 + dots), tone(${ID.purple}, 2.0 + sky * 3.0 + dots), 0.26) * vec3(1.02, 0.8, 0.9); // in the shade
+        if (uSnow > 0.5) c = soft(${ID.snow}, 1.9 + sky * 0.9 + lit * mix(0.5, 1.7, sun) + dots) * mix(vec3(0.84, 0.82, 1.04), vec3(1.05, 0.9, 0.84), sun * step(0.6, lit)); // powder of snow
         float red = uBrake.w * (1.0 - smoothstep(0.5, 2.4, length(p - uBrake.xyz))); if (red > 0.2 + bay() * 0.6) { c = tone(${ID.red}, 3.6 + lit * 2.0); shines = 0.8; }
         vec4 z = projectionMatrix * viewMatrix * vec4(p, 1.0); gl_FragDepth = clamp(z.z / z.w * 0.5 + 0.5, 0.0, 1.0); gl_FragColor = vec4(haze(c, p), 1.0); }` })); // alpha 1: no outlines in the smoke
   mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 3; mesh.name = 'smoke'; scene.add(mesh);
@@ -40,7 +41,7 @@ export function makeSmoke(scene) {
     clear() { age.fill(99); at.fill(0); old = null; alive = slope = 0; mesh.visible = false; for (const b of sent) b.needsUpdate = true; },
     update(c, dt) {
       for (let i = 0; i < MOST; i++) if (age[i] < life[i]) move(i, dt);
-      const back = c.spec?.rear ?? BACK, half = c.spec?.half ?? HALF; const s = sin(c.a), t = cos(c.a), amount = max(0, min(1, (c.slip - 2.5) / 9)), now = wheels.map(w => [c.x - s * back + t * half * w.side, c.z - t * back - s * half * w.side]), gone = old ? hypot(c.x - old.x, c.z - old.z) : 0, jump = !old || gone > JUMP; // put somewhere else: no line of smoke between the two places
+      const back = c.spec?.rear ?? BACK, half = c.spec?.half ?? HALF; const s = sin(c.a), t = cos(c.a), amount = max(0, min(1, (c.slip - 2.5) / 9), c.snow ? min(1, (c.slip - 1) / 7) : 0, c.snow ? min(0.16, (hypot(c.vx, c.vy) - 5) / 90) : 0) /* on snow: powder, also from wheels that only roll */, now = wheels.map(w => [c.x - s * back + t * half * w.side, c.z - t * back - s * half * w.side]), gone = old ? hypot(c.x - old.x, c.z - old.z) : 0, jump = !old || gone > JUMP; // put somewhere else: no line of smoke between the two places
       if (jump) slope = 0; else if (gone > 0.02) slope += (max(-0.3, min(0.3, (c.y - old.y) / gone)) * (c.v < 0 ? -1 : 1) - slope) * (1 - exp(-gone)); // how steep the road is along the way
       wheels.forEach((w, i) => { const many = RATE * share * amount * dt; if (!many) return; const [x, z] = now[i], [x0, z0] = jump ? now[i] : old.at[i], y0 = jump ? c.y : old.y; for (w.due += many; w.due >= 1;) { w.due -= 1; const f = 1 - min(1, w.due / many); puff(x0 + (x - x0) * f, y0 + (c.y - y0) * f, z0 + (z - z0) * f, c, w.side, amount, (1 - f) * dt); } }); // each at its own moment between two pictures
       old = { x: c.x, y: c.y, z: c.z, at: now }; brake.value.set(c.x - s * TAIL, c.y + 0.7, c.z - t * TAIL, c.brake); alive = 0; for (let i = 0; i < MOST; i++) if (age[i] < life[i]) alive++; mesh.visible = alive > 0; if (alive) for (const b of sent) b.needsUpdate = true; } };

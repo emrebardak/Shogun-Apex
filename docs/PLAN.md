@@ -164,6 +164,10 @@ Car parts: wheels, spoiler and exhaust for each car (`PARTS` in `src/drift/car-m
 
 Sky: sunset, night or rain (`setSky` in `src/look/pixel.js`). Only numbers in the shaders change, so it switches at once. Rain does not change the grip. The mirror on the wet road shows only what is in the picture.
 
+Season: spring or winter (`Season` in the main menu, not in the pause, because it changes the driving). Winter is one number in the shaders, `uSnow`: snow on all that looks up (`LIES` in `src/look/pixel.js`), bare frosted trees and snow on the cedars (`WINTER`, the same rule for near and far trees), road and banks (`SNOWED` in `src/world/street.js`), flakes (`src/world/light.js`). In winter the sky "rain" is snowfall. The garage stays in spring.
+
+Snow does change the grip: `SNOW` in `src/drift/drift.js`, in percent of the asphalt, with sliders in the menu and in the test world. The banks make a hit softer. Winter has its own bests (`run-...-snow`) and medals (1.7 times the points, from the robot). Tyres do not squeal on snow; a sound of their own is still missing.
+
 Sounds of a hit and of scraping: `hit` and `rub` in `src/sound.js`. Music: `src/music.js`, four songs by DOS-88.
 
 Medals: bronze, silver and gold for the points of each run with each car, 12 in all (`GOALS` in `src/game/run.js`). The targets come from a robot driver, not from people yet: change them when real scores are known. Nothing extra is saved, a medal follows from the best score.
@@ -177,3 +181,13 @@ Replay: `src/game/replay.js`, from the result and from the pause. A tape keeps w
 Small map at the bottom left: `src/ui/map.js`. The driving direction is up, the finish is the orange square, the arrow is the nose of the car.
 
 Not built: gamepad, online scores, ghost, saving a replay.
+
+---
+
+## 10. Later: rally (noted on 2026-12-27, not started)
+
+The owner wants this after winter on Haruna. Test world first (`tools/drift.html`), then the map.
+
+1. **Rally driving.** Gravel as one more ground beside asphalt and snow. First guesses, in percent of asphalt: cornering 75, braking 65, pull 75, speed lost to angle 70. Asphalt never changes. Brown dust, tracks, no tyre squeal.
+2. **Rally car**, working name Ōkami R4. Four-wheel drive: gas pulls it forward out of a slide, so less angle and fewer spins, and it keeps more pull on loose ground. Braking while turning starts a slide, only for this car. Sound from a real recording, chosen by ear on a slider page. Two free models were found, see [models](../research/models.md); the owner has not chosen yet.
+3. **Rally map.** A new gravel forest road with small jumps (the car is glued to the road now, so jumps are new work). Time counts more than drift points. Own bests and medals.

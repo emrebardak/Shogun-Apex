@@ -14,6 +14,12 @@
 Unusable (taken from games, copied or non-commercial): themodel_finder, OUTPISTON, DisneyCars, Mona x Supercars, aeroux, WolfGames36, EricChaser, papaspresses, travislikes3d. ImperialBlue3D is risky.
 Advice: build both cars ourselves, use these only as shape reference.
 
+## Rally car, for later (CC BY 4.0, looked at on 2026-12-27, not downloaded, separate wheels not checked)
+| Car, author, id | Triangles | Note |
+|---|---|---|
+| Subaru Impreza STi 22B Stylized Toon, ponter, f4d3ade10cad4f71beb5db56650ac53d | 7.2k | Proposed: big rear wing, plain colours, 12 materials. Badges must go |
+| Generic Toyama XR Sedan, mk2design, a161542c38ac44fca3b1c283f6d986bb | 24.9k | Made as a "generic rally sedan", small wing |
+
 ## Measurements
 | | AE86 type | R34 type |
 |---|---|---|

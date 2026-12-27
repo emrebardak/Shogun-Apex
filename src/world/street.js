@@ -1,11 +1,11 @@
 // Everything you see of road and ground: asphalt, gutters, walls, rails, verges, slopes and far mountains, in one material.
-import * as THREE from '../../lib/three.module.min.js'; import { pixelate, ID } from '../look/pixel.js'; import { VERGE } from './land.js'; import { PARK, BRIDGE } from '../rules/road.js'; import { TILE, tilesOf } from './places.js';
+import * as THREE from '../../lib/three.module.min.js'; import { pixelate, ID } from '../look/pixel.js'; import { VERGE, noise } from './land.js'; import { PARK, BRIDGE } from '../rules/road.js'; import { TILE, tilesOf } from './places.js';
 const { max, min, abs, floor, ceil, hypot } = Math;
 export const GRASS = `vec2 grass(vec2 p){ float g = noise(p * 0.3), q = noise(p * 1.1 + 9.0); return vec2(${ID.spring}, 2.7 + (g > 0.6 ? 0.8 : g < 0.36 ? -0.7 : 0.0) + (q > 0.7 ? 0.5 : 0.0)); } // the same for ground and blades, so they melt together`;
 const HEADER = `${GRASS}
 bool petal(vec2 p, float much){ if (much < 0.02) return false; float w = max(length(dFdx(p)), length(dFdy(p))), c = 0.075 * exp2(max(0.0, ceil(log2(w * 0.8 / 0.075)))); return hash(floor(p / c)) < much * 0.55; }`;
 const SEAT = `float kind = vWay.x, u = vWay.y, s = vWay.z, w = vWay.w; vec2 p = vW.xz; float sunny = smoothstep(0.02, 0.2, day);
-if (kind < 0.5) { wet = 1.0; // asphalt. u: metres from the middle, s: metres along, w: half the width
+if (kind < 0.5) { wet = 1.0 - uSnow; // asphalt. u: metres from the middle, s: metres along, w: half the width
   float a = abs(u), px = fwidth(u), track = min(abs(a - 1.0), abs(a - 2.7)); st = vec2(${ID.road}, 2.8 - (track < 0.24 ? 0.3 : 0.0)); if (px < 0.03 && hash(floor(vec2(u, s) * 14.0)) > 0.988) st.y += 0.6; // a few light stones
   float cell = floor(s / 17.0), h1 = hash(vec2(cell, 3.0)); if (h1 < 0.4 && w < 9.0) { vec2 q = vec2(u - (h1 * 14.0 - 2.8), mod(s, 17.0) - 5.0); if (abs(q.x) < 1.35 && q.y > 0.0 && q.y < 3.0 + h1 * 16.0) st.y = 2.2; } // mended places
   float run = u - 1.9 - noise(vec2(s * 0.5, 2.0)) * 1.3 - noise(vec2(s * 2.7, 6.0)) * 0.35; if (abs(run) < 0.018 && noise(vec2(s * 0.09, 5.0)) > 0.66 && px < 0.05) st.y -= 1.2; // a long crack here and there
@@ -27,7 +27,20 @@ if (kind < 0.5) { wet = 1.0; // asphalt. u: metres from the middle, s: metres al
 } else { // far forest: crowns as spots, light on the side of the sun
   float L = length(cameraPosition - vW), k = L < 900.0 ? 0.11 : L < 2600.0 ? 0.045 : 0.016; vec2 q = p * k, o = normalize(uSunDir.xz) * 0.35; float n = noise(q), l = noise(q + o) * 0.6 + noise((q + o) * 2.1) * 0.4 - n * 0.6 - noise(q * 2.1) * 0.4, sort = noise(p * 0.006) + noise(p * 0.05) * 0.35;
   st = sort > 0.86 ? vec2(${ID.spring}, 2.6) : vec2(${ID.cedar}, 2.5); if (L > 900.0 && noise(p * 0.03 + 30.0) > 0.8) st = vec2(${ID.sakura}, 3.0); st.y -= clamp(l * 5.0, -1.0, 1.0); }`;
-export const streetMaterial = (side = THREE.DoubleSide) => pixelate(new THREE.MeshStandardMaterial({ side, shadowSide: THREE.DoubleSide }), { vary: 'attribute vec4 way; attribute float pink; varying vec4 vWay; varying float vPink;', bend: 'vWay = way; vPink = pink;', head: HEADER, seat: SEAT });
+// Winter. kind 7: the bank that the plough leaves at the edge of the road
+const SNOWED = `float big = noise(p * 0.55), small = noise(p * 3.1), soft_ = 3.3 + (big > 0.6 ? 0.3 : big < 0.36 ? -0.3 : 0.0); vec2 white = vec2(${ID.snow}, soft_ + (small > 0.7 ? 0.25 : 0.0));
+if (kind < 0.5) { more = 0.0; float a = abs(u), px = fwidth(u), way = (noise(vec2(s * 0.05, u > 0.0 ? 3.0 : 9.0)) - 0.5) * 0.7, rut = min(abs(a - 1.05 - way), abs(a - 2.75 - way)), wide = 0.26 + 0.2 * noise(vec2(s * 0.3, u > 0.0 ? 5.0 : 1.0)); st = white;
+  if (w < 9.0 && rut < wide) { st.y = 2.75 - (noise(vec2(u * 11.0, s * 0.3)) > 0.58 ? 0.5 : 0.0); if (noise(vec2(u * 1.4, s * 0.09) + 20.0) + (noise(vec2(u * 9.0, s * 1.3)) - 0.5) * 0.3 - rut / wide * 0.16 > 0.74) st = vec2(${ID.road}, 3.1); } // tracks of other cars, pressed to ice, here and there down to the asphalt
+  else if (w < 9.0 && a < max(0.085, px * 0.7) && noise(vec2(s * 0.16, 4.0)) + (noise(vec2(u * 14.0, s * 2.6)) - 0.5) * 0.5 > 0.64) st = vec2(${ID.yellow}, 3.0); // the middle line looks out in a few places
+} else if (kind < 1.5) st = vec2(${ID.snow}, 3.0);
+else if (kind < 2.5) { if (u > w - 0.1 - big * 0.25) st = white; else st.y -= 0.3; }
+else if (kind < 3.5) st = white;
+else if (kind < 4.5) { more = 0.0; if (nw.y + (small - 0.5) * 0.3 > 0.66) st = white; else st.y -= 0.3; }
+else if (kind < 5.5) { if (u > 0.29) st = vec2(${ID.snow}, 3.4); }
+else if (kind < 6.5) { float L = length(cameraPosition - vW), k = L < 900.0 ? 0.16 : L < 2600.0 ? 0.06 : 0.02; if (int(st.x + 0.5) != int(${ID.cedar})) st = vec2(${ID.snow}, 2.7); if (noise(p * k + 5.0) + noise(p * k * 2.3) * 0.5 > 0.72) st = vec2(${ID.snow}, 3.1); }
+else { more = 0.0; st = vec2(${ID.snow}, 3.35 + (small > 0.62 ? 0.4 : small < 0.3 ? -0.45 : 0.0)); }
+if (kind < 4.5 && sunny > 0.5 && uWet < 0.5 && length(vW - cameraPosition) < 22.0 && hash(floor(p * 13.0)) > 0.996) st.y = 5.5; // a few grains shine in the sun`;
+export const streetMaterial = (side = THREE.DoubleSide) => pixelate(new THREE.MeshStandardMaterial({ side, shadowSide: THREE.DoubleSide }), { vary: 'attribute vec4 way; attribute float pink; varying vec4 vWay; varying float vPink;', bend: 'vWay = way; vPink = pink;', head: HEADER, seat: SEAT, snow: SNOWED });
 
 class Pile { // many strips in one mesh
   p = []; n = []; w = []; k = []; i = [];
@@ -39,7 +52,7 @@ class Pile { // many strips in one mesh
 }
 export function makeStreet(scene, road, land, material, pinkAt, from, to, spots) {
   const span = s => s > BRIDGE.s0 && s < BRIDGE.s1, gap = (s, side) => span(s) || spots.some(p => p.gap && p.side === side && abs(p.s - s) < p.gap);
-  const PART = 180, posts = [], rowsOf = (a, b) => { const r = []; for (let s = a; s <= b + 0.01; s += 2) r.push(min(s, road.length - 0.01)); return r; }, P = (s, side, e, y) => { const h = road.halfAt(s), q = road.point(s, side * (h + e)); q[1] = road.height(s, side * h) + y; return q; };
+  const PART = 180, posts = [], banks = [], rowsOf = (a, b) => { const r = []; for (let s = a; s <= b + 0.01; s += 2) r.push(min(s, road.length - 0.01)); return r; }, P = (s, side, e, y) => { const h = road.halfAt(s), q = road.point(s, side * (h + e)); q[1] = road.height(s, side * h) + y; return q; };
   for (let a = from; a < to; a += PART) { const S = rowsOf(a, min(to, a + PART)), pile = new Pile(), high = new Pile(), park = S.some(s => s > PARK.s0 - 2 && s < PARK.s1 + 2);
     pile.strip(S.map(s => [-1, -0.5, 0, 0.5, 1].map(k => road.point(s, -k * road.halfAt(s)))), (i, j) => [0, -(j / 2 - 1) * road.halfAt(S[i]), S[i], road.halfAt(S[i])], pinkAt);
     for (const side of [1, -1]) { const W = S.map(s => land.wallAt(s, side)), G = (s, y) => { const q = P(s, side, VERGE, 0); q[1] = land.height(q[0], q[2]) - 0.12; return q; };
@@ -52,9 +65,14 @@ export function makeStreet(scene, road, land, material, pinkAt, from, to, spots)
         else pile.strip(R.map(s => [P(s, side, 0, 0), P(s, side, 0.9, -0.05), P(s, side, 2.4, -0.2), G(s)]), (r, c) => [4, [0, 0.9, 2.4, 3.4][c], 0, 0], pinkAt, side > 0); }
       for (let i = 0; i < S.length - 1; ) { const none = i => W[i] >= 0.9 || gap(S[i], side) || side > 0 && S[i] < PARK.s1 + 1; if (none(i)) { i++; continue; } const j0 = i; while (i < S.length && !none(i)) i++; const R = S.slice(j0, i); if (R.length < 2) continue; high.strip(R.map(s => [[0.5, 0.4], [0.42, 0.47], [0.42, 0.52], [0.5, 0.58], [0.42, 0.64], [0.42, 0.69], [0.5, 0.76]].map(([e, y]) => P(s, side, e, y))), (r, c) => [5, c * 0.06, R[r], 0], null, side > 0); for (const s of R) if (s % 4 < 0.01) posts.push([...P(s, side, 0.6, 0), s]); }
     }
+    // banks of snow in front of rail and wall, only there in winter. They get low where the rail has a gap
+    const bank = new Pile(), open = (s, side) => { let d = side > 0 ? s - PARK.s1 - 4 : 99; for (const p of spots) if (p.gap && p.side === side) d = min(d, abs(p.s - s) - p.gap); return max(0, min(1, d / 5)); };
+    for (const side of [1, -1]) for (let i = 0; i < S.length - 1; ) { if (open(S[i], side) <= 0) { i++; continue; } const j0 = max(0, i - 1); while (i < S.length && open(S[i], side) > 0) i++; const R = S.slice(j0, min(S.length, i + 1)); if (R.length < 2) continue;
+      bank.strip(R.map(s => { const h = open(s, side) * (0.3 + 0.2 * noise(s * 0.13, side * 7 + 20) + 0.12 * noise(s * 0.45, side * 3 + 50)), far = 0.12 * noise(s * 0.3, side * 5 + 80); return [[-0.75 - far, 0], [-0.45 - far, 0.16], [-0.12, 0.6], [0.2, 0.92], [0.45, 1], [0.85, 0.75], [1.3, -0.3]].map(([e, k]) => P(s, side, e, k * h - (k <= 0 ? 0.03 : 0.0) - (h ? 0 : 0.05))); }), () => [7, 0, 0, 0], null, side > 0); }
+    if (bank.i.length) { const o = bank.mesh(material); o.visible = false; banks.push(o); scene.add(o); }
     if (park) { const R = S.filter(s => s >= PARK.s0 && s <= PARK.s1); if (R.length > 1) pile.strip(R.map(s => [PARK.d + 1, 30, 20, 10, road.halfAt(s)].map(d => { const q = road.point(s, d); q[1] = road.val(road.y, s) - (d < 6 ? 0 : 0.0); return q; })), (r, c) => [0, [PARK.d + 1, 30, 20, 10, 4][c], R[r], 40], pinkAt); }
     scene.add(pile.mesh(material)); if (high.i.length) { const o = high.mesh(material); o.castShadow = true; scene.add(o); } }
-  return { posts };
+  return { posts, banks };
 }
 // The ground: fine squares beside the road, larger ones behind, the real mountains to the horizon
 export function makeGround(scene, road, land, material, ground, box) {
