@@ -98,15 +98,17 @@ Rules for wheels:
 | `popup_L` `popup_R` | AE86 type only: pop-up headlights, **raised**, pivot on the hinge. It is sunset, so they are up. If they cannot be separate, model them raised as part of `body` |
 | `exhaust_1`, `exhaust_2` | Empty points at the pipe ends, for flames and smoke |
 
-### Prepared for later: changing parts
+### Changing parts
 
-There is no customizing in the first version. If these are separate objects from the start, it can be added without a new model:
+Wheels, spoiler and exhaust can be changed in the menu. `tools/bake-car.mjs` puts them together: `spoiler` and `exhaust` are the car's own, `spoiler_duck`, `spoiler_street`, `spoiler_gt`, `exhaust_single` and `exhaust_twin` are the others, already in their place. Wheels for every car are in `assets/cars/wheels.glb`. A new part: add it in `tools/bake-car.mjs`, its name in `PARTS` in `src/drift/car-model.js` and in `NAMES` in `src/game/game.js`.
+
+Bumpers and the rest come later. If these are separate objects from the start, they can be added without a new model:
 
 `bumper_front`, `bumper_rear`, `skirt_L`, `skirt_R`, `bonnet`, `spoiler`, `mirror_L`, `mirror_R`, `exhaust`
 
 - Their origin is at 0, 0, 0, the same as the body. A new part then fits by itself.
 - The body behind each part is closed, so no hole shows when a part is taken off.
-- Extra versions go into the same file as `spoiler_b`, `spoiler_c` and so on.
+- Extra versions go into the same file with a name after the line: `spoiler_duck`, `spoiler_gt` and so on.
 
 ## 5. Materials
 
