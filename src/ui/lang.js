@@ -5,6 +5,6 @@ export const LANG = kept('lang') || (/^tr/i.test(navigator.language || '') ? 'tr
 export const TR = {
   'Loading': 'Yükleniyor', 'The game could not start': 'Oyun başlatılamadı',
   'Go to': 'Git', 'Cherry road': 'Kirazlı yol', 'First hairpin': 'İlk keskin viraj', 'Second hairpin': 'İkinci keskin viraj', 'Cedar bend': 'Sedirli viraj', 'From above': 'Yukarıdan',
-  'Glide': 'Süzül', 'On': 'Açık', 'Off': 'Kapalı', 'Walk': 'Yürü', 'Step aside': 'Yana geç', 'Up, down': 'Yukarı, aşağı', 'Faster': 'Daha hızlı', 'Mouse': 'Fare', 'Hold and look around': 'Basılı tut ve etrafa bak', 'Hide this': 'Bunu gizle',
+  'Glide': 'Süzül', 'On': 'Açık', 'Off': 'Kapalı', 'Fly': 'Uç', 'Click': 'Tıkla', 'Look with the mouse': 'Fareyle etrafa bak', 'Mouse free again': 'Fareyi bırak', 'Wheel': 'Tekerlek', 'Change speed': 'Hızı değiştir', 'Space': 'Boşluk', 'Glide along the road': 'Yol boyunca süzül', 'Up, down': 'Yukarı, aşağı', 'Faster': 'Daha hızlı', 'Hide this': 'Bunu gizle',
 };
 export const t = s => LANG === 'tr' ? TR[s] ?? s : s;

@@ -49,7 +49,7 @@ function atlas() {
   for (let k = 0; k < 40; k++) { const a = r() * 6.3, q = sqrt(r()) * 12.5, X = 16 + cos(a) * q | 0, Y = 16 + sin(a) * q | 0, v = r() < 0.25 ? 90 : r() < 0.3 ? 165 : 128; dot(S * 2, X - 2, Y, 5, 1, v); dot(S * 2, X - 1, Y - 1, 3, 3, v); } // leaves
   dot(S * 3, 0, 0, S, S, 128); const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapNearestFilter; return t;
 }
-const VARY = 'attribute vec4 leaf; varying vec4 vLeaf; varying vec2 vRoot;', BEND = `vLeaf = leaf; vec3 root = vec3(0.0); float grow = 1.0;
+const VARY = 'attribute vec4 leaf; varying vec4 vLeaf; flat varying vec2 vRoot;', BEND = `vLeaf = leaf; vec3 root = vec3(0.0); float grow = 1.0;
 #ifdef USE_INSTANCING
 root = instanceMatrix[3].xyz; grow = length(instanceMatrix[1].xyz);
 #endif
@@ -61,7 +61,7 @@ export const grassMaterial = () => pixelate(new THREE.MeshStandardMaterial({ sid
 // 3. MANY COPIES, in squares, so what is behind you or far away is not drawn. each: [x, y, z, turn, size]
 export function scatter(scene, list, { near, nearTo = 1e9, far = null, farTo = 1e9, material, cell = 40, shadow = true, light = false }) {
   const cells = new Map(); for (const v of list) { const k = floor(v[0] / cell) + ',' + floor(v[2] / cell); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(v); } const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(), out = [];
-  for (const some of cells.values()) { const make = (g, s) => { if (!g) return null; const o = new THREE.InstancedMesh(g, material, some.length); some.forEach((v, i) => o.setMatrixAt(i, M.compose(P.set(v[0], v[1], v[2]), Q.setFromAxisAngle(Y, v[3]), S.setScalar(v[4])))); o.computeBoundingSphere(); o.castShadow = s; o.receiveShadow = light; scene.add(o); return o; }; const a = make(near, shadow), b = make(far, false); out.push({ a, b, c: (a || b).boundingSphere.center, r: cell * 0.6, nearTo, farTo }); }
+  for (const some of cells.values()) { const make = (g, s) => { if (!g) return null; const o = new THREE.InstancedMesh(g, material, some.length); some.forEach((v, i) => o.setMatrixAt(i, M.compose(P.set(v[0], v[1], v[2]), Q.setFromAxisAngle(Y, v[3]), S.setScalar(v[4])))); o.computeBoundingSphere(); o.castShadow = s; o.receiveShadow = light; scene.add(o); return o; }; const a = make(near, shadow), b = make(far, shadow); out.push({ a, b, c: (a || b).boundingSphere.center, r: cell * 0.6, nearTo, farTo }); }
   return out;
 }
 export const show = (cells, p) => { for (const q of cells) { const d = hypot(q.c.x - p.x, q.c.z - p.z) - q.r, n = d < q.nearTo; if (q.a) q.a.visible = n; if (q.b) q.b.visible = !n && d < q.farTo; } };
@@ -87,9 +87,15 @@ export function makePlants(scene, road, land, box, from, to) {
   for (const b of bushes) shrub[0].push(b); [bush(1, R('moss'), 2, 3.4), bush(2, R('pink'), 0, 3.3), bush(3, R('spring'), 2, 3.6)].forEach((g, k) => all.push(...scatter(scene, shrub[k], { near: g, nearTo: 60, material: leaves, cell: 60 })));
   [tuft(1), tuft(2), tuft(3, [R('yellow'), 4]), tuft(4, [R('white'), 5])].forEach((g, k) => all.push(...scatter(scene, grass[k], { near: g, nearTo: 40, material: blades, cell: 32, shadow: false, light: true })));
   const grid = new Map(); for (const [x, , z] of trees) { const k = floor(x / 8) + ',' + floor(z / 8); if (!grid.has(k)) grid.set(k, []); grid.get(k).push([x, z]); }
-  return { cells: all, pinkAt(x, z) { let b = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [a, c] of grid.get((floor(x / 8) + i) + ',' + (floor(z / 8) + j)) || []) b = max(b, 1 - hypot(a - x, c - z) / 7.5); return max(0, b); }, count: { cherry: trees.length, close: close.flat().length, away: away.flat().length, grass: grass.flat().length } };
+  return { cells: all, trees, pinkAt(x, z) { let b = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [a, c] of grid.get((floor(x / 8) + i) + ',' + (floor(z / 8) + j)) || []) b = max(b, 1 - hypot(a - x, c - z) / 7.5); return max(0, b); }, count: { cherry: trees.length, close: close.flat().length, away: away.flat().length, grass: grass.flat().length } };
 }
-// Petals in the air: one point each, always around the camera
-export function makePetals(scene, n = 420) {
-  const g = new THREE.BufferGeometry(), r = seeded(3); g.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, () => r()), 3)); const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: `uniform float uTime; varying float vT; varying vec3 vP; void main(){ vec3 b = vec3(44.0, 16.0, 44.0), v = vec3(0.7, -0.62, 0.45) * (0.7 + position.y * 0.6), p = position * b + v * uTime + vec3(sin(uTime * 1.3 + position.x * 40.0), 0.0, cos(uTime * 1.1 + position.z * 40.0)) * 0.5; p = mod(p - cameraPosition + b * 0.5, b) - b * 0.5 + cameraPosition; vP = position; vT = sin(uTime * 4.0 + position.x * 60.0); vec4 q = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * q; gl_PointSize = clamp(34.0 / -q.z, 1.0, 5.0); }`,
-    fragmentShader: `${HEAD} varying float vT; varying vec3 vP; void main(){ gl_FragColor = vec4(tone(${ID.sakura}, 4.4 + vT * 1.2) * vec3(1.05, 0.9, 0.86), 1.0); }` }); const o = new THREE.Points(g, m); o.frustumCulled = false; scene.add(o); return o; }
+// Petals: they leave a cherry tree near the camera, sail down, lie on the ground for a while and start again
+export function makePetals(scene, land, trees, n = 520) {
+  const g = new THREE.BufferGeometry(), r = seeded(3), pos = new Float32Array(n * 3).fill(-9999), at = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', at); g.setAttribute('turn', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => r() * 6.3), 1));
+  const m = new THREE.ShaderMaterial({ uniforms: { ...U, uPx: { value: 487 } }, vertexShader: 'attribute float turn; uniform float uTime, uPx; varying float vT; void main(){ vT = sin(uTime * 3.0 + turn); vec4 q = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * q; gl_PointSize = clamp(0.065 * uPx / -q.z, 1.0, 7.0); }', fragmentShader: `${HEAD} varying float vT; void main(){ gl_FragColor = vec4(tone(${ID.sakura}, 4.6 + vT * 0.9) * vec3(1.05, 0.9, 0.86), 1.0); }` });
+  const o = new THREE.Points(g, m); o.frustumCulled = false; scene.add(o); const all = Array.from({ length: n }, () => ({ rest: 0, ground: 0 })), WX = 0.75, WZ = 0.5; let near = [], look = 0;
+  function start(q, i, some) { q.on = near.length > 0; if (!q.on) { pos[i * 3 + 1] = -9999; return; } const t = near[r() * near.length | 0], a = r() * 6.3, d = sqrt(r()) * 4.2, x = t[0] + cos(a) * d, y = t[1] + 3 + r() * 3.5, z = t[2] + sin(a) * d; q.v = 0.7 + r() * 0.5; q.turn = r() * 6.3; q.rest = 2 + r() * 5; q.ground = t[1]; for (let k = 0; k < 2; k++) { const T = (y - q.ground) / q.v; q.ground = land.height(x + WX * T, z + WZ * T) + 0.03; } // where it will land
+    const T = some ? r() * max(0, y - q.ground) / q.v : 0; q.x = x + WX * T; q.y = y - q.v * T; q.z = z + WZ * T; }
+  return { update(p, dt, px) { m.uniforms.uPx.value = px; look -= dt; if (look < 0) { look = 0.5; near = trees.filter(t => hypot(t[0] - p.x, t[2] - p.z) < 34); }
+    all.forEach((q, i) => { if (q.v === undefined || !q.on || hypot(q.x - p.x, q.z - p.z) > 48) start(q, i, true); if (!q.on) return; if (q.y > q.ground) { q.y = max(q.ground, q.y - q.v * dt); q.x += WX * dt; q.z += WZ * dt; q.turn += dt * 2; } else if ((q.rest -= dt) < 0) return start(q, i, false); const w = min(1, (q.y - q.ground) * 2) * 0.35; pos[i * 3] = q.x + sin(q.turn) * w; pos[i * 3 + 1] = q.y; pos[i * 3 + 2] = q.z + cos(q.turn * 0.8) * w; }); at.needsUpdate = true; } };
+}

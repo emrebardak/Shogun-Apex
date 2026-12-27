@@ -67,8 +67,9 @@ const BAYER = 'float bay(){ ivec2 p = ivec2(gl_FragCoord.xy) & 3; int a = p.x ^ 
 export const HEAD = `
 uniform sampler2D uLut, uRamp; uniform float uTime, uHaze; uniform vec2 uMist; uniform vec3 uSunPower, uSunDir;
 ${BAYER}
-vec3 tone(float id, float t){ return pow(texelFetch(uRamp, ivec2(clamp(int(floor(t)), 0, 6), int(id)), 0).rgb, vec3(2.2)); }
-vec3 soft(float id, float t){ t = clamp(floor(t * 2.0) / 2.0, 0.0, 6.0); vec3 a = texelFetch(uRamp, ivec2(int(t), int(id)), 0).rgb, b = texelFetch(uRamp, ivec2(min(int(t) + 1, 6), int(id)), 0).rgb; return pow(mix(a, b, fract(t)), vec3(2.2)); } // half tones too: for wide calm areas such as the sky
+// + 0.5: a number that comes from a corner of a shape can arrive as 11.9999, and the ramp beside it is a wrong colour
+vec3 tone(float id, float t){ return pow(texelFetch(uRamp, ivec2(clamp(int(floor(t)), 0, 6), int(id + 0.5)), 0).rgb, vec3(2.2)); }
+vec3 soft(float id, float t){ t = clamp(floor(t * 2.0) / 2.0, 0.0, 6.0); vec3 a = texelFetch(uRamp, ivec2(int(t), int(id + 0.5)), 0).rgb, b = texelFetch(uRamp, ivec2(min(int(t) + 1, 6), int(id + 0.5)), 0).rgb; return pow(mix(a, b, fract(t)), vec3(2.2)); } // half tones too: for wide calm areas such as the sky
 vec2 seat(vec3 c){ ivec3 i = ivec3(pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)) * 31.0 + 0.5); vec4 e = texelFetch(uLut, ivec2(i.r + i.b * 32, i.g), 0) * 255.0; return vec2(floor(e.x + 0.5), e.y / 40.0); } // ramp, place on it
 float steps(float f, float n){ return clamp(floor(f * n + bay()) / n, 0.0, 1.0); }
 float hash(vec2 p){ p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
@@ -77,6 +78,15 @@ vec3 skyAt(vec3 d){ float y = max(d.y, 0.0), near = dot(normalize(d.xz + 1e-5), 
   float t = mix(3.3, 5.0, near * near) - 4.4 * pow(y, 0.62) + pow(s, 10.0) * 1.3 + b; vec3 c = soft(${ID.dusk}, t); return mix(c, soft(${ID.indigo}, 3.2 - 1.6 * y + b), steps(smoothstep(0.22, 0.75, y), 8.0)); }
 vec3 haze(vec3 c, vec3 p){ vec3 v = p - cameraPosition; float L = length(v), low = 1.0 - smoothstep(uMist.x, uMist.y, p.y), f = 1.0 - exp(-max(L - 50.0, 0.0) * uHaze * (1.0 + 2.2 * low)); return mix(c, skyAt(normalize(vec3(v.x, 0.03 * L, v.z))), min(steps(f, 12.0), 0.96)); } // thicker down in the valley
 `;
+
+// Shadows with one clean edge: 16 points of the shadow picture smoothed together, then light or dark, nothing between
+const SHADE = `float clean(sampler2D m, vec2 size, float bias, vec4 c){ c.xyz /= c.w; c.z += bias; if (min(c.x, c.y) < 0.0 || max(max(c.x, c.y), c.z) > 1.0) return 1.0; vec2 p = c.xy * size - 0.5, f = fract(p); ivec2 i = ivec2(floor(p)), end = ivec2(size) - 1;
+  #define LIT(x, y) step(c.z, texelFetch(m, clamp(i + ivec2(x, y), ivec2(0), end), 0).r)
+  float q = LIT(-1, -1) + LIT(2, -1) + LIT(-1, 2) + LIT(2, 2) + LIT(0, 1); if (q < 0.5 || q > 4.5) return step(2.5, q); // far from an edge: done
+  vec4 a = vec4((1.0 - f.x) * (1.0 - f.x) * (1.0 - f.x), 4.0 - 6.0 * f.x * f.x + 3.0 * f.x * f.x * f.x, 0.0, f.x * f.x * f.x) / 6.0, b = vec4((1.0 - f.y) * (1.0 - f.y) * (1.0 - f.y), 4.0 - 6.0 * f.y * f.y + 3.0 * f.y * f.y * f.y, 0.0, f.y * f.y * f.y) / 6.0; a.z = 1.0 - a.x - a.y - a.w; b.z = 1.0 - b.x - b.y - b.w; float s = 0.0;
+  for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) s += a[x] * b[y] * LIT(x - 1, y - 1); return step(0.5, s); }`;
+const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace(/getShadow\( directionalShadowMap\[ i \].*?vDirectionalShadowCoord\[ i \] \)/, 'clean(directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, vDirectionalShadowCoord[ i ])');
+if (!LIGHTS.includes('clean(')) throw Error('Three.js changed how it reads shadows');
 
 // 3. SURFACES. Give any MeshStandardMaterial this look. lift: brighter or darker, range: contrast, sat: colour strength.
 // color: GLSL that may change diffuseColor.rgb, with vW as the place in the world. seat: GLSL that sets st, the ramp and the place on it (0..6), without looking for a colour.
@@ -88,6 +98,7 @@ export function pixelate(m, { color = '', head = '', vary = '', bend = '', seat 
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;\nuniform float uTime;\n' + vary).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + bend).replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwp = instanceMatrix * wp;\n#endif\nvW = (modelMatrix * wp).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;\n${HEAD}\n${vary.replace(/attribute [^;]*;/g, '')}\n${head}`).replace('#include <map_fragment>', `#include <map_fragment>\n${color}`)
       .replace('#include <normal_fragment_begin>', calm ? 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;' : '#include <normal_fragment_begin>')
+      .replace('#include <lights_fragment_begin>', LIGHTS).replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n' + SHADE)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.diffuseColor = vec3(1.0); material.diffuseContribution = vec3(1.0);') // light is measured without the colour
       .replace('#include <opaque_fragment>', `
         vec3 raw = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, ${f(sat)}), 0.0); vec2 st = seat(raw); float more = 0.0; vec3 nw = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
@@ -121,7 +132,7 @@ export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 }
     void main(){ vec2 px = 1.0 / uRes, uv = (floor(vUv * uRes) + 0.5) / uRes; vec4 s = texture2D(t, uv); vec3 col = s.rgb; float w0 = inv(uv), z = 1.0 / w0;
       if (abs(s.a - 1.0) > 0.25) { bool solid = s.a > 1.25; float behind = 0.0, front = 0.0, crease = 0.0; vec3 n = face(s.a); // alpha exactly 1 means "no outlines here" (water)
         for (int i = 0; i < 4; i++) { vec2 o = (i == 0 ? vec2(1, 0) : i == 1 ? vec2(-1, 0) : i == 2 ? vec2(0, 1) : vec2(0, -1)) * px; float wq = inv(uv + o), wo = inv(uv - o), bend = (wq + wo - 2.0 * w0) * z; vec4 q = texture2D(t, uv + o); if (abs(q.a - 1.0) < 0.25) continue;
-          if (wq > w0 && (solid ? bend > 0.05 : wq * z > 1.06)) behind = max(behind, smoothstep(uFar, uFar * 0.35, 1.0 / wq)); // something nearer beside it: dark line, on the thing behind
+          if (wq > w0 && (solid ? bend > 0.05 : wq * z > 1.12)) behind = max(behind, smoothstep(uFar, uFar * 0.35, 1.0 / wq)); // something nearer beside it: dark line, on the thing behind
           else if (solid && q.a > 1.25 && abs(bend) < 0.03) { vec3 m = face(q.a); crease = max(crease, step(dot(n, m), 0.8) * step(0.06, dot(n - m, uSunV))); } // an edge that turns to the sun: light line
           if (i == 2 && solid && bend < -0.05 && wq < w0) front = 1.0; } // upper rim of a shape: light line
         col *= 1.0 - behind * (1.0 - vec3(0.13, 0.12, 0.2)); col *= 1.0 + 0.42 * max(crease, front) * smoothstep(uFar * 0.7, uFar * 0.2, z) * (1.0 - behind); }
@@ -137,14 +148,14 @@ export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 }
   const side = new THREE.Vector3(), top = new THREE.Vector3(), light = new THREE.Vector3(), last = new THREE.Vector3(1e9, 0, 0);
   function setSun(turn, high, lightHigh) { const at = (v, e) => v.set(Math.sin(turn) * Math.cos(e), Math.sin(e), -Math.cos(turn) * Math.cos(e)); at(U.uSunDir.value, high); at(light, lightHigh); sun.color.setRGB(1, 0.8, 0.6); sun.intensity = 3; U.uSunPower.value.set(1, 0.8, 0.6).multiplyScalar(3); side.set(0, 1, 0).cross(light).normalize(); top.copy(light).cross(side); }
   function focus(p) { // nothing that casts a shadow moves, so the shadow picture is only made again after 8 m. Whole texels, so edges do not crawl
-    if (last.distanceTo(p) < 8) return; last.copy(p); const cell = BOX * 2 / MAP, a = Math.round(p.dot(side) / cell) * cell, b = Math.round(p.dot(top) / cell) * cell; sun.target.position.set(0, 0, 0).addScaledVector(side, a).addScaledVector(top, b).addScaledVector(light, p.dot(light)); sun.position.copy(sun.target.position).addScaledVector(light, 260); renderer.shadowMap.needsUpdate = true; }
+    if (last.distanceTo(p) < 8) return; last.copy(p); const cell = BOX * 2 / MAP, a = Math.round(p.dot(side) / cell) * cell, b = Math.round(p.dot(top) / cell) * cell; sun.target.position.set(0, 0, 0).addScaledVector(side, a).addScaledVector(top, b).addScaledVector(light, p.dot(light)); sun.position.copy(sun.target.position).addScaledVector(light, 260); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
   function render(time) {
     U.uTime.value = time; camera.updateMatrixWorld(); end.uniforms.uSunV.value.copy(U.uSunDir.value).transformDirection(camera.matrixWorldInverse);
     renderer.setRenderTarget(world); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(flat, eye);
   }
   // Call behind the loading screen, with everything in the scene: a graphics card finishes a shader at its first use, and later that is a visible stop
   async function warm() {
-    const seen = []; scene.traverse(o => { seen.push([o, o.visible]); o.visible = true; }); renderer.setRenderTarget(world); await renderer.compileAsync(scene, camera); render(0); renderer.getContext().finish(); seen.forEach(([o, v]) => { o.visible = v; });
+    const seen = []; scene.traverse(o => { seen.push([o, o.visible]); o.visible = true; }); renderer.setRenderTarget(world); await renderer.compileAsync(scene, camera); render(0); renderer.getContext().finish(); seen.forEach(([o, v]) => { o.visible = v; }); scene.matrixWorldAutoUpdate = false; // nothing in the map moves; whatever moves later calls updateMatrixWorld itself
   }
   resize(); setSun(-0.35, 0.16, 0.5); addEventListener('resize', resize); return { renderer, scene, camera, sun, render, resize, setSun, focus, warm };
 }
