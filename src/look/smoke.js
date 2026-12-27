@@ -20,11 +20,11 @@ export function makeSmoke(scene) {
         float deep = sqrt(R * R - q), far = -b; vec3 n = (o + d * (-b - deep)) / R, p; /* n: the true ball, for the light. p: a flatter one, for what is in front. True balls would cut each other along straight lines */ vec2 own = vLook.y * vec2(40.0, 71.0) + n.z * 1.6; float lump = noise(n.xy * 2.6 + own) - 0.5, lump2 = noise(n.yx * 2.6 + own + 9.0) - 0.5; far -= deep * 0.22 + lump * R * 0.35; if (far < 0.45) discard; p = cameraPosition + d * far; n = normalize(n + vec3(lump2, lump, lump2 - lump) * 0.4); // a little uneven, not like glass
         float up = p.y - vLook.z - dot(vSlope, p.xz - vAt.xz), thick = vLook.x * 1.2 * (1.0 - smoothstep(0.58, 1.0, r + lump * 0.32)) * smoothstep(0.0, 0.42, up) * smoothstep(1.3, 3.4, length(o) / R); if (thick < bay()) discard; // dots at the edge, at the road and right in front of the eye
         // each ball: light from the side of the sun and a little from the sky above, in clear steps with a narrow row of dots between them
-        float behind = smoothstep(0.3, 0.9, dot(d, uSunDir)), dots = (bay() - 0.5) * 0.34, side = dot(n, normalize(uSunDir + vec3(0.0, 0.45, 0.0))), lit = side * 0.5 + 0.5 + lump * 0.3, sky = n.y * 0.5 + 0.5 + lump * 0.36; vec3 c;
-        if (behind * vSun * smoothstep(0.52, 0.86, r + lump * 0.4) * smoothstep(0.25, 0.8, sky) > 0.5 + dots * 0.2) c = tone(${ID.yellow}, 4.6 + r + dots) * vec3(1.0, 0.9, 0.8); // the sun behind it: a gold edge
-        else if (lit * mix(0.55, 1.0, vSun) > 0.56 + dots * 0.1) c = tone(${ID.white}, 3.3 + lit * 2.9 + dots) * vec3(1.05, 0.91, 0.8); // in the light
+        float sun = vSun * (1.0 - uWet), behind = smoothstep(0.3, 0.9, dot(d, uSunDir)), dots = (bay() - 0.5) * 0.34, side = dot(n, normalize(uSunDir + vec3(0.0, 0.45, 0.0))), lit = side * 0.5 + 0.5 + lump * 0.3, sky = n.y * 0.5 + 0.5 + lump * 0.36; vec3 c;
+        if (behind * sun * smoothstep(0.52, 0.86, r + lump * 0.4) * smoothstep(0.25, 0.8, sky) > 0.5 + dots * 0.2) c = tone(${ID.yellow}, 4.6 + r + dots) * vec3(1.0, 0.9, 0.8); // the sun behind it: a gold edge
+        else if (lit * mix(0.55, 1.0, sun) > 0.56 + dots * 0.1) c = tone(${ID.white}, 3.3 + lit * 2.9 + dots) * vec3(1.05, 0.91, 0.8); // in the light
         else c = mix(tone(${ID.white}, 1.9 + sky * 3.0 + dots), tone(${ID.purple}, 2.0 + sky * 3.0 + dots), 0.26) * vec3(1.02, 0.8, 0.9); // in the shade
-        float red = uBrake.w * (1.0 - smoothstep(0.5, 2.4, length(p - uBrake.xyz))); if (red > 0.2 + bay() * 0.6) c = tone(${ID.red}, 3.6 + lit * 2.0);
+        float red = uBrake.w * (1.0 - smoothstep(0.5, 2.4, length(p - uBrake.xyz))); if (red > 0.2 + bay() * 0.6) { c = tone(${ID.red}, 3.6 + lit * 2.0); shines = 0.8; }
         vec4 z = projectionMatrix * viewMatrix * vec4(p, 1.0); gl_FragDepth = clamp(z.z / z.w * 0.5 + 0.5, 0.0, 1.0); gl_FragColor = vec4(haze(c, p), 1.0); }` })); // alpha 1: no outlines in the smoke
   mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 3; mesh.name = 'smoke'; scene.add(mesh);
 

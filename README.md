@@ -1,6 +1,6 @@
 # Touge
 
-A real mountain road in Japan, Mount Haruna, in the browser: a drift game in 3D pixel art, spring, sunset. Five cars, the whole 7.7 km downhill or one half of it for time and points, free drive, and a free camera. English and Turkish, keyboard, desktop only. See [docs/PLAN.md](docs/PLAN.md).
+A real mountain road in Japan, Mount Haruna, in the browser: a drift game in 3D pixel art, spring, sunset. Five cars, the whole 7.7 km downhill or one half of it for time and points, free drive, and a free camera. Sunset, night or rain, with music. English and Turkish, keyboard, desktop only. See [docs/PLAN.md](docs/PLAN.md).
 
 ```
 npm run dev     # then open http://localhost:8125   (needs Node 22 or newer, nothing to install)
@@ -25,4 +25,8 @@ npm test        # road, ground, trees, languages, drift, smoke, runs
   - Drinks machine: ["Motel 6 Ice Maker Machine"](https://freesound.org/s/399916/) by FreeToUseSounds, CC BY 3.0
   - Wind: ["Leaves rustle in the wind"](https://freesound.org/s/575380/) by Cinetony, CC0
   - Uguisu: ["Japanese bush warbler (uguisu)"](https://freesound.org/s/524526/) by warukunai, CC0
+  - Crash: ["metal roll cage hits heavy 1"](https://freesound.org/s/121669/) by Halleck, CC BY 4.0
+  - Scrape: ["S023_Metal_Rail_Scrape_Mono"](https://freesound.org/s/385939/) by Pól, CC0
+  - Rain: ["Medium heavy rain"](https://freesound.org/s/583468/) by jekyll123, CC0
   - Crow: ["Hooded crow"](https://freesound.org/s/404687/) by straget, CC0
+- Music by DOS-88: Race To Mars, Synthetic Dreams, Captain's Log, City Lights, from the [full discography music pack](https://dos88.itch.io/dos-88musicpack), "free to use for all including commercial use", with credit. The maker asks to consider a donation.

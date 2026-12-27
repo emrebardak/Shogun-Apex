@@ -158,6 +158,10 @@ The rules agreed in the first plan, as they are built now in `src/game/run.js` a
 - A hard hit (5 m/s into the border) or a spin loses the open chain, never the banked points. A hit costs up to half of the speed.
 - Saved in the browser for each car and run: best time, best points, best time of each section.
 
-Cars: all five of `src/drift/cars.js`. Settings: smoke (light, medium, dense), camera shake (off, low, full), sound and volume.
+Cars: all five of `src/drift/cars.js`. Settings: smoke (light, medium, dense), camera shake (off, low, full), sound and volume, music and its volume.
 
-Not built: a sound for hitting the border (no recording yet), gamepad, online scores.
+Sky: sunset, night or rain (`setSky` in `src/look/pixel.js`). Only numbers in the shaders change, so it switches at once. Rain does not change the grip. The mirror on the wet road shows only what is in the picture.
+
+Sounds of a hit and of scraping: `hit` and `rub` in `src/sound.js`. Music: `src/music.js`, four songs by DOS-88.
+
+Not built: gamepad, online scores.
