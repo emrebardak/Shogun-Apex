@@ -1,4 +1,4 @@
-# Touge: plan
+# Shōgun Apex: plan
 
 A real mountain road in Japan in the browser: Mount Haruna, 7.7 km, at sunset in spring, in 3D pixel art. Desktop only.
 
