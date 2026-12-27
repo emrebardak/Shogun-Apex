@@ -1,6 +1,6 @@
 # Shōgun Apex
 
-A real mountain road in Japan, Mount Haruna, in the browser: a drift game in 3D pixel art, spring, sunset. Four cars, the whole 7.7 km downhill or one half of it for time and points, free drive, five cameras and a free one, and a garage with an old cherry tree where cars get their colour, wheels, spoiler and exhaust. Sunset, night or rain, with music. English and Turkish, keyboard, desktop only. See [docs/PLAN.md](docs/PLAN.md).
+A real mountain road in Japan, Mount Haruna, in the browser: a drift game in 3D pixel art, spring, sunset. Four cars, the whole 7.7 km downhill or one half of it for time and points, free drive, five cameras and a free one, replays with slow motion, and a garage with an old cherry tree where cars get their colour, wheels, spoiler and exhaust. Sunset, night or rain, with music. English and Turkish, keyboard, desktop only. See [docs/PLAN.md](docs/PLAN.md).
 
 ```
 npm run dev     # then open http://localhost:8125   (needs Node 22 or newer, nothing to install)

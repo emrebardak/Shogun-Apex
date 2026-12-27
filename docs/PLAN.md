@@ -172,6 +172,8 @@ Sparks, petals and spray from the car: `src/look/bits.js`. When a picture is dra
 
 Cameras: behind the car (`src/drift/camera.js`, the only one its sliders change), hood, bumper, high and roadside (`src/game/views.js`). C changes it, V held looks back, and the menu has a row for it. The roadside cameras stand on the outside of the bends, closer together in hairpins, so no tree hides the car.
 
+Replay: `src/game/replay.js`, from the result and from the pause. A tape keeps what the car did in each picture (not the keys), up to 15 minutes, only until the next run. The bar has every camera, one that changes by itself, slow motion and a time line. Smoke, marks, sparks and engine sound are made again from the tape.
+
 Small map at the bottom left: `src/ui/map.js`. The driving direction is up, the finish is the orange square, the arrow is the nose of the car.
 
-Not built: gamepad, online scores, ghost, replay.
+Not built: gamepad, online scores, ghost, saving a replay.
