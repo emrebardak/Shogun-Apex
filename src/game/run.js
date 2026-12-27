@@ -52,6 +52,10 @@ export function better(old, r, total) {
   return { time, score, best: { time: time ? r.time : o.time, score: score ? total : ok(o.score) ? o.score : 0, splits: Object.fromEntries(Object.entries(r.splits).map(([k, v]) => [k, ok(s[k]) ? min(s[k], v) : v]).concat(Object.entries(s).filter(([k, v]) => !(k in r.splits) && ok(v)))) } };
 }
 
+// Medals, for the points of a finished run. A robot that drifts every bend gets about 30,000 on one half, one that drifts only the sharp ones 16,000 (tests/run.test.mjs). The BRZ type slides less
+export const MEDALS = [w('Bronze'), w('Silver'), w('Gold')], GOALS = { upper: [8000, 16000, 26000], lower: [8000, 16000, 26000], full: [17000, 34000, 54000] };
+export const goalsOf = (id, kind) => (GOALS[id] || []).map(v => kind === 'brz' ? v * 0.8 : v), medalOf = (id, kind, score) => goalsOf(id, kind).findLastIndex(v => score >= v); // -1: none
+
 // Keeps the car in its lane by itself: after the finish, and as the driver in the tests. top: m/s
 export function follow(c, road, top = 30) {
   const p = road.point(min(road.length - 1, c.s + 5 + abs(c.v) * 0.5)), steer = clamp(wrap(atan2(p[0] - c.x, p[2] - c.z) - c.h) * 2.4, -0.68, 0.68); let v = top; // below 0.7: never starts a drift

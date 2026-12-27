@@ -1,6 +1,6 @@
 // Start and loop, and the free camera (Look around in the menu). The game itself is in src/game/.
 import * as THREE from '../lib/three.module.min.js';
-import { makeRoad } from './rules/road.js'; import { createPixelView, U } from './look/pixel.js'; import { makeWorld, FROM, TO } from './world/world.js'; import { t, LANG, keep, kept } from './ui/lang.js'; import { createSound } from './sound.js'; import { makeGame } from './game/game.js';
+import { makeRoad } from './rules/road.js'; import { createPixelView, U } from './look/pixel.js'; import { makeWorld, FROM, TO } from './world/world.js'; import { t, LANG, keep, kept } from './ui/lang.js'; import { createSound } from './sound.js'; import { makeGame } from './game/game.js'; import { makePace } from './look/pace.js';
 const $ = s => document.querySelector(s), cover = (a, b = '') => { $('#cover').hidden = !a; $('#cover').innerHTML = ''; if (a) { $('#cover').append(a); const s = document.createElement('small'); s.textContent = b; $('#cover').append(s); } };
 document.documentElement.lang = LANG; cover(t('Loading') + '...');
 const PLACES = [['Parking area', 30, 2, 1.7, 0.9, -0.03], ['Viewpoint', 2652, 1, 1.8, -1.2, -0.05], ['Cherry road', 4940, -2, 1.7, 0, 0.03], ['Waterfall', 5222, -2.5, 1.8, 0.95, 0.12], ['From above', 5400, -2, 30, 0, -0.35], ['Bus stop', 5672, 2, 1.7, -0.75, 0], ['Shrine', 5822, -2, 1.7, 0.8, 0.05], ['Red bridge', 7262, -1, 3, 0.1, -0.15], ['Old inns', 7690, -2, 1.7, 0.35, 0.05]], // name, metres along the road, to the left of its middle, height, turn, tilt
@@ -36,8 +36,8 @@ async function start() {
   addEventListener('mousemove', e => { if (!drag && document.pointerLockElement !== dom || Math.hypot(e.movementX, e.movementY) > 300) return; const x = -e.movementX * 0.0024; if (eye.glide) bent = wrap(bent + x); eye.yaw += x; eye.tilt = max(-1.5, min(1.5, eye.tilt - e.movementY * 0.0024)); }); // one huge jump is a mistake of the browser
   dom.addEventListener('wheel', e => { eye.pace = max(1.5, min(40, eye.pace * exp(-e.deltaY * 0.0015))); }, { passive: true });
   function frame(dt, k) { if (game.state !== 'look') return game.frame(dt, k); clock += dt; step(dt); spot.copy(at).addScaledVector(front.setY(0).normalize(), 45); spot.y = world.height(spot.x, spot.z) + 1.5; view.focus(spot); world.update(camera, dt); sound.update(at, eye.yaw, eye.tilt, dt); view.render(clock); }
-  window.touge = { game, sound, road, view, world, eye, go, frame, hold: false }; // for tests
-  frame(0); await view.warm(game.garage); let last = performance.now(); requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (now - last < 11.5 || window.touge.hold) return; const dt = min(0.05, (now - last) / 1000); last = now; frame(dt); }); // a fast screen shows every second picture: enough, and less heat
+  const pace = makePace(); window.touge = { pace, game, sound, road, view, world, eye, go, frame, hold: false }; // for tests
+  frame(0); await view.warm(game.garage); frame(0); /* the warm-up showed everything at once, also rain */ let last = performance.now(); requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (!pace.due(now) || window.touge.hold) return; const dt = min(0.05, (now - last) / 1000); last = now; frame(dt); });
   cover(''); document.body.classList.add('ready');
 }
 start().catch(e => { console.error(e); cover(t('The game could not start'), String(e.message || e)); });

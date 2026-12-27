@@ -34,6 +34,7 @@ npm test        # road, ground, trees, languages, drift, smoke, parts, garage, r
   - Uguisu: ["Japanese bush warbler (uguisu)"](https://freesound.org/s/524526/) by warukunai, CC0
   - Crash: ["metal roll cage hits heavy 1"](https://freesound.org/s/121669/) by Halleck, CC BY 4.0
   - Scrape: ["S023_Metal_Rail_Scrape_Mono"](https://freesound.org/s/385939/) by Pól, CC0
+  - Chain and medal notes: ["Celtic Harp D5"](https://freesound.org/s/347655/) by tarane468, CC0
   - Rain: ["Medium heavy rain"](https://freesound.org/s/583468/) by jekyll123, CC0
   - Crow: ["Hooded crow"](https://freesound.org/s/404687/) by straget, CC0
 - Music by DOS-88: Race To Mars, Synthetic Dreams, Captain's Log, City Lights, from the [full discography music pack](https://dos88.itch.io/dos-88musicpack), "free to use for all including commercial use", with credit. The maker asks to consider a donation.
