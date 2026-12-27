@@ -12,7 +12,7 @@ export const SPOTS = [
   { name: 'tower', s: 44, side: -1, clear: [[0, 10, 6], [0, 5, 4]] },
   { name: 'view', s: 2660, side: -1, clear: [[0, 4, 6], [-7, 4, 5], [7, 4, 5], [0, 9, 6], [0, 15, 5]], gap: 9, open: 40 },
   { name: 'falls', s: 5232, side: 1, clear: [[0, 3, 5], [0, 8, 6], [0, 13, 4.5], [0, 18, 3]], open: 0 },
-  { name: 'outlet', s: 5232, side: -1, clear: [[0, 2, 2], [0, 6, 2], [0, 10, 2]] },
+  { name: 'outlet', s: 5232, side: -1, clear: [[0, 2, 2], [0, 6, 2], [0, 10, 2], [0, 14, 2.2]] },
   { name: 'truck', s: 5505, side: 1, clear: [[0, 2.5, 4]], gap: 5 },
   { name: 'bus', s: 5680, side: -1, clear: [[0, 3.5, 5], [5.5, 3, 3], [-5.5, 3, 3]], gap: 7 },
   { name: 'shrine', s: 5830, side: 1, clear: [[0, 3, 4], [0, 8, 3], [0, 12, 3], [0, 16, 3], [0, 21, 5]], gap: 2.6 },
@@ -24,7 +24,11 @@ const SMALL = [['torii', 150], ['jizo', 860], ['bus2', 1450], ['jizo', 2050], ['
 export function spotsOf(road, land) {
   const flat = (s, side) => land.wallAt(s, side) < 0.1 && [2, 4, 6].every(e => { const q = road.point(s, side * (road.halfAt(s) + e)); return Math.abs(land.height(q[0], q[2]) - road.val(road.y, s)) < 0.9; }) && [-4, 4].every(a => land.wallAt(s + a, side) < 0.1);
   const out = SPOTS.map(p => ({ ...p })); for (const [name, s0] of SMALL) search: for (let k = 0; k < 260; k += 2) for (const s of [s0 + k, s0 - k]) for (const side of [1, -1]) if (flat(s, side) && !out.some(o => Math.abs(o.s - s) < 30)) { const big = /bus|drinks/.test(name); out.push({ name, s, side, clear: big ? [[0, 3.2, 4.5], [5, 3, 2.5], [-5, 3, 2.5]] : name === 'torii' ? [[0, 3, 3.5], [0, 7, 3]] : [[0, 2.6, 2.6]], gap: big ? 6 : 2 }); break search; }
-  for (const p of out) p.clear = p.clear.map(([a, e, r]) => { const q = road.point(p.s + a, p.side * (road.halfAt(p.s + a) + e)); return [q[0], q[2], r]; }); return out; }
+  for (const p of out) p.clear = p.clear.map(([a, e, r]) => { const q = road.point(p.s + a, p.side * (road.halfAt(p.s + a) + e)); return [q[0], q[2], r]; });
+  for (const p of out) if (/^bridge/.test(p.name)) { p.path = streamOf(road, land, p.s, p.side, p.side < 0 ? 114 : 108); p.path.forEach(([x, z], i) => { if (i % 2 === 0 && i > 12) p.clear.push([x, z, i < (p.side < 0 ? 46 : 22) ? 3 : 2, i < (p.side < 0 ? 46 : 22) ? 1e4 : land.height(x, z) + 3.4]); }); } // open sky over the part you see from the bridge, then the trees close over it
+  return out; }
+// a stream that leaves the road and follows the bottom of its valley: [x, z] every 1.5 m
+export function streamOf(road, land, s, side, long) { let [x, , z] = road.point(s, side * road.halfAt(s)); const t = road.dir(s), out = [[x, z]]; let a = atan2(-t[0] * side, t[1] * side); for (let d = 0; d < long; d += 1.5) { let best = 1e9, to = a; for (let q = -0.5; q < 0.51; q += 0.1) { const h = land.height(x + cos(a + q) * 9, z + sin(a + q) * 9) + Math.abs(q) * 0.6; if (h < best) { best = h; to = a + q; } } a += (to - a) * 0.28; x += cos(a) * 1.5; z += sin(a) * 1.5; out.push([x, z]); } return out; }
 export const isClear = (spots, x, z, m = 0) => !spots.some(p => p.clear.some(c => hypot(c[0] - x, c[1] - z) < c[2] + m));
 export const boxOf = road => { const b = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < road.N; i++) { b[0] = min(b[0], road.x[i] - 90); b[1] = min(b[1], road.z[i] - 90); b[2] = max(b[2], road.x[i] + 90); b[3] = max(b[3], road.z[i] + 90); } return b; };
 
@@ -40,7 +44,7 @@ export function placeTrees(road, land, box, from, to, sizes, poles, spots) {
   const marks = []; for (let s = 0; s < road.length; s += 30) { const q = road.point(s); marks.push([q[0], q[2], s]); } const nearest = (x, z) => { let d = 1e9, s = 0; for (const m of marks) { const q = (m[0] - x) ** 2 + (m[1] - z) ** 2; if (q < d) { d = q; s = m[2]; } } return [Math.sqrt(d), s]; };
   const part = s => s < 2600 ? 0 : s < 4900 ? 1 : s < 5800 ? 2 : 3; // the pass, the view, the hairpins, down to Ikaho
   const r = seeded(11), room = makeRoom(), cherry = [], close = [], away = [], bushes = [];
-  for (const p of spots) for (const [x, z, R] of p.clear) room.add([x, z, R, -1e4, 1e4]); poles.forEach((p, i) => { room.add([p.p[0], p.p[2], 0.35, p.p[1] - 1, p.p[1] + POLE]); if (hasLamp(i)) { const l = lampOf(p); room.add([l.x, l.z, 0.9, l.y - 1.2, l.y + 0.7]); } if (p.chain) for (let f = 0; f <= 1; f += 0.08) { const w = wire(poles[i - 1], p, 0, f); room.add([w[0], w[2], 1, w[1] - 0.5, w[1] + 0.6]); } });
+  for (const p of spots) for (const [x, z, R, top = 1e4] of p.clear) room.add([x, z, R, -1e4, top]); poles.forEach((p, i) => { room.add([p.p[0], p.p[2], 0.35, p.p[1] - 1, p.p[1] + POLE]); if (hasLamp(i)) { const l = lampOf(p); room.add([l.x, l.z, 0.9, l.y - 1.2, l.y + 0.7]); } if (p.chain) for (let f = 0; f <= 1; f += 0.08) { const w = wire(poles[i - 1], p, 0, f); room.add([w[0], w[2], 1, w[1] - 0.5, w[1] + 0.6]); } });
   function fits(t, L) { const [trunk, crown] = pillars(t, sizes), [x, z, R, low, top] = crown; if (!room.free(crown) || !room.free(trunk, 1)) return false; if (!L) return true;
     for (const l of L.length ? land.legs(x, z) : []) { if (l.e > R) continue; const up = road.val(road.y, l.s); if (top > up - 0.2 && (low < up + 2.6 || l.e < R - 4)) return false; } // over the edge of the road only high up, and not to its middle
     for (let k = 0; k < 6; k++) if (land.height(x + cos(k * PI / 3) * R * 0.75, z + sin(k * PI / 3) * R * 0.75) > low + (top - low) * 0.22) return false; return true; } // not into the hill

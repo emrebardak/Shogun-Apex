@@ -12,6 +12,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; t
 .box { background: #1b1424d9; box-shadow: 4px 4px 0 #0006; padding: 12px 14px; }
 #panel { position: fixed; left: 24px; top: 20px; width: 340px; } #panel div { display: flex; gap: 6px; align-items: center; margin: 5px 0; flex-wrap: wrap; } #panel b { font-weight: 400; min-width: 74px; color: var(--sun); }
 button { font: inherit; color: var(--cream); background: #43335c; border: 0; padding: 3px 9px 4px; cursor: pointer; } button:hover { background: #5b4579; } button.on { background: var(--sun); color: var(--ink); } button:focus-visible { outline: 2px solid var(--cream); }
+input[type=range] { appearance: none; flex: 1; min-width: 0; height: 22px; margin: 0; background: linear-gradient(#43335c, #43335c) center / 100% 8px no-repeat; cursor: pointer; } input[type=range]::-webkit-slider-thumb { appearance: none; width: 12px; height: 22px; background: var(--sun); } input[type=range]::-moz-range-thumb { width: 12px; height: 22px; border: 0; border-radius: 0; background: var(--sun); } input[type=range]:focus-visible { outline: 2px solid var(--cream); }
 #cover { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: #2a1d4ed0; font-size: 40px; } #cover small { font-size: 24px; display: block; } [hidden] { display: none !important; }
 #panel table { border-spacing: 0; margin: 8px 0; font-size: 20px; } #panel td:first-child { color: var(--sun); padding-right: 12px; white-space: nowrap; }
 </style>

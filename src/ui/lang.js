@@ -4,7 +4,7 @@ export const keep = (k, v) => { try { localStorage.setItem('touge-' + k, v); } c
 export const LANG = kept('lang') || (/^tr/i.test(navigator.language || '') ? 'tr' : 'en');
 export const TR = {
   'Loading': 'Yükleniyor', 'The game could not start': 'Oyun başlatılamadı',
-  'Go to': 'Git', 'Parking area': 'Otopark', 'Viewpoint': 'Seyir noktası', 'Cherry road': 'Kirazlı yol', 'Waterfall': 'Şelale', 'From above': 'Yukarıdan', 'Bus stop': 'Otobüs durağı', 'Shrine': 'Tapınak', 'Red bridge': 'Kırmızı köprü', 'Old inns': 'Eski hanlar', 'Sound': 'Ses', 'Sound on, off': 'Sesi aç, kapat',
+  'Go to': 'Git', 'Parking area': 'Otopark', 'Viewpoint': 'Seyir noktası', 'Cherry road': 'Kirazlı yol', 'Waterfall': 'Şelale', 'From above': 'Yukarıdan', 'Bus stop': 'Otobüs durağı', 'Shrine': 'Tapınak', 'Red bridge': 'Kırmızı köprü', 'Old inns': 'Eski hanlar', 'Sound': 'Ses', 'Volume': 'Ses düzeyi', 'Sound on, off': 'Sesi aç, kapat',
   'Glide': 'Süzül', 'On': 'Açık', 'Off': 'Kapalı', 'Fly': 'Uç', 'Click': 'Tıkla', 'Look with the mouse': 'Fareyle etrafa bak', 'Mouse free again': 'Fareyi bırak', 'Wheel': 'Tekerlek', 'Change speed': 'Hızı değiştir', 'Space': 'Boşluk', 'Glide along the road': 'Yol boyunca süzül', 'Up, down': 'Yukarı, aşağı', 'Faster': 'Daha hızlı', 'Hide this': 'Bunu gizle',
 };
 export const t = s => LANG === 'tr' ? TR[s] ?? s : s;
