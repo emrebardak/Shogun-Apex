@@ -205,3 +205,22 @@ The owner wants this after winter on Haruna. Test world first (`tools/drift.html
 - **Files:** `tools/get-circuit-heights.mjs` (download), `tools/bake-circuit.mjs` (line, heights, trees; with `trees` only the last), `tools/bake-kit.mjs` (Kenney's Racing Kit), `src/world/ring.js` (numbers), `src/world/circuit.js` (all you see), `tests/ring.test.mjs`.
 
 Not built: dust and a sound of its own on grass, other cars.
+
+## 12. The city (begun on 2026-12-28, not in the game yet)
+
+A free-roam map after a sketch by the owner: a night city with a ring road, five roundabouts, a neon centre, an old town, a river with bridges, a big parking area, factories and a road up a mountain. About 2.5 km wide, the ring is 6.7 km. The robot of the test needs 4 minutes for one lap.
+
+**Decided by the owner on 2026-12-28:** Japanese look instead of a European one. The old town has about half the streets of the sketch, and wider ones. Wide crossings. The river flows on under the ring in the east. Of the roads that leave the map some are gone, the others end at road works. No waterfall. Nothing is built outside the ring except the mountain road: only light ground there.
+
+**Order of work:**
+1. (built) **Grey city**, `tools/city.html`: streets, walls and boxes, to feel size and corners. Flat everywhere, also the mountain road; two gates show where the tunnel will be.
+2. Neon centre with the full look, and a check that it stays fast.
+3. Old town, river, factories, homes.
+4. Mountain road with its heights, and the tunnel. The ring goes under the mountain road there, so a place needs a height as well to find its street.
+5. Light ground outside, road works, then rain and winter, and the city as a third map in the game.
+
+**Models from the owner** (82 files in `incoming/city` of the main folder, looked through on 2026-12-28, none used yet): good and light are the office, the shop with offices, the flats, the glass tower, the torii, parked cars, cones and small street things. The convenience store, the laundry and the capsule hotel fit best but need fewer triangles. No wooden houses, factories, lamps or vending machines among them: those are built in code. The files say nothing about a licence, so where each one comes from has to be known before it goes into this public repository.
+
+Not planned for now: traffic, streets over streets inside the city, parking on several floors.
+
+**How it works:** `src/rules/city.js` has the streets in pixels of the sketch; `K` (metres for a pixel) makes the city bigger or smaller while the streets keep their width. A car may be wherever it is near enough to a piece of a street, so crossings need no rule of their own. `walls()` in `src/game/run.js` keeps it there, with the same feel for a hit as on the other maps. `tests/city.test.mjs` checks that every street can be reached and that no house stands on one.

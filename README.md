@@ -5,6 +5,7 @@ A real mountain road in Japan, Mount Haruna, in the browser: a drift game in 3D 
 ```
 npm run dev     # then open http://localhost:8125   (needs Node 22 or newer, nothing to install)
                 # for checking only: http://localhost:8125/tools/debug.html has a mouse camera and a switch for the smoke
+                # the grey test city: http://localhost:8125/tools/city.html
 npm run bake    # only after changing where things grow: writes data/world.bin
 node tools/bake-circuit.mjs trees   # the same for the circuit: writes data/circuit/world.bin
 npm test        # road, ground, trees, languages, drift, smoke, parts, garage, runs
