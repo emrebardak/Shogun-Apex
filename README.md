@@ -1,17 +1,20 @@
 # Shōgun Apex
 
-A real mountain road in Japan, Mount Haruna, in the browser: a drift game in 3D pixel art, in spring or in snowy winter, at sunset, at night, in rain or in snowfall. Four cars, the whole 7.7 km downhill or one half of it for time and points, free drive, five cameras and a free one, replays with slow motion, a ghost of your fastest run, and a garage with an old cherry tree where cars get their colour, wheels, spoiler and exhaust. Sunset, night or rain, with music. English and Turkish, keyboard, desktop only. See [docs/PLAN.md](docs/PLAN.md).
+A real mountain road in Japan, Mount Haruna, in the browser: a drift game in 3D pixel art, in spring or in snowy winter, at sunset, at night, in rain or in snowfall. Four cars, the whole 7.7 km downhill or one half of it for time and points, free drive, five cameras and a free one, replays with slow motion, a ghost of your fastest run, a small circuit in the forest near Nikko with laps, pits and a stand, and a garage with an old cherry tree where cars get their colour, wheels, spoiler and exhaust. Sunset, night or rain, with music. English and Turkish, keyboard, desktop only. See [docs/PLAN.md](docs/PLAN.md).
 
 ```
 npm run dev     # then open http://localhost:8125   (needs Node 22 or newer, nothing to install)
+                # for checking only: http://localhost:8125/tools/debug.html has a mouse camera and a switch for the smoke
 npm run bake    # only after changing where things grow: writes data/world.bin
+node tools/bake-circuit.mjs trees   # the same for the circuit: writes data/circuit/world.bin
 npm test        # road, ground, trees, languages, drift, smoke, parts, garage, runs, timing, cameras, replay, ghost, rear lights, panel lines, fingers, maps
 ```
 
 ## Credits
 
-- Road line © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. `data/road.json` is available under the same licence.
+- Road line © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. `data/road.json` and `data/circuit/road.json` are available under the same licence.
 - Heights: 国土地理院 [地理院タイル（標高タイル）](https://maps.gsi.go.jp/development/ichiran.html) を加工して作成
+- Pit buildings, stand, tents, start lights, flags and cones: [Racing Kit](https://kenney.nl/assets/racing-kit) by Kenney, CC0 1.0, changed (own colours, brand names left out)
 - R34 type: ["Nissan Skyline R34 GT-R [COLLAB]"](https://sketchfab.com/3d-models/nissan-skyline-r34-gt-r-collab-ed93a7945368404285b16cffb5888a43) by Mitya Petrov, CC BY 4.0, changed
 - AE86 type: ["Toyota AE86"](https://poly.pizza/m/ZEFWmOPSgh) by IvOfficial, CC BY 3.0, changed (lettering removed, headlights raised)
 - S14 type: ["Nissan Silvia S14"](https://sketchfab.com/3d-models/nissan-silvia-s14-f1a862c07b9048f0bcee641d13643bec) by Garage K, CC BY 4.0, changed (badge removed, wheels separated)

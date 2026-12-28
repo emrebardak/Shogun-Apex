@@ -1,7 +1,7 @@
 // The replay: a tape of what the car did, and the bar to play it. The tape holds what is drawn and heard, not the keys, so a replay is always the same run.
 import { t } from '../ui/lang.js'; import { touch } from '../ui/touch.js';
 const { min, max, atan2, sin, cos } = Math, w = s => s;
-const CAR = ['x', 'y', 'z', 'a', 'h', 'b', 'v', 'vx', 'vy', 'r', 'w', 'wheel', 'brake', 'push', 'slip', 'hit', 'touch', 's', 'd', 'turn', 'gear', 'spun', 'burn'], ENGINE = ['rpm', 'boost', 'cut'], KEYS = ['gas', 'hand'];
+const CAR = ['x', 'y', 'z', 'a', 'h', 'b', 'v', 'vx', 'vy', 'r', 'w', 'wheel', 'brake', 'push', 'slip', 'hit', 'touch', 's', 'd', 'turn', 'gear', 'spun', 'burn', 'grass'], ENGINE = ['rpm', 'boost', 'cut'], KEYS = ['gas', 'hand'];
 const HEAD = 3, TURNS = new Set(['a', 'h', 'b']), HELD = new Set(['gear', 'spun', 'cut', 'gas', 'hand']), MOST = 15 * 60; // s: only a long free drive is longer, its beginning is forgotten
 
 export function makeTape() {
@@ -9,7 +9,7 @@ export function makeTape() {
   const put = (o, names, p, q, f, from) => { for (const [n, k] of names.entries()) { const a = p[from + n], b = q[from + n]; o[k] = HELD.has(k) ? a : a + (TURNS.has(k) ? atan2(sin(b - a), cos(b - a)) : b - a) * f; } return from + names.length; };
   return { get length() { return list.length ? list.at(-1)[0] - begin() : 0; }, next: dt => list.length ? clock - begin() + dt : 0, /* the moment the next picture will have */ clear() { list = []; clock = i = 0; cut = true; }, jump() { cut = true; }, // jump: the car was put somewhere else
     add(c, at, e, k, hard, dt) { // once per picture. at: where the car is drawn, hard: m/s of a hit just now
-      if (!list.length && Math.abs(c.v) < 0.3) return; clock += dt; const all = { ...c, x: at.x, y: at.y, z: at.z, touch: c.touch || 0 }; list.push(Float32Array.from([clock, hard, cut, ...CAR.map(n => all[n]), ...ENGINE.map(n => e[n]), ...KEYS.map(n => +k[n] || 0)])); cut = false;
+      if (!list.length && Math.abs(c.v) < 0.3) return; clock += dt; const all = { ...c, x: at.x, y: at.y, z: at.z, touch: c.touch || 0, grass: c.grass || 0 }; list.push(Float32Array.from([clock, hard, cut, ...CAR.map(n => all[n]), ...ENGINE.map(n => e[n]), ...KEYS.map(n => +k[n] || 0)])); cut = false;
       if (clock - begin() > MOST + 10) list.splice(0, list.findIndex(p => p[0] > clock - MOST)); },
     at(time, c, e, k) { // sets the car, its engine and the keys to that moment. Returns what happened since the last call
       const s = time + begin(); let hard = 0, jump = false; while (i > 0 && list[i][0] > s) i--; while (i < list.length - 1 && list[i + 1][0] <= s) { i++; hard = max(hard, list[i][1]); jump ||= !!list[i][2]; }

@@ -20,6 +20,9 @@ Advice: build both cars ourselves, use these only as shape reference.
 | Subaru Impreza STi 22B Stylized Toon, ponter, f4d3ade10cad4f71beb5db56650ac53d | 7.2k | Proposed: big rear wing, plain colours, 12 materials. Badges must go |
 | Generic Toyama XR Sedan, mk2design, a161542c38ac44fca3b1c283f6d986bb | 24.9k | Made as a "generic rally sedan", small wing |
 
+## Circuit buildings
+- [Racing Kit 1.2](https://kenney.nl/assets/racing-kit) by Kenney, CC0, 110 models, from [OpenGameArt](https://opengameart.org/content/racing-kit). We use 11 of them, see `tools/bake-kit.mjs`. Boards with the invented brand of the kit are left out.
+
 ## Measurements
 | | AE86 type | R34 type |
 |---|---|---|

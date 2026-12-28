@@ -1,12 +1,12 @@
 // The map screen: a picture card for each map, and under them the themes, a season with its sky. Another map needs the page again, a theme changes at once.
 import { t, keep, kept } from './lang.js';
 const w = s => s, el = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
-export const MAPS = { // the key is what the browser remembers and how the pictures in assets/maps are called: key-season-sky.webp. ready: false shows the card, but it cannot be chosen yet
-  haruna: { name: w('Mount Haruna'), text: w('Mountain road, 7.7 km downhill'), ready: true },
-  ring: { name: w('Kirifuri Circuit'), text: w('Drift track, 1 km a lap'), ready: false },
+export const MAPS = { // the key is what the browser remembers and how the pictures in assets/maps are called: key-season-sky.webp
+  haruna: { name: w('Mount Haruna'), text: w('Mountain road, 7.7 km downhill') },
+  ring: { name: w('Kirifuri Circuit'), text: w('Drift track, 1 km a lap') },
 };
 export const THEMES = [w('spring'), w('winter')].flatMap(season => ['sunset', 'night', 'rain'].map(sky => [season, sky]));
-export const chosen = (key, maps = MAPS) => Object.hasOwn(maps, key ?? '') && maps[key].ready ? key : 'haruna'; // which map a remembered key means
+export const chosen = key => Object.hasOwn(MAPS, key ?? '') ? key : 'haruna'; // which map a remembered key means
 const sayTheme = (season, sky) => `${t(season)}, ${t(season === 'winter' && sky === 'rain' ? 'snowfall' : sky)}`, picture = (map, season, sky) => el('img', { src: `./assets/maps/${map}-${season}-${sky}.webp`, alt: '', width: 320, height: 180 });
 
 // In the main menu: what is chosen now, and the way to the screen
@@ -14,6 +14,6 @@ export const mapCard = (season, sky, open) => { const map = chosen(kept('map'));
 
 export function mapSheet(season, sky, pick) { // pick(season, sky): a theme was chosen
   const now = chosen(kept('map')), card = (on, set, ...kids) => el('button', { className: `card${on ? ' on' : ''}`, ariaPressed: String(on), ...set }, ...kids);
-  return [el('div', { className: 'cards maps' }, ...Object.entries(MAPS).map(([k, m]) => card(k === now, { disabled: !m.ready, onclick() { if (k === now) return; keep('map', k); location.reload(); } }, picture(k, season, sky), el('span', {}, el('b', {}, t(m.name)), m.ready ? t(m.text) : `${t(m.text)}. ${t(w('Coming soon'))}`)))),
+  return [el('div', { className: 'cards maps' }, ...Object.entries(MAPS).map(([k, m]) => card(k === now, { onclick() { if (k === now) return; keep('map', k); location.reload(); } }, picture(k, season, sky), el('span', {}, el('b', {}, t(m.name)), t(m.text))))),
     el('h2', {}, t(w('Theme'))), el('div', { className: 'cards' }, ...THEMES.map(([s, k]) => card(s === season && k === sky, { onclick: () => pick(s, k) }, picture(now, s, k), el('span', {}, sayTheme(s, k)))))];
 }
