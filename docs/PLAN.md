@@ -190,7 +190,7 @@ The owner wants this after winter on Haruna. Test world first (`tools/drift.html
 
 ---
 
-## 11. The circuit (built on 2026-12-28, sunset only for now)
+## 11. The circuit (built on 2026-12-28)
 
 **Kirifuri Circuit**, a working name. The line is the real one of a small drift circuit near Nikko: OpenStreetMap way 187447521, 1,027 m, 12 bends, driven clockwise, almost flat. No real name, sign or sponsor is in the game. The width is not known: 10.6 m on the straights, up to 13 m in the bends. Buildings and their places are our own design.
 
@@ -199,7 +199,9 @@ The owner wants this after winter on Haruna. Test world first (`tools/drift.html
 - **Edges:** kerb (0.9 m, still road), then grass, which slows the car to walking pace, then rail or tyres. Close to the edge of the kerb gives the points that Haruna gives beside the rail; on the grass a drift earns nothing. A hit is softer than on Haruna.
 - **Pits**, as the owner drew them (`PITS` in `src/rules/road.js`): a pit road leaves the straight and comes back to it, behind it the building with two tents at its back, and a parking area at the end where you come in. All of it can be driven; what stands in the way is in `solid`. No trees there.
 - **Light:** 18 floodlight poles, 15 m high (`masts` in `src/world/ring.js`); the two opposite the pits light both straights. Three more lamps in the pits.
+- **Trees:** `seen` in `src/world/ring.js` leaves out every far tree that nobody on the track or in the pits can see (14,403 trees became 8,542; the picture from the track changes by at most 0.05 %).
+- **Season and sky:** spring and winter, sunset, night and rain (snowfall in winter), as on Haruna. In winter the track is pressed snow, darker than the grass, with a low ridge along its edge; the kerbs still show. Signs shine at night (`signs` in `thingMaterial`). Snow has its own goals there (`COLD` in `src/game/run.js`).
 - **Runs** (`choose` in `src/game/run.js`): one lap for the clock, three laps for drift points, practice with a time for every lap. Own bests; 8 medals. One lap: 62, 56, 52 s. Three laps: 8,000, 16,000, 26,000 points. Robot: 57 s; 20,000 to 25,000 points. Change them when real results are known.
 - **Files:** `tools/get-circuit-heights.mjs` (download), `tools/bake-circuit.mjs` (line, heights, trees; with `trees` only the last), `tools/bake-kit.mjs` (Kenney's Racing Kit), `src/world/ring.js` (numbers), `src/world/circuit.js` (all you see), `tests/ring.test.mjs`.
 
-Not built: night, rain and winter there, dust and a sound of its own on grass, other cars.
+Not built: dust and a sound of its own on grass, other cars.

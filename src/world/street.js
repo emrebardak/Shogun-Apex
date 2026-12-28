@@ -44,6 +44,10 @@ else if (kind < 2.5) { if (u > w - 0.1 - big * 0.25) st = white; else st.y -= 0.
 else if (kind < 3.5) st = white;
 else if (kind < 4.5) { more = 0.0; if (nw.y + (small - 0.5) * 0.3 > 0.66) st = white; else st.y -= 0.3; }
 else if (kind < 5.5) { if (u > 0.29) st = vec2(${ID.snow}, 3.4); }
+else if (kind > 9.5) { if (u > 0.86 - big * 0.12) st = white; } // tyres: snow on the top
+else if (kind > 8.5) { if (big * 0.6 + small * 0.4 > 0.64) st = white; } // the kerbs still show where the bends are
+else if (kind > 7.5) { more = 0.0; float a = abs(u), px = fwidth(u), line = noise(vec2(s * 0.017, 3.0)) * 5.0 - 2.5, way = min(min(abs(u - line), abs(u - line - 1.6)), min(abs(u - line * 0.6 + 1.9), abs(u - line * 0.6 + 0.4))), wide = 0.3 + 0.35 * noise(vec2(s * 0.12, u > line ? 5.0 : 1.0)); st = vec2(${ID.snow}, 2.45 + (small > 0.68 ? 0.2 : 0.0)); // the circuit: pressed snow, darker than the grass beside it
+  if (way < wide) { st.y = 2.0 - (noise(vec2(u * 11.0, s * 0.3)) > 0.58 ? 0.4 : 0.0); if (noise(vec2(u * 1.4, s * 0.06) + 20.0) + (noise(vec2(u * 9.0, s * 1.3)) - 0.5) * 0.3 - way / wide * 0.16 > 0.62) st = vec2(${ID.road}, 3.1); } }
 else if (kind < 6.5) { float L = length(cameraPosition - vW), k = L < 900.0 ? 0.16 : L < 2600.0 ? 0.06 : 0.02; if (int(st.x + 0.5) != int(${ID.cedar})) st = vec2(${ID.snow}, 2.7); if (noise(p * k + 5.0) + noise(p * k * 2.3) * 0.5 > 0.72) st = vec2(${ID.snow}, 3.1); }
 else { more = 0.0; st = vec2(${ID.snow}, 3.35 + (small > 0.62 ? 0.4 : small < 0.3 ? -0.45 : 0.0)); }
 if (kind < 4.5 && sunny > 0.5 && uWet < 0.5 && length(vW - cameraPosition) < 22.0 && hash(floor(p * 13.0)) > 0.996) st.y = 5.5; // a few grains shine in the sun`;

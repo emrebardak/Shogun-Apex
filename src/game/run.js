@@ -9,7 +9,7 @@ export let SECTIONS = [[w('The pass'), 0], [w('The view'), 2600], [w('The hairpi
 export function choose(road) {
   if (!road.loop) return; const a = road.start, L = road.length; RUNS = { lap: [w('One lap'), a - 2.6, a + L], three: [w('Three laps'), a - 2.6, a + 3 * L], free: [w('Practice'), a - 2.6, Infinity] }; SECTIONS = [[w('Lap 1'), 0], [w('Lap 2'), a + L], [w('Lap 3'), a + 2 * L]];
   // a robot that only follows the track needs 57 s for one lap from standing; one that drifts every bend gets 20,000 to 25,000 points in three (tests/ring.test.mjs)
-  GOALS = { lap: [-62, -56, -52], three: [8000, 16000, 26000] }; }
+  GOALS = { lap: [-62, -56, -52], three: [8000, 16000, 26000] }; COLD = { lap: [-80, -73, -68], three: [6000, 12000, 20000] }; } // COLD: on snow, where the robot needs 72 to 76 s for a lap
 export const lapAt = (road, s) => Math.max(0, Math.floor((s - road.start) / road.length));
 export const sectionAt = s => SECTIONS.findLastIndex(([, from]) => s >= from);
 
@@ -66,11 +66,11 @@ export function better(old, r, total) {
 }
 
 // Medals, for the points of a finished run. A robot that drifts every bend gets about 30,000 on one half, one that drifts only the sharp ones 16,000 (tests/run.test.mjs). The BRZ type slides less
-export const MEDALS = [w('Bronze'), w('Silver'), w('Gold')]; export let GOALS = { upper: [8000, 16000, 26000], lower: [8000, 16000, 26000], full: [17000, 34000, 54000] };
+export const MEDALS = [w('Bronze'), w('Silver'), w('Gold')]; export let GOALS = { upper: [8000, 16000, 26000], lower: [8000, 16000, 26000], full: [17000, 34000, 54000] }, COLD = null;
 // One lap of the circuit is for the clock: there less is better, so its goals and its worth are seconds below zero
 export const worth = (id, time, score) => id !== 'lap' ? score : time > 0 ? -time : NaN;
 // On snow the slides are longer: the robot gets 1.5 to 2 times the points there
-export const goalsOf = (id, kind, snow = false) => (GOALS[id] || []).map(v => (kind === 'brz' ? v * 0.8 : v) * (snow ? 1.7 : 1)), medalOf = (id, kind, score, snow) => goalsOf(id, kind, snow).findLastIndex(v => score >= v); // -1: none
+export const goalsOf = (id, kind, snow = false) => ((snow && COLD || GOALS)[id] || []).map(v => (kind === 'brz' ? v * 0.8 : v) * (snow && !COLD ? 1.7 : 1)), medalOf = (id, kind, score, snow) => goalsOf(id, kind, snow).findLastIndex(v => score >= v); // -1: none
 
 // Keeps the car in its lane by itself: after the finish, and as the driver in the tests. top: m/s
 export function follow(c, road, top = 30) {

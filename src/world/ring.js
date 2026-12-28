@@ -7,6 +7,13 @@ export const ringSpots = road => [...RING, ...masts(road)].map(p => ({ ...p, cle
 export const inside = (road, x, z) => { let n = false; for (let i = 0, j = road.N - 1; i < road.N; j = i++) if (road.z[i] > z !== road.z[j] > z && x < (road.x[j] - road.x[i]) * (z - road.z[i]) / (road.z[j] - road.z[i]) + road.x[i]) n = !n; return n; };
 // Inside the loop only a few low trees stay, in groups. Outside, the forest stands back from the barrier. The owner wants few cherry trees here: only some groups stay pink, the others become green trees, maples and cedars
 export function atPits(road) { const mid = road.point(39), way = road.dir(39); return (X, Z) => { const x = X - mid[0], z = Z - mid[2], u = x * way[0] + z * way[1] + 39, d = x * way[1] - z * way[0], K = road.park; return u > K.s0 - 14 && u < K.s1 + 12 && d > 9 && d < K.d + 13; }; } // the pits and the lawn around them: no trees there
+// Trees that nobody on the track or in the pits can see are left out: those behind nearer cedars. Only cedars hide others, because the leafy trees are bare in winter. sizes: measure() of every kind
+export function seen(P, road, sizes) {
+  const B = 3600, all = [...P.close, ...P.away], see = new Set(P.close), eyes = [[20, 34], [70, 34], [45, 13]]; for (let s = 0; s < road.length; s += 10) eyes.push([s, 0]);
+  for (const [s, side] of eyes) { const [x, h, z] = road.point(s, side), y = h + 6, line = new Float32Array(B).fill(-9), near = all.map(t => [Math.hypot(t[0] - x, t[2] - z), t]).sort((a, b) => a[0] - b[0]); // line: how high the forest already reaches, in every direction
+    for (const [d, t] of near) { const m = sizes[t[5]], at = Math.atan2(t[0] - x, t[2] - z) / 2 / Math.PI * B, w = m.r * t[4] / Math.max(d, 1) / 2 / Math.PI * B, up = f => (t[1] + m.top * t[4] * f - y) / d, k = i => (i % B + B) % B;
+      for (let i = Math.floor(at - w); i <= at + w && !see.has(t); i++) if (up(1) > line[k(i)]) see.add(t); if (t[5] < 2) for (let i = Math.ceil(at - w * 0.6); i <= at + w * 0.6; i++) line[k(i)] = Math.max(line[k(i)], up(0.85)); } }
+  return { ...P, away: P.away.filter(t => see.has(t)) }; }
 export function thin(P, road, land) {
   const lawn = atPits(road), pits = t => lawn(t[0], t[2]), far = t => land.legs(t[0], t[2]).reduce((m, l) => Math.min(m, l.e), 99), keep = t => pits(t) ? false : inside(road, t[0], t[2]) ? t[5] > 1 && noise(t[0] * 0.045, t[2] * 0.045) > 0.62 : t[5] > 4 || far(t) > 9;
   const pink = t => noise(t[0] * 0.02 + 5, t[2] * 0.02) > 0.72, r = seeded(21), other = t => { if (t[5] < 5 || pink(t)) return t; const q = r(), k = q < 0.4 ? 3 : q < 0.68 ? 2 : q < 0.82 ? 4 : inside(road, t[0], t[2]) ? 3 : q < 0.91 ? 0 : 1; return [t[0], t[1] - 0.15, t[2], t[3], t[4] * (k < 3 ? 0.85 : 1), k]; };
