@@ -17,7 +17,7 @@ export const TUNE = { // what the test page has sliders for
   spin: 2,     // s at the maximum angle until the car spins
 };
 export const SNOW = { snowGrip: 58, snowStop: 45, snowPull: 60, snowScrub: 50 }; // percent of what the asphalt gives: cornering, braking, pull of the engine, speed lost to the angle. Only for a car with c.snow
-const STEP = 1 / 120, BURN_FROM = 45 / 3.6, HAND_FROM = 30 / 3.6, SLOW = 32 / 3.6, SLOWEST = 20 / 3.6, TIGHT = 35 * RAD, SMALL = 8 * RAD, LOOSE = 12 * RAD, START = 20 * RAD, START_HAND = 25 * RAD, START_FLICK = 38 * RAD, EDGE = 0.92, LAG = 0.5; // s that b is behind its goal, and the fade needs to build up
+const STEP = 1 / 120, BURN_FROM = 45 / 3.6, DONUT = 2.6, HAND_FROM = 30 / 3.6, SLOW = 32 / 3.6, SLOWEST = 20 / 3.6, TIGHT = 35 * RAD, SMALL = 8 * RAD, LOOSE = 12 * RAD, START = 20 * RAD, START_HAND = 25 * RAD, START_FLICK = 38 * RAD, EDGE = 0.92, LAG = 0.5; // s that b is behind its goal, and the fade needs to build up
 const SWAP = 0.97, SPIN_FROM = 25 / 3.6, SPUN = 9; // s a swing takes without help, slowest spin, m/s2 lost while spinning
 const GRIP = 11, POWER = 130, PULL = 9, DRAG = 0.0022;
 
@@ -27,7 +27,7 @@ export function tuned(kind, snow = false) { const f = CAR[kind].feel, T = TUNE; 
   const g = SNOW.snowGrip / 100, low = Math.sqrt(g); return { ...on, from: on.from * low, grip: on.grip * g, scrub: on.scrub * SNOW.snowScrub / 100, power: on.power * SNOW.snowPull / 100, turn: GRIP * g, stop: SNOW.snowStop / 100, low }; }
 
 export function newDrift(x = 0, z = 0, a = 0, v = 0, kind = 'ae86') {
-  return { kind, x, y: 0, z, a, h: a, b: 0, turn: 0, goal: 0, side: 0, mix: 0, ease: 0, v, snow: false, steer: 0, held: 0, pulled: 9, left: 0, press: 0, flick: 0, wait: 0, swing: 0, over: 0, spun: 0, from: 0, still: 0, burn: 0, free: false, spec: CAR[kind].spec, // from here: only for the car model, the camera and the marks
+  return { kind, x, y: 0, z, a, h: a, b: 0, turn: 0, goal: 0, side: 0, mix: 0, ease: 0, v, snow: false, steer: 0, held: 0, pulled: 9, left: 0, press: 0, flick: 0, wait: 0, swing: 0, over: 0, spun: 0, from: 0, still: 0, burn: 0, whirl: 0, free: false, spec: CAR[kind].spec, // from here: only for the car model, the camera and the marks
     vx: v, vy: 0, r: 0, w: v / CAR[kind].spec.tyre, wheel: 0, brake: 0, push: 0, slip: 0, gear: 1, hit: 0, s: 0, d: 0 };
 }
 
@@ -74,6 +74,8 @@ function step(c, k, dt, T) {
   // Speed
   // Burnout: gas and brake together, slow and not drifting. The front brakes hold the car, the rear wheels only spin (burn: 0 to 1). Faster than that the brakes slow it down first
   c.burn = clamp(c.burn + (k.gas && k.brake && !k.hand && !c.side && !c.spun && v < BURN_FROM ? dt / 0.3 : -dt / 0.25), 0, 1);
+  // Donut: steering in a standing burnout swings the tail around the front wheels, which stay where they are (whirl: radians a second)
+  c.whirl += (c.steer * c.burn * DONUT * max(0, 1 - v / 3) - c.whirl) * soft(4); const front = c.spec.base - c.spec.rear, was = c.a; c.h += c.whirl * dt; c.a = c.h + c.b; c.x -= front * (sin(c.a) - sin(was)); c.z -= front * (cos(c.a) - cos(was));
   let push = k.gas * T.power * min(PULL, POWER / max(v, 1)); if (c.v < 0 && k.gas) push = 14;
   c.still = k.hand && !c.side ? c.still + dt : 0; const bitten = k.hand ? min(clamp((v - SLOWEST) / (HAND_FROM - SLOWEST), 0, 1), clamp((0.45 - c.still) / 0.2, 0, 1)) : 1; c.free = !!c.spun || bitten < 0.5 || c.burn > 0.5; // slow, or held without drifting: the handbrake wins and the gas only revs the engine
   const back = k.brake && !k.gas && c.v <= 0.3; if (back) push -= c.v > -7 ? 5 * k.brake : 0; push *= c.spun ? 0 : bitten * (1 - c.burn);

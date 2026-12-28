@@ -13,7 +13,7 @@ export function makeViews(camera, road, height) {
     const p = road.point(s); for (const k of [0.3, 0.5, 0.7]) { const x = p[0] + (q.x - p[0]) * k, z = p[2] + (q.z - p[2]) * k; let near = 1e9; for (let i = 0; i <= 12; i++) { const r = road.point(s + (q.s - s) * i / 12); near = min(near, hypot(r[0] - x, r[2] - z)); } if (near > road.halfAt(s) + 2.5) return false; } return true; }
   const next = (s, way) => { let q; for (let far = 42; far > 12; far -= 6) { q = stand(road.loop ? s + way * far : max(5, min(road.length - 5, s + way * far))); if (open(q, s)) break; } return q; };
   function beside(c, at) {
-    const t = road.dir(c.s), way = sin(c.h) * t[0] + cos(c.h) * t[1] < 0 ? -1 : 1, gone = post ? (c.s - post.s) * way : 99; if (gone > 22 || gone < -80 || gone > 6 && !open(post, c.s)) post = next(c.s, way);
+    const t = road.dir(c.s), way = sin(c.h) * t[0] + cos(c.h) * t[1] < 0 ? -1 : 1, gone = post ? (c.s - post.s) * way : 99; if (!post || Math.abs(c.whirl || 0) < 0.1) if (gone > 22 || gone < -80 || gone > 6 && !open(post, c.s)) post = next(c.s, way);
     camera.position.set(post.x, post.y, post.z); camera.lookAt(aim.copy(at).setY(at.y + 0.7)); camera.fov = max(20, min(60, atan(5 / hypot(at.x - post.x, at.z - post.z)) * 360 / PI));
   }
   const SEE = { behind: null, hood: ride(1.35, 0.45, 0.09), bumper: ride(0.62, 2.2, 0.03), high: around(12, 6.5, 5), road: beside }, back = around(-7.5, 1.7, 0);

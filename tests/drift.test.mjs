@@ -62,6 +62,20 @@ test('gas and brake together: a burnout. The car stands, the rear wheels spin on
   }
   const c = at(0); drive(c, 1, () => ({ brake: 1 })); assert.ok(c.v < -3 && c.burn === 0, 'the brake alone still drives backwards'); const d = drifting(); drive(d, 0.3, () => ({ gas: 1, brake: 1 }), c => assert.equal(c.burn, 0)); assert.equal(d.side, 1);
 });
+test('steering in a burnout: a donut around the front wheels to that side, it ends when the brake is let go, and at speed there is none', () => {
+  for (const kind of Object.keys(CAR)) for (const side of [1, -1]) {
+    const c = newDrift(3, 5, 0.4, 0, kind), f = c.spec.base - c.spec.rear, nose = () => [c.x + f * Math.sin(c.a), c.z + f * Math.cos(c.a)], [x, z] = nose(), keys = () => ({ gas: 1, brake: 1, steer: side }); drive(c, 6, keys, () => assert.ok(Math.hypot(nose()[0] - x, nose()[1] - z) < 0.01 && c.v === 0)); const turns = (c.a - 0.4) * side / 2 / Math.PI; assert.ok(turns > 1.8 && turns < 3, `${kind} ${turns}`);
+    drive(c, 1.5, () => ({ gas: 1 })); assert.ok(Math.abs(c.whirl) < 0.02 && kmh(c) > 25 && c.b === 0, `${c.whirl}`);
+  }
+  drive(at(44), 0.3, () => ({ gas: 1, brake: 1, steer: 1 }), c => assert.equal(c.whirl, 0));
+});
+test('in a donut the camera stays, and after it comes back behind the car', async () => {
+  const { makeDriftCamera } = await import('../src/drift/camera.js'), { PerspectiveCamera } = await import('../lib/three.module.min.js'), off = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); let fast = 0;
+  for (let held = 2; held < 4.6; held += 0.2) { const eye = new PerspectiveCamera(), chase = makeDriftCamera(eye), c = at(0), way = () => Math.atan2(c.x - eye.position.x, c.z - eye.position.z); let old = null; chase.update(c, c, 1 / 60); // let go at every angle
+    drive(c, held, () => ({ gas: 1, brake: 1, steer: 1 }), c => { chase.update(c, c, 1 / 60); assert.ok(off(way()) < 0.3, `turned ${way()}`); });
+    drive(c, 3, () => ({ gas: 1 }), c => { chase.update(c, c, 1 / 60); if (old !== null) fast = Math.max(fast, off(way() - old) * 60); old = way(); }); assert.ok(off(way() - c.h) < 0.05, `${off(way() - c.h)}`); }
+  assert.ok(fast < 6, `comes back at ${fast} rad/s`); console.log('camera comes back at', fast);
+});
 test('random keys for ten minutes: never past the limit, never a broken number', () => {
   let seed = 7, k = OFF; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   drive(at(60), 600, () => { if (rnd() < 0.06) k = { gas: +(rnd() < 0.7), brake: +(rnd() < 0.12), steer: Math.floor(rnd() * 3) - 1, hand: rnd() < 0.12 }; return k; }, c => { assert.ok([c.x, c.z, c.a, c.v, c.b, c.vx, c.vy, c.wheel, c.w].every(Number.isFinite)); assert.ok(c.spun || Math.abs(angle(c)) <= TUNE.max + 0.01); });
