@@ -166,6 +166,8 @@ Phone: `src/ui/touch.js` lays buttons over the picture that press the same keys 
 
 Map screen: `src/ui/maps.js`. A new map is one line in `MAPS` and six pictures in `assets/maps` (320 x 180, map-season-sky). The browser remembers the map under `touge-map`; choosing another one loads the page again.
 
+Shadow of the cars: `shadows` in `src/look/pixel.js` draws the whole car in one piece (`shape` in `src/game/ghost.js`) from the sun into a small picture, new for every picture of the game. It costs nothing that can be measured (6.8 ms a picture with and without, weak chip, phone size), so there is no setting for it.
+
 Burnout: gas and brake together, below 45 km/h and not drifting. The front brakes hold the car, the rear wheels spin on the limiter (`c.burn` in `src/drift/drift.js`, 0 to 1), and the smoke is thrown back and out.
 
 Panel lines: door, bonnet, boot, bumpers and fuel cap, one pixel wide in a darker tone of the paint, weaker far away (`src/look/seams.js`). The bodies are one smooth skin, so the lines are written by hand for each car. A new car needs its own entry there.
