@@ -1,5 +1,5 @@
 // Everything you see of road and ground: asphalt, gutters, walls, rails, verges, slopes and far mountains, in one material.
-import * as THREE from '../../lib/three.module.min.js'; import { pixelate, ID } from '../look/pixel.js'; import { VERGE, noise } from './land.js'; import { PARK, BRIDGE } from '../rules/road.js'; import { TILE, tilesOf } from './places.js';
+import * as THREE from '../../lib/three.module.min.js'; import { pixelate, ID } from '../look/pixel.js'; import { VERGE, noise } from './land.js'; import { TILE, tilesOf } from './places.js';
 const { max, min, abs, floor, ceil, hypot } = Math;
 export const GRASS = `vec2 grass(vec2 p){ float g = noise(p * 0.3), q = noise(p * 1.1 + 9.0); return vec2(${ID.spring}, 2.7 + (g > 0.6 ? 0.8 : g < 0.36 ? -0.7 : 0.0) + (q > 0.7 ? 0.5 : 0.0)); } // the same for ground and blades, so they melt together`;
 const HEADER = `${GRASS}
@@ -42,7 +42,7 @@ else { more = 0.0; st = vec2(${ID.snow}, 3.35 + (small > 0.62 ? 0.4 : small < 0.
 if (kind < 4.5 && sunny > 0.5 && uWet < 0.5 && length(vW - cameraPosition) < 22.0 && hash(floor(p * 13.0)) > 0.996) st.y = 5.5; // a few grains shine in the sun`;
 export const streetMaterial = (side = THREE.DoubleSide) => pixelate(new THREE.MeshStandardMaterial({ side, shadowSide: THREE.DoubleSide }), { vary: 'attribute vec4 way; attribute float pink; varying vec4 vWay; varying float vPink;', bend: 'vWay = way; vPink = pink;', head: HEADER, seat: SEAT, snow: SNOWED });
 
-class Pile { // many strips in one mesh
+export class Pile { // many strips in one mesh
   p = []; n = []; w = []; k = []; i = [];
   strip(rows, way, pinkAt, flip) { // rows of points; way(row, column) gives the four numbers for the shader
     const W = rows[0].length, first = this.p.length / 3, v = rows.flat(), nor = v.map(() => [0, 0, 0]); for (let a = 0; a < rows.length - 1; a++) for (let b = 0; b < W - 1; b++) { const q = a * W + b, t = flip ? [q, q + W, q + 1, q + 1, q + W, q + W + 1] : [q, q + 1, q + W, q + W, q + 1, q + W + 1];
@@ -51,7 +51,7 @@ class Pile { // many strips in one mesh
   mesh(m) { const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['way', this.w, 4], ['pink', this.k, 1]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); g.setIndex(this.i); g.computeBoundingSphere(); const o = new THREE.Mesh(g, m); o.receiveShadow = true; return o; }
 }
 export function makeStreet(scene, road, land, material, pinkAt, from, to, spots) {
-  const span = s => s > BRIDGE.s0 && s < BRIDGE.s1, gap = (s, side) => span(s) || spots.some(p => p.gap && p.side === side && abs(p.s - s) < p.gap);
+  const PARK = road.park, BRIDGE = road.bridge, span = s => s > BRIDGE.s0 && s < BRIDGE.s1, gap = (s, side) => span(s) || spots.some(p => p.gap && p.side === side && abs(p.s - s) < p.gap);
   const PART = 180, posts = [], banks = [], rowsOf = (a, b) => { const r = []; for (let s = a; s <= b + 0.01; s += 2) r.push(min(s, road.length - 0.01)); return r; }, P = (s, side, e, y) => { const h = road.halfAt(s), q = road.point(s, side * (h + e)); q[1] = road.height(s, side * h) + y; return q; };
   for (let a = from; a < to; a += PART) { const S = rowsOf(a, min(to, a + PART)), pile = new Pile(), high = new Pile(), park = S.some(s => s > PARK.s0 - 2 && s < PARK.s1 + 2);
     pile.strip(S.map(s => [-1, -0.5, 0, 0.5, 1].map(k => road.point(s, -k * road.halfAt(s)))), (i, j) => [0, -(j / 2 - 1) * road.halfAt(S[i]), S[i], road.halfAt(S[i])], pinkAt);

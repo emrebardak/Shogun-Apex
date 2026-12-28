@@ -6,10 +6,10 @@ const { PI, sin, cos, min, hypot } = Math, SIZE = 124, MID = SIZE / 2, DOWN = 86
 export const turned = (h, k = 1) => [-k * cos(h), -k * sin(h), k * sin(h), -k * cos(h)];
 
 export function makeMap(road) {
-  const map = small('map', SIZE, SIZE), g = map.el.getContext('2d'), end = road.length - 1; map.el.style.left = '20px'; map.el.style.bottom = '16px';
+  const map = small('map', SIZE, SIZE), g = map.el.getContext('2d'), end = road.loop ? road.length : road.length - 1; map.el.style.left = '20px'; map.el.style.bottom = '16px';
   const line = (from, to) => { const out = []; for (let a = from; a < to; a += PIECE) { const path = new Path2D(), b = min(to, a + PIECE); for (let s = a; ; s = min(b, s + 4)) { const q = road.point(s, 0); path.lineTo(q[0], q[2]); if (s >= b) break; } out.push({ path, mid: road.point((a + b) / 2, 0) }); } return out; }, all = line(0, end); /* in pieces: only those near the car are drawn, the whole road costs 1 ms more */ let run = null, way, goal;
   return { el: map.el, update(c, r) { // the car and the run
-    if (r !== run) { run = r; way = line(r.from, min(r.to, end)); goal = r.to < end ? road.point(r.to, 0) : null; }
+    if (r !== run) { run = r; way = road.loop ? all : line(r.from, min(r.to, end)); goal = r.to < road.end ? road.point(r.to, 0) : null; }
     const [a, b, d, e] = turned(c.h, SCALE), put = (x, z) => [MID + a * (x - c.x) + d * (z - c.z), DOWN + b * (x - c.x) + e * (z - c.z)], draw = (pieces, wide, color) => { g.lineWidth = wide / SCALE; g.strokeStyle = color; for (const p of pieces) if (hypot(p.mid[0] - c.x, p.mid[2] - c.z) < FAR) g.stroke(p.path); };
     map.clear(); map.disc(MID, MID, MID - 1); g.save(); g.beginPath(); g.arc(MID, MID, MID - 5, 0, 2 * PI); g.clip(); g.lineJoin = g.lineCap = 'round';
     g.setTransform(a, b, d, e, ...put(0, 0)); draw(all, 4, LILAC); draw(way, 5, CREAM); g.resetTransform();

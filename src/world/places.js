@@ -1,6 +1,5 @@
 // Where trees, bushes and poles stand, so that nothing grows into anything else. No graphics in here.
-import { noise, seeded } from './land.js'; import { PARK } from '../rules/road.js';
-const { sin, cos, PI, max, min, floor, hypot, atan2 } = Math;
+import { noise, seeded } from './land.js'; const { sin, cos, PI, max, min, floor, hypot, atan2 } = Math;
 export const POLE = 11.4; // height of the poles: their wires hang above the cherry trees
 export function polesOf(road, land, from, to, spots) { // poles on the side of the hill, about every 31 m. chain: false where the wires stop
   const out = []; let old = null; for (let k = from + 12; k < to - 5; k += 31) { let s = k; while (s < k + 14 && !isClear(spots, ...[1, -1].flatMap(d => { const q = road.point(s, d * (road.halfAt(s) + 2.9)); return d === (land.wallAt(s, 1) >= land.wallAt(s, -1) ? 1 : -1) ? [q[0], q[2]] : []; }), 0.5)) s += 2; const hill = land.wallAt(s, 1) >= land.wallAt(s, -1) ? 1 : -1, side = old && land.wallAt(s, hill) < 0.6 ? old.side : hill, q = road.point(s, side * (road.halfAt(s) + 2.9)), p = [q[0], land.height(q[0], q[2]), q[2]], t = road.dir(s); if (land.outside(p[0], p[2]) < 2.4) { old = null; continue; } const now = { side, p, a: atan2(t[0], t[1]), chain: !!old && hypot(p[0] - old.p[0], p[2] - old.p[2]) < 40 }; now.s = s; out.push(now); old = now; }
@@ -41,7 +40,7 @@ export function makeRoom() {
 export const pillars = ([x, y, z, turn, size, kind], sizes) => { const m = sizes[kind], c = cos(turn), s = sin(turn); return [[x, z, 0.35 * size, y, y + m.low * size], [x + (m.x * c + m.z * s) * size, z + (m.z * c - m.x * s) * size, m.r * size, y + m.low * size, y + m.top * size]]; };
 // sizes: measured from the shapes. kinds: 0 1 cedars, 2 3 green, 4 red maple, 5 6 cherry
 export function placeTrees(road, land, box, from, to, sizes, poles, spots) {
-  const marks = []; for (let s = 0; s < road.length; s += 30) { const q = road.point(s); marks.push([q[0], q[2], s]); } const nearest = (x, z) => { let d = 1e9, s = 0; for (const m of marks) { const q = (m[0] - x) ** 2 + (m[1] - z) ** 2; if (q < d) { d = q; s = m[2]; } } return [Math.sqrt(d), s]; };
+  const PARK = road.park, marks = []; for (let s = 0; s < road.length; s += 30) { const q = road.point(s); marks.push([q[0], q[2], s]); } const nearest = (x, z) => { let d = 1e9, s = 0; for (const m of marks) { const q = (m[0] - x) ** 2 + (m[1] - z) ** 2; if (q < d) { d = q; s = m[2]; } } return [Math.sqrt(d), s]; };
   const part = s => s < 2600 ? 0 : s < 4900 ? 1 : s < 5800 ? 2 : 3; // the pass, the view, the hairpins, down to Ikaho
   const r = seeded(11), room = makeRoom(), cherry = [], close = [], away = [], bushes = [];
   for (const p of spots) for (const [x, z, R, top = 1e4] of p.clear) room.add([x, z, R, -1e4, top]); poles.forEach((p, i) => { room.add([p.p[0], p.p[2], 0.35, p.p[1] - 1, p.p[1] + POLE]); if (hasLamp(i)) { const l = lampOf(p); room.add([l.x, l.z, 0.9, l.y - 1.2, l.y + 0.7]); } if (p.chain) for (let f = 0; f <= 1; f += 0.08) { const w = wire(poles[i - 1], p, 0, f); room.add([w[0], w[2], 1, w[1] - 0.5, w[1] + 0.6]); } });

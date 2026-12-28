@@ -1,5 +1,6 @@
 node_modules/
 research/route/dem/
+research/circuit/dem/
 research/route/area.json
 research/route/env.json
 research/route/poi.json

@@ -1,6 +1,5 @@
 // A run as numbers: the borders of the road, points beside the rail, the clock and the sections. No graphics in here.
 import { runScore } from '../drift/score.js'; import { SNOW } from '../drift/drift.js';
-import { PARK } from '../rules/road.js';
 const { min, max, abs, sin, cos, exp, sqrt, hypot, atan2, PI } = Math, clamp = (v, a, b) => max(a, min(b, v)), wrap = a => atan2(sin(a), cos(a));
 
 const w = s => s; // marks a text for the language test
@@ -11,7 +10,7 @@ export const sectionAt = s => SECTIONS.findLastIndex(([, from]) => s >= from);
 const PARKED = { s0: 39, s1: 54, d0: 6.9, d1: 11.6 }, DEEP = 31; // the row of parked cars, and where the benches and machines begin
 // The nearest allowed place for a car that needs m metres to each side
 export function allowed(road, s, d, m) {
-  let q = road.hold(s, d, m) || { s, d }; q = { s: clamp(q.s, 6 + m, road.length - 8 - m), d: min(q.d, DEEP - m) };
+  let q = road.hold(s, d, m) || { s, d }; if (road.loop) return q; q = { s: clamp(q.s, 6 + m, road.length - 8 - m), d: min(q.d, DEEP - m) };
   const P = PARKED, out = [[q.s - (P.s0 - m), -1, 0], [P.s1 + m - q.s, 1, 0], [q.d - (P.d0 - m), 0, -1], [P.d1 + m - q.d, 0, 1]]; // how deep it stands in the row, from each side
   if (out.every(o => o[0] > 0)) { const [deep, a, b] = out.reduce((x, y) => y[0] < x[0] ? y : x); q = { s: q.s + a * deep, d: q.d + b * deep }; }
   return q;
@@ -30,8 +29,11 @@ export function border(c, road, dt) {
     }
     c.v -= Math.sign(c.v) * min(abs(c.v), (c.snow ? 5 : 3) * dt); c.touch = 0.4;
   }
-  c.s = at.s; c.d = at.d; c.y = road.height(at.s, at.d); c.gap = at.d > 0 && at.s > PARK.s0 && at.s < PARK.s1 ? 9 : road.halfAt(at.s) - abs(at.d) - m; return hard;
+  c.s = at.s; c.d = at.d; c.y = road.height(at.s, at.d); c.gap = at.d > 0 && at.s > road.park.s0 && at.s < road.park.s1 && !road.loop ? 9 : road.trackAt(at.s) - abs(at.d) - m;
+  if (road.loop) { c.gap += KERB; c.grass = clamp((abs(at.d) - road.trackAt(at.s) - KERB) / 1.2, 0, 1); if (c.grass) c.v -= Math.sign(c.v) * min(max(0, abs(c.v) - 6), c.grass * 7 * dt); if (c.gap < -1.3) c.gap = 9; } // on a circuit the kerb is the rail that counts for points; beyond it lies grass, which slows down to walking pace, never to a stop
+  return hard;
 }
+export const KERB = 0.9; // m
 export const HARD = 5; // m/s into the border that costs the open chain
 
 // The points of score.js, more of them close to the rail, and none left of the open chain after a hard hit
@@ -60,6 +62,6 @@ export const goalsOf = (id, kind, snow = false) => (GOALS[id] || []).map(v => (k
 
 // Keeps the car in its lane by itself: after the finish, and as the driver in the tests. top: m/s
 export function follow(c, road, top = 30) {
-  const p = road.point(min(road.length - 1, c.s + 5 + abs(c.v) * 0.5)), steer = clamp(wrap(atan2(p[0] - c.x, p[2] - c.z) - c.h) * 2.4, -0.68, 0.68); let v = top; const g = c.snow ? SNOW.snowGrip / 100 : 1, b = c.snow ? SNOW.snowStop / 100 : 1; // below 0.7: never starts a drift
-  for (let a = 0; a < 70; a += 4) v = min(v, sqrt(6.5 * g / max(1e-4, abs(road.bendAt(min(road.length - 1, c.s + a)))) + 12 * b * a)); return { gas: +(c.v < v), brake: +(c.v > v + 1), steer, hand: false };
+  const p = road.point(min(road.end, c.s + 5 + abs(c.v) * 0.5)), steer = clamp(wrap(atan2(p[0] - c.x, p[2] - c.z) - c.h) * 2.4, -0.68, 0.68); let v = top; const g = c.snow ? SNOW.snowGrip / 100 : 1, b = c.snow ? SNOW.snowStop / 100 : 1; // below 0.7: never starts a drift
+  for (let a = 0; a < 70; a += 4) v = min(v, sqrt(6.5 * g / max(1e-4, abs(road.bendAt(min(road.end, c.s + a)))) + 12 * b * a)); return { gas: +(c.v < v), brake: +(c.v > v + 1), steer, hand: false };
 }
