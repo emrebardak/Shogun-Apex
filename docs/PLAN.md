@@ -208,19 +208,23 @@ Not built: dust and a sound of its own on grass, other cars.
 
 ## 12. The city (begun on 2026-12-28, not in the game yet)
 
-A free-roam map after a sketch by the owner: a night city with a ring road, five roundabouts, a neon centre, an old town, a river with bridges, a big parking area, factories and a road up a mountain. About 2.5 km wide, the ring is 6.7 km. The robot of the test needs 4 minutes for one lap.
+A free-roam map after a sketch by the owner: a night city with a ring road, a neon centre, an old town, a river with bridges, a gas station with a small parking area, factories and a road up a mountain. About 2.5 km wide, the ring is 6.3 km. The robot of the test needs less than 3 minutes for one lap.
 
 **Decided by the owner on 2026-12-28:** Japanese look instead of a European one. The old town has about half the streets of the sketch, and wider ones. Wide crossings. The river flows on under the ring in the east. Of the roads that leave the map some are gone, the others end at road works. No waterfall. Nothing is built outside the ring except the mountain road: only light ground there.
 
+**After the first look, the same day:** the ring is an elevated road with real junctions, no roundabouts. No houses along it. The parking area was much too big: now a gas station with a small one beside it. Heavy models are not used.
+
+**The ring:** 8 m high on pillars, 17 m wide. Below it runs a normal street, as below the city expressways of Tokyo, so every street of the city stays connected. Four exits to the city (north, east, south, west) are diamonds: ramps on both outer edges that come down beside the ring and end just before the big street that crosses there. In the north-east and south-west a road leaves the city: both are trumpets, with the bridge at 16 m and a loop of 270 degrees with a radius of 36 m. Behind them the road ends at road works. Diamond and trumpet are the usual types in Japan; all measures are our own, made for drifting.
+
 **Order of work:**
-1. (built) **Grey city**, `tools/city.html`: streets, walls and boxes, to feel size and corners. Flat everywhere, also the mountain road; two gates show where the tunnel will be.
+1. (built) **Grey city**, `tools/city.html`: streets, walls and boxes, to feel size and corners. The ground is flat, also the mountain road, which goes below the ring for now.
 2. Neon centre with the full look, and a check that it stays fast.
 3. Old town, river, factories, homes.
-4. Mountain road with its heights, and the tunnel. The ring goes under the mountain road there, so a place needs a height as well to find its street.
+4. Mountain road with its heights, and the tunnel of the ring through the mountain.
 5. Light ground outside, road works, then rain and winter, and the city as a third map in the game.
 
 **Models from the owner** (82 files in `incoming/city` of the main folder, looked through on 2026-12-28, none used yet): good and light are the office, the shop with offices, the flats, the glass tower, the torii, parked cars, cones and small street things. The convenience store, the laundry and the capsule hotel fit best but need fewer triangles. No wooden houses, factories, lamps or vending machines among them: those are built in code. The files say nothing about a licence, so where each one comes from has to be known before it goes into this public repository.
 
 Not planned for now: traffic, streets over streets inside the city, parking on several floors.
 
-**How it works:** `src/rules/city.js` has the streets in pixels of the sketch; `K` (metres for a pixel) makes the city bigger or smaller while the streets keep their width. A car may be wherever it is near enough to a piece of a street, so crossings need no rule of their own. `walls()` in `src/game/run.js` keeps it there, with the same feel for a hit as on the other maps. `tests/city.test.mjs` checks that every street can be reached and that no house stands on one.
+**How it works:** `src/rules/city.js` has the streets in pixels of the sketch; `K` (metres for a pixel) makes the city bigger or smaller while the streets keep their width. A car may be wherever it is near enough to a piece of a street, so crossings need no rule of their own. Every point of a street has a height, and only pieces within 2 m of the height of the car count, so one road can run above another. `walls()` in `src/game/run.js` keeps it there, with the same feel for a hit as on the other maps. `tests/city.test.mjs` checks that every street can be reached and that no house stands on one.
