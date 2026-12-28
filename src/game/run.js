@@ -38,7 +38,7 @@ function strike(c, dx, dz, soft, dt) {
 // The same as border, for the city: many streets instead of one road (src/rules/city.js)
 export function walls(c, city, dt) {
   c.hit = max(0, c.hit - 2 * dt); c.touch = max(0, (c.touch || 0) - dt); c.gap = 9; let hard = 0; const q = city.hold(c.x, c.z, 2.17, c.y), l = q ? hypot(q[0] - c.x, q[1] - c.z) : 0; // 2.17: when it stands across
-  if (l > 1e-6) { const m = 0.92 + 1.25 * abs(sin(c.a) * (q[0] - c.x) + cos(c.a) * (q[1] - c.z)) / l, p = city.hold(c.x, c.z, m, c.y); if (p && hypot(p[0] - c.x, p[1] - c.z) > 1e-4) hard = strike(c, p[0] - c.x, p[1] - c.z, 1, dt); c.gap = max(0, city.room(c.x, c.z, c.y) - m); }
+  if (l > 1e-6) { const m = 0.92 + 1.25 * abs(sin(c.a) * (q[0] - c.x) + cos(c.a) * (q[1] - c.z)) / l, p = city.hold(c.x, c.z, m, c.y); if (p && hypot(p[0] - c.x, p[1] - c.z) > 1e-4) hard = strike(c, p[0] - c.x, p[1] - c.z, 1, dt); c.gap = max(0, city.wall(c.x, c.z, c.y)[0] - m); }
   c.y = city.height(c.x, c.z, c.y);
   return hard;
 }
