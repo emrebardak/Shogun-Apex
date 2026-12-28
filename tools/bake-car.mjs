@@ -1,6 +1,6 @@
 // Turns a car file from somewhere into a car of the game: names, size, direction and wheel centres as in docs/CAR-MODEL-GUIDE.md.
-//   node tools/bake-car.mjs [list | wheels | r34 | ae86 | s14 | rx7]     nothing: all of them. rx7: also the BRZ, it wears the same wheels. list: only show the colours of the AE86 file and where they are
-import { read, box, move, pieces, slab, write, copy, FIT, roof, fitWheel, sub, cross, unit } from './car-kit.mjs';
+//   node tools/bake-car.mjs [list | wheels | r34 | ae86 | s14 | rx7 | beetle]     nothing: all of them. rx7: also the BRZ, it wears the same wheels. list: only show the colours of the AE86 file and where they are
+import { read, box, move, pieces, slab, write, copy, FIT, roof, fitWheel, sub, cross, unit, COLOUR } from './car-kit.mjs';
 function fit(T, isWheel, length) { // true size, front to +Z, tyres on the ground, 0 in the middle between the axles
   let b = box(T); const s = length / (b.hi[2] - b.lo[2]); move(T, p => p.map(v => v * s), v => v); const names = [...new Set(T.filter(isWheel).map(t => t.part.split('/').slice(0, isWheel.depth).join('/')))];
   const W = names.map(n => T.filter(t => isWheel(t) && t.part.startsWith(n))), mid = W.map(w => box(w).mid), low = Math.min(...W.map(w => box(w).lo[1])), z = (Math.max(...mid.map(m => m[2])) + Math.min(...mid.map(m => m[2]))) / 2, x = box(T).mid[0];
@@ -28,7 +28,7 @@ function ducktail(body, w, n = 16) { // a lip that grows out of the boot and fol
 }
 function dress(kind, T) { // its own spoiler and exhaust become parts, then the new ones are put on
   const extras = {}, { wing: [w, back], ...pipes } = FIT[kind];
-  for (const q of pieces(T.filter(t => t.to === 'body'))) { const { lo, hi, mid } = box(q), to = hi[2] < -1.6 && hi[1] > 0.95 ? 'spoiler' : hi[1] < 0.41 && lo[1] > 0.16 && hi[2] < 0.1 && lo[2] < -1.9 && Math.abs(mid[0]) > 0.2 && Math.abs(mid[0]) < 0.75 && hi[0] - lo[0] < 0.3 ? 'exhaust' : ''; if (to) for (const t of q) t.to = to; }
+  if (!T.some(t => t.to === 'exhaust')) for (const q of pieces(T.filter(t => t.to === 'body'))) { const { lo, hi, mid } = box(q), to = hi[2] < -1.6 && hi[1] > 0.95 ? 'spoiler' : hi[1] < 0.41 && lo[1] > 0.16 && hi[2] < 0.1 && lo[2] < -1.9 && Math.abs(mid[0]) > 0.2 && Math.abs(mid[0]) < 0.75 && hi[0] - lo[0] < 0.3 ? 'exhaust' : ''; if (to) for (const t of q) t.to = to; }
   const body = T.filter(t => t.to === 'body');
   for (const [k, W] of Object.entries(wings)) { const N = copy(W); move(N, p => [p[0] * w, p[1] * w, p[2] * w], v => v); const z = back - (k === 'gt' ? 0.14 : 0.09) - box(N).lo[2]; move(N, p => [p[0], p[1], p[2] + z], v => v);
     const feet = N.flatMap(t => t.p).filter(p => p[1] < 0.02), gaps = feet.map(p => roof(body, p[0], p[2]) - p[1]).filter(v => v > 0.3), y = Math.min(...gaps) - 0.004; if (!gaps.length) throw Error(kind + ': no body under the wing'); move(N, p => [p[0], p[1] + y, p[2]], v => v); T.push(...N); }
@@ -96,4 +96,9 @@ if (want('rx7')) { // BRZ type: "VEHICLE - SUBARU BRZ ROCKET BUNNY" by thcyrax, 
   // its own wheels are plain discs: the ones of the RX7 type take their place, tyre on tyre, outer side level with the old one
   const own = T.filter(t => t.to), corner = t => t.to.slice(-2); T = T.filter(t => !t.to); for (const k of ['FL', 'FR', 'RL', 'RR']) { const a = box(own.filter(t => corner(t) === k)), W = structuredClone(spare.filter(t => corner(t) === k)), b = box(W.filter(t => t.mat === 'tyre')), s = (a.hi[1] - a.lo[1]) / (b.hi[1] - b.lo[1]), out = a.mid[0] > 0 ? 'hi' : 'lo'; move(W, p => [(p[0] - b[out][0]) * s + a[out][0], (p[1] - b.mid[1]) * s + a.mid[1], (p[2] - b.mid[2]) * s + a.mid[2]], v => v); T.push(...W); }
   finish('brz', T);
+}
+if (want('beetle')) { // Beetle type: made by the owner of this game, already as in docs/CAR-MODEL-GUIDE.md. It has no brakes, so it gets the ones of the RX7 type
+  const T = read('incoming/CarModeling/Bettle/beetle.glb'), of = (list, k) => list.filter(t => t.to === k); for (const t of T) { const n = t.part.split('/').find(s => /^(wheel_|spoiler|exhaust)/.test(s)); t.to = n ?? 'body'; if (t.mat === 'rim') t.mat = 'dark'; } COLOUR.light_tail = [1, 0.2, 0.12]; // last in this file: brighter, or they would disappear in its red paint
+  const R = read('assets/cars/rx7.glb', false); for (const t of R) t.to = t.part; for (const k of ['FL', 'FR', 'RL', 'RR']) { const a = box(of(T, 'wheel_' + k)), b = box(of(R, 'wheel_' + k)), C = of(R, 'caliper_' + k), s = (a.hi[1] - a.lo[1]) / (b.hi[1] - b.lo[1]); move(C, p => p.map((v, i) => (v - b.mid[i]) * s + a.mid[i]), v => v); T.push(...C); }
+  finish('beetle', T);
 }

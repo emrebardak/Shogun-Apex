@@ -1,6 +1,6 @@
 # Shōgun Apex
 
-A real mountain road in Japan, Mount Haruna, in the browser: a drift game in 3D pixel art, in spring or in snowy winter, at sunset, at night, in rain or in snowfall. Four cars, the whole 7.7 km downhill or one half of it for time and points, free drive, five cameras and a free one, replays with slow motion, a ghost of your fastest run, and a garage with an old cherry tree where cars get their colour, wheels, spoiler and exhaust. Sunset, night or rain, with music. English and Turkish, keyboard, desktop only. See [docs/PLAN.md](docs/PLAN.md).
+A real mountain road in Japan, Mount Haruna, in the browser: a drift game in 3D pixel art, in spring or in snowy winter, at sunset, at night, in rain or in snowfall. Five cars, the whole 7.7 km downhill or one half of it for time and points, free drive, five cameras and a free one, replays with slow motion, a ghost of your fastest run, and a garage with an old cherry tree where cars get their colour, wheels, spoiler and exhaust. Sunset, night or rain, with music. English and Turkish, keyboard, desktop only. See [docs/PLAN.md](docs/PLAN.md).
 
 ```
 npm run dev     # then open http://localhost:8125   (needs Node 22 or newer, nothing to install)
@@ -16,6 +16,7 @@ npm test        # road, ground, trees, languages, drift, smoke, parts, garage, r
 - AE86 type: ["Toyota AE86"](https://poly.pizza/m/ZEFWmOPSgh) by IvOfficial, CC BY 3.0, changed (lettering removed, headlights raised)
 - S14 type: ["Nissan Silvia S14"](https://sketchfab.com/3d-models/nissan-silvia-s14-f1a862c07b9048f0bcee641d13643bec) by Garage K, CC BY 4.0, changed (badge removed, wheels separated)
 - RX7 type: ["Mazda RX7 Stylised"](https://sketchfab.com/3d-models/mazda-rx7-stylised-898e9be8c8964f6298188a2901216e80) by SheldonJ99, CC BY 4.0, changed (wheels separated, colours)
+- Beetle type: modelled by the owner of this game from their own photos, with the brakes of the RX7 type
 - BRZ type: ["VEHICLE - SUBARU BRZ ROCKET BUNNY"](https://sketchfab.com/3d-models/vehicle-subaru-brz-rocket-bunny-1563ba1fc4594e4298ac79cb376bbbbb) by thcyrax, **Sketchfab Standard licence, not CC BY: see docs/PLAN.md section 8**, not in the game, only in the test world, changed (plate emptied, wheels of the RX7 type)
 - Mesh wheel: ["BBS RS"](https://sketchfab.com/3d-models/bbs-rs-3f63962286f140d6bc19786767e25aac) by Lauri Grekula, CC BY 4.0, changed (logos removed, plain colours, common size, backs left out)
 - Cross wheel: ["[FREE] BBS LM Gold Wheels - Low poly"](https://sketchfab.com/3d-models/free-bbs-lm-gold-wheels-low-poly-3aac505aa9484d088204fabef6a8a4c2) by WastingMyCars, CC BY 4.0, changed (logos removed, plain colours, common size, backs left out)

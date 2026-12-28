@@ -1,6 +1,6 @@
 # Where the sounds come from
 
-The engines of the Suzume, Raijin and Kitsune, the idles of these three and of the Hotaru, the blow-offs of the Raijin and the Kitsune and the bangs of the Kitsune and the Hotaru are recordings by the owner of this game. All others are from [Freesound](https://freesound.org), fetched as the site's MP3 previews. `tools/bake-car-sound.mjs` cuts and changes them.
+The engines of the Suzume, Raijin, Kitsune and Kabuto, the idles of these four and of the Hotaru, the blow-offs of the Raijin (the Kabuto has them too) and the Kitsune and the bangs of the Kitsune and the Hotaru are recordings by the owner of this game. All others are from [Freesound](https://freesound.org), fetched as the site's MP3 previews. `tools/bake-car-sound.mjs` cuts and changes them.
 
 | Used for | Recording | By | Licence |
 |---|---|---|---|
@@ -11,7 +11,7 @@ The engines of the Suzume, Raijin and Kitsune, the idles of these three and of t
 | Tsubame BX idle | [WRX - Exhaust sounds](https://freesound.org/s/273334/) | ulose2piranha | CC0 |
 | Blow-off of the Suzume and Hotaru | [Turbo Spooling and Blow Off](https://freesound.org/s/659544/) | EwanPenman11 | CC0 |
 | Tyres | [Chrysler LHS tire squeal 04](https://freesound.org/s/71739/) | audible-edge | CC0 |
-| Bangs of the Suzume, Raijin and Tsubame | [Audi R8 Idling Reving Backfire](https://freesound.org/s/457733/) | Jonas_Jocys | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed |
+| Bangs of the Suzume, Raijin, Kabuto and Tsubame | [Audi R8 Idling Reving Backfire](https://freesound.org/s/457733/) | Jonas_Jocys | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed |
 | Two of the bangs | [car pass by - afterfire crackle-tune crackle map anti-lag street](https://freesound.org/s/873008/) | klankbeeld | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed |
 
 The CC BY and Sampling Plus recordings must stay credited wherever the game is published. The Sampling Plus one (rotary engine.wav) may not be used in advertising.
