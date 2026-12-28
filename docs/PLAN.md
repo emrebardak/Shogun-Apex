@@ -164,6 +164,8 @@ Car parts: wheels, spoiler and exhaust for each car (`PARTS` in `src/drift/car-m
 
 Phone: `src/ui/touch.js` lays buttons over the picture that press the same keys as a keyboard, so nothing else knows about fingers. The arrows are one pad (the thumb may slide between them), a thumb between Brake and Gas presses both. Phones start with fine pixels (`pixel: 1`); when pictures come late the pixels grow (`coarser` in `src/look/pace.js`), then it draws 30 a second. A phone also gets real trees and grass only closer by, a new shadow picture less often, dials without the pixel filter (reading a picture back can stop a phone) and simpler sound directions. What the car does reaches the sound thread as numbers (`parameters`), never as messages: those can wait in a row, and then the engine is heard late. Lying down only. An iPhone gives a page no full screen and no volume of a player, `src/music.js` goes around the second.
 
+Map screen: `src/ui/maps.js`. A new map is one line in `MAPS` with `ready: true` and six pictures in `assets/maps` (320 x 180, map-season-sky). The browser remembers the map under `touge-map`; choosing another one loads the page again.
+
 Burnout: gas and brake together, below 45 km/h and not drifting. The front brakes hold the car, the rear wheels spin on the limiter (`c.burn` in `src/drift/drift.js`, 0 to 1), and the smoke is thrown back and out.
 
 Panel lines: door, bonnet, boot, bumpers and fuel cap, one pixel wide in a darker tone of the paint, weaker far away (`src/look/seams.js`). The bodies are one smooth skin, so the lines are written by hand for each car. A new car needs its own entry there.
