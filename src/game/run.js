@@ -7,6 +7,7 @@ export let RUNS = { upper: [w('Upper half'), 90, 3800], lower: [w('Lower half'),
 export let SECTIONS = [[w('The pass'), 0], [w('The view'), 2600], [w('The hairpins'), 4900], [w('Down to Ikaho'), 5800]]; // name, where it begins
 // The circuit has its own runs. The page is loaded again for another map, so this is called once at the start. The line of start and finish is at road.start; the sections are laps
 export function choose(road) {
+  if (road.city) { RUNS = { free: [w('Free drive'), 0, Infinity] }; SECTIONS = road.starts.map(([name, at], i) => [name, i, at]); GOALS = {}; return; } /* the city: nothing but driving. Its sections are the places to start at */
   if (!road.loop) return; const a = road.start, L = road.length; RUNS = { lap: [w('One lap'), a - 2.6, a + L], three: [w('Three laps'), a - 2.6, a + 3 * L], free: [w('Practice'), a - 2.6, Infinity] }; SECTIONS = [[w('Lap 1'), 0], [w('Lap 2'), a + L], [w('Lap 3'), a + 2 * L]];
   // a robot that only follows the track needs 57 s for one lap from standing; one that drifts every bend gets 20,000 to 25,000 points in three (tests/ring.test.mjs)
   GOALS = { lap: [-62, -56, -52], three: [8000, 16000, 26000] }; COLD = { lap: [-80, -73, -68], three: [6000, 12000, 20000] }; CLOCK = [{ lap: [-56, -51, -47.5], three: [-162, -149, -139] }, { lap: [-73, -67, -62.5], three: [-212, -197, -184] }]; } // COLD: on snow, where the robot needs 72 to 76 s for a lap
@@ -25,18 +26,31 @@ function push(q, s, P, m) { // out of something solid, the shortest way
   return q;
 }
 
+// The car stands in something solid: moves it out by dx dz, takes speed for the hit and turns it along the wall. Returns how fast it hit, m/s, or 0 for a light touch
+function strike(c, dx, dz, soft, dt) {
+  const l = hypot(dx, dz), nx = dx / l, nz = dz / l, vx = sin(c.h) * c.v, vz = cos(c.h) * c.v, into = -(vx * nx + vz * nz), hurt = into * soft; let hard = 0; c.x += dx; c.z += dz;
+  if (into > 0) {
+    if (!c.touch && hurt > 1.2) { hard = hurt; c.hit = min(1, hurt / 12); c.v *= 1 - 0.5 * c.hit; if (hurt > HARD) c.side = c.goal = 0; }
+    const turn = wrap(atan2(vx + nx * into, vz + nz * into) + (c.v < 0 ? PI : 0) - c.h) * (1 - exp(-14 * dt)); c.h += turn; if (!c.spun) c.b = wrap(c.b - turn); c.a = c.h + c.b; // it slides on along the border, the nose follows later
+  }
+  c.v -= Math.sign(c.v) * min(abs(c.v), (c.snow ? 5 : 3) * dt); c.touch = 0.4; return hard;
+}
+
+// The same as border, for the city: many streets instead of one road (src/rules/city.js)
+export function walls(c, city, dt) {
+  c.hit = max(0, c.hit - 2 * dt); c.touch = max(0, (c.touch || 0) - dt); c.gap = 9; let hard = 0; const q = city.hold(c.x, c.z, 2.17, c.y), l = q ? hypot(q[0] - c.x, q[1] - c.z) : 0; // 2.17: when it stands across
+  if (l > 1e-6) { const m = 0.92 + 1.25 * abs(sin(c.a) * (q[0] - c.x) + cos(c.a) * (q[1] - c.z)) / l, p = city.hold(c.x, c.z, m, c.y); if (p && hypot(p[0] - c.x, p[1] - c.z) > 1e-4) hard = strike(c, p[0] - c.x, p[1] - c.z, 1, dt); c.gap = max(0, city.wall(c.x, c.z, c.y)[0] - m); }
+  const on = c.left || 0; c.y = city.height(c.x + sin(c.h) * c.v * on, c.z + cos(c.h) * c.v * on, c.y); // the height of the place where the car is drawn, a little ahead of its last step: otherwise it shakes on a ramp
+  return hard;
+}
+
 // After every step of the car: find its place on the road and keep it inside. A light touch costs little speed, a hard hit up to half. Returns how fast it hit, m/s
 export function border(c, road, dt) {
   const soft = c.snow || road.loop ? 0.6 : 1; // a bank of snow lies in front of the rail, or tyres: a hit does less, but snow holds the car back
   c.hit = max(0, c.hit - 2 * dt); c.touch = max(0, (c.touch || 0) - dt);
   let at = road.find(c.x, c.z, c.s), hard = 0; const t = road.dir(at.s), lie = abs(sin(c.a) * t[1] - cos(c.a) * t[0]), m = 0.92 + 1.25 * lie, q = allowed(road, at.s, at.d, m);
   if (hypot(q.s - at.s, q.d - at.d) > 1e-4) {
-    const ds = q.s - at.s, dd = q.d - at.d, dx = t[0] * ds + t[1] * dd, dz = t[1] * ds - t[0] * dd, l = hypot(dx, dz), /* from the road's own directions: road.point() rounds a little differently, and for a light touch that difference would be the larger part */ nx = dx / l, nz = dz / l, vx = sin(c.h) * c.v, vz = cos(c.h) * c.v, into = -(vx * nx + vz * nz), hurt = into * soft; c.x += dx; c.z += dz; at = q;
-    if (into > 0) {
-      if (!c.touch && hurt > 1.2) { hard = hurt; c.hit = min(1, hurt / 12); c.v *= 1 - 0.5 * c.hit; if (hurt > HARD) c.side = c.goal = 0; }
-      const turn = wrap(atan2(vx + nx * into, vz + nz * into) + (c.v < 0 ? PI : 0) - c.h) * (1 - exp(-14 * dt)); c.h += turn; if (!c.spun) c.b = wrap(c.b - turn); c.a = c.h + c.b; // it slides on along the border, the nose follows later
-    }
-    c.v -= Math.sign(c.v) * min(abs(c.v), (c.snow ? 5 : 3) * dt); c.touch = 0.4;
+    const ds = q.s - at.s, dd = q.d - at.d, dx = t[0] * ds + t[1] * dd, dz = t[1] * ds - t[0] * dd; /* from the road's own directions: road.point() rounds a little differently, and for a light touch that difference would be the larger part */ hard = strike(c, dx, dz, soft, dt); at = q;
   }
   c.s = at.s; c.d = at.d; c.y = road.height(at.s, at.d); c.gap = at.d > 0 && at.s > road.park.s0 && at.s < road.park.s1 && !road.loop ? 9 : road.trackAt(at.s) - abs(at.d) - m;
   if (road.loop) { c.gap += KERB; c.grass = road.paved(at.s, at.d) ? 0 : clamp((abs(at.d) - road.trackAt(at.s) - KERB) / 1.2, 0, 1); if (c.grass) c.v -= Math.sign(c.v) * min(max(0, abs(c.v) - 6), c.grass * 7 * dt); if (c.gap < -1.3) c.gap = 9; } // on a circuit the kerb is the rail that counts for points; beyond it lies grass, which slows down to walking pace, never to a stop

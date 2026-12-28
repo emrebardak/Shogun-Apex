@@ -4,6 +4,7 @@ const w = s => s, el = (tag, set = {}, ...kids) => { const e = Object.assign(doc
 export const MAPS = { // the key is what the browser remembers and how the pictures in assets/maps are called: key-season-sky.webp
   haruna: { name: w('Mount Haruna'), text: w('Mountain road, 7.7 km downhill') },
   ring: { name: w('Kirifuri Circuit'), text: w('Drift track, 1 km a lap') },
+  city: { name: w('City'), text: w('Free drive in a night city') },
 };
 export const THEMES = [w('spring'), w('winter')].flatMap(season => ['sunset', 'night', 'rain'].map(sky => [season, sky]));
 export const chosen = key => Object.hasOwn(MAPS, key ?? '') ? key : 'haruna'; // which map a remembered key means

@@ -5,6 +5,7 @@ A drift game in 3D pixel art, in the browser, on two maps: a real mountain road 
 ```
 npm run dev     # then open http://localhost:8125   (needs Node 22 or newer, nothing to install)
                 # for checking only: http://localhost:8125/tools/debug.html has a mouse camera and a switch for the smoke
+                # the test city: http://localhost:8125/tools/city.html
 npm run bake    # only after changing where things grow: writes data/world.bin
 node tools/bake-circuit.mjs trees   # the same for the circuit: writes data/circuit/world.bin
 npm test        # road, ground, trees, languages, drift, smoke, parts, garage, runs, timing, cameras, replay, ghost, rear lights, panel lines, fingers, maps

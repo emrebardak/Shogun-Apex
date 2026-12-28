@@ -16,7 +16,13 @@ export function makeViews(camera, road, height) {
     const t = road.dir(c.s), way = sin(c.h) * t[0] + cos(c.h) * t[1] < 0 ? -1 : 1, gone = post ? (c.s - post.s) * way : 99; if (!post || Math.abs(c.whirl || 0) < 0.1) if (gone > 22 || gone < -80 || gone > 6 && !open(post, c.s)) post = next(c.s, way);
     camera.position.set(post.x, post.y, post.z); camera.lookAt(aim.copy(at).setY(at.y + 0.7)); camera.fov = max(20, min(60, atan(5 / hypot(at.x - post.x, at.z - post.z)) * 360 / PI));
   }
-  const SEE = { behind: null, hood: ride(1.35, 0.45, 0.09), bumper: ride(0.62, 2.2, 0.03), high: around(12, 6.5, 5), road: beside }, back = around(-7.5, 1.7, 0);
+  // The same in the city, where there is no one road: the next camera stands on the street the car drives to, where it can see it
+  function corner(c, at) {
+    const city = road.city, way = c.v < 0 ? -1 : 1, tx = sin(c.h) * way, tz = cos(c.h) * way, shut = (x, z) => [0.3, 0.5, 0.7].some(k => { const a = c.x + (x - c.x) * k, b = c.z + (z - c.z) * k, q = city.hold(a, b, 0.2, c.y); return q && hypot(q[0] - a, q[1] - b) > 1.5; }), gone = post ? (c.x - post.x) * tx + (c.z - post.z) * tz : 99;
+    if ((!post || abs(c.whirl || 0) < 0.1) && (gone > 22 || gone < -80 || shut(post.x, post.z))) for (let far = 42; far > 8; far -= 6) { let x = c.x + tx * far - tz * 5, z = c.z + tz * far + tx * 5; const q = city.hold(x, z, 0.6, c.y); if (q) [x, z] = q; post = { x, z, y: city.height(x, z, c.y) + 2.4 }; if (!shut(x, z)) break; }
+    camera.position.set(post.x, post.y, post.z); camera.lookAt(aim.copy(at).setY(at.y + 0.7)); camera.fov = max(20, min(60, atan(5 / hypot(at.x - post.x, at.z - post.z)) * 360 / PI));
+  }
+  const SEE = { behind: null, hood: ride(1.35, 0.45, 0.09), bumper: ride(0.62, 2.2, 0.03), high: around(12, 6.5, 5), road: road.city ? corner : beside }, back = around(-7.5, 1.7, 0);
   // Looks to the side by an angle, left is positive: around the car, or from the driver's place. The cameras beside the road stay as they are
   function turn(name, at, angle) { if (name === 'road' || abs(angle) < 0.002) return; if (name === 'hood' || name === 'bumper') { camera.rotateY(angle); return; } const near = 1 - 0.25 * abs(sin(angle)); /* closer at the side, so it stays on the road */ eye.subVectors(camera.position, at).applyAxisAngle(UP, angle); eye.x *= near; eye.z *= near; camera.position.copy(at).add(eye); camera.rotateOnWorldAxis(UP, angle); }
   return { names: Object.keys(SEE), next, open, turn, reset() { post = null; },
