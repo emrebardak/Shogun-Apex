@@ -1,5 +1,5 @@
-// Cuts the car sounds out of real recordings:  node tools/bake-car-sound.mjs <folder from Freesound> <folder of our own> [only ae86, r34, s14, rx7, brz or extras]   (needs ffmpeg)
-// Freesound: named by their number, 191194.mp3 ..., see assets/sound/CREDITS.md. Our own: AE86, R34, S14 and Rx7 with their files
+// Cuts the car sounds out of real recordings:  node tools/bake-car-sound.mjs <folder from Freesound> <folder of our own> [only ae86, r34, s14, rx7, beetle, brz or extras]   (needs ffmpeg)
+// Freesound: named by their number, 191194.mp3 ..., see assets/sound/CREDITS.md. Our own: AE86, R34, S14, Rx7 and Beetle with their files
 // An engine loop at 5000 rpm is a piece of a full-throttle pull around 5000 rpm, bent to exactly 5000. The turns of the crankshaft
 // are followed through the whole pull, so every loop starts at the same place of the engine's cycle and they blend without wobble.
 import { execFileSync } from 'node:child_process'; import { writeFileSync, readFileSync, mkdirSync } from 'node:fs'; import { join } from 'node:path';
@@ -84,6 +84,10 @@ if (want('s14')) { // Kitsune 200: an S14, one slow pull from standing to the li
 if (want('rx7')) { // Hotaru R: chosen by ear by the owner. Up to 5000 a race car from the start line of a hillclimb (rotaries ran there, but which car is which is not named), the same one played faster above that, and up to the limiter more and more of a rotary from inside. Its idle is our own RX-7
   seed = 429911831; const race = biquad(load('100791'), 'high', 60, 0.7), hill = crisp(biquad(load('814880'), 'high', 45, 0.7), 3.2), soft = (l, f) => { l.data = biquad(biquad([...l.data, ...l.data], 'low', f, 0.7), 'low', f, 0.7).slice(l.data.length); return even(l, 0.13); }, blip = follow(hill, 82.4, 84.15, 83.5, 56, [2, 4, 6]), run = follow(hill, 85.5, 86.45, 86, 70.5, [2, 4, 6]), lift = follow(hill, 84.2, 85.6, 85, 63, [2, 4, 6]), top = follow(race, 13, 15.9, 14.2, 170, [2, 4]), still = () => stand(own('Rx7/StartIdleAndRev', 25), 18, 26, 1200, 1.1);
   engine('rx7', [still(), weave(hill, blip, 3350), weave(hill, run, 3900), weave(hill, run, 4300), weave(hill, run, 4700), { ...weave(hill, run, 4750), rpm: 6300 }, { ...weave(race, top, 10100), rpm: 8900 }], [still(), weave(hill, lift, 3750, -1), weave(hill, lift, 4200, -1), weave(hill, lift, 4650, -1), { ...soft(weave(hill, run, 4700), 700), rpm: 7000 }]);
+}
+if (want('beetle')) { // Kabuto Turbo: a 2013 Beetle, one slow pull up to the limiter. Lifts: a long one after revving it on the spot
+  const d = own('Beetle/FullThrotling'), g = own('Beetle/Revving'), o = [2, 4, 6, 3], up = follow(d, 0.1, 10.1, 5, 80, o), lift = follow(g, 7.65, 11.6, 0, 0, [2, 4, 6], [[7.65, 105], [8.33, 88], [9.01, 72], [9.7, 57], [10.4, 44], [11.09, 31], [11.6, 23]]); show('beetle up', up); show('beetle lift', lift);
+  const still = () => stand(own('Beetle/coldStart', 25), 9, 14.5, 1290); engine('beetle', [still(), ...set(d, up, 1, [[2850, 16], [3200, 24], [3600, 28], [4100, 32], [4600, 36], [5100, 40], [5600, 44], [6100, 48], [6500, 48]])], [still(), ...[2000, 2700, 3500, 4300, 5200].map(r => weave(g, lift, r, -1, 1, 0.12, 2))]);
 }
 if (want('brz')) { // Tsubame BX: the real engine of this car with a supercharger, on a rolling road. Idle: an Impreza with an open exhaust
   const d = biquad(load('191194'), 'high', 40, 0.7), sit = biquad(load('273334'), 'high', 20, 0.7), still = ground(follow(sit, 1, 5.6, 3, 12, [4, 2, 6, 8]), 50), up = follow(d, 23.7, 35.2, 0, 0, [2, 4, 3, 5], [[23.7, 45.5], [35.2, 123]]), down = follow(d, 36, 39.2, 0, 0, [2, 3], [[36, 103], [36.6, 82], [37.3, 66], [38.3, 47], [39.2, 30]]); show('brz up', up); show('brz down', down);

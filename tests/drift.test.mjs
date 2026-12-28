@@ -127,7 +127,7 @@ test('points: more for angle and speed, times up to 5, a short break keeps the c
   assert.equal(run(p, 0, 60, LINK + 1), 1); assert.deepEqual([p.total, p.won, p.chain, p.times, p.best], [all, all, 0, 1, 1e9]);
   run(p, 40, 60, 2); assert.equal(runScore(p, { b: 1, v: 15, spun: 1 }, 1 / 60), -1); assert.deepEqual([p.total, p.chain], [all, 0]); assert.equal(runScore(p, { b: 1, v: 15, spun: 1 }, 1 / 60), 0);
 });
-test('all five cars drift: they start, hold, end and never break, and the Suzume is exactly what the sliders say', () => {
+test('all cars drift: they start, hold, end and never break, and the Suzume is exactly what the sliders say', () => {
   const plain = tuned('ae86'); for (const k in TUNE) assert.equal(plain[k], TUNE[k]);
   for (const kind of Object.keys(CAR)) {
     const c = drive(newDrift(0, 0, 0, 20, kind), 0.9, t => ({ gas: 1, steer: t < 0.4 ? 1 : 0, hand: t < 0.15 })), e = newEngine(), b = angle(c); let changes = 0, was = 0; assert.ok(b > 20, `${kind} ${b}`);
