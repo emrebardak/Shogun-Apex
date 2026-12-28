@@ -1,6 +1,6 @@
 // The houses of the city and its neon centre: houses from assets/city (made by tools/bake-city.mjs), shop signs, street lamps, traffic lights, the big screen, and the ground of the whole city.
 // Close by you see the real models, further away boxes with painted windows. Windows, signs and lamps shine at night.
-import * as THREE from '../../lib/three.module.min.js'; import { pixelate, ID, U } from '../look/pixel.js'; import { scatter, show } from './plants.js'; import { makeLights } from './light.js'; import { seeded } from './land.js'; import { GRASS } from './street.js'; import { PAVE, YARDS, zoneAt } from '../rules/city.js'; import { ownShapes, makeTown, WATER } from './town.js';
+import * as THREE from '../../lib/three.module.min.js'; import { pixelate, ID, U } from '../look/pixel.js'; import { scatter, show, makePlants } from './plants.js'; import { makeLights } from './light.js'; import { seeded } from './land.js'; import { GRASS } from './street.js'; import { PAVE, YARDS, zoneAt } from '../rules/city.js'; import { ownShapes, makeTown, WATER } from './town.js';
 const { PI, min, max, abs, sin, cos, atan2, hypot, round, floor } = Math, NEAR = { neon: 170, old: 120, homes: 130, works: 420 }, /* m: closer than this the real models are drawn */ CELL = 96, neon = (x, z) => zoneAt(x, z) === 'neon';
 
 // 1. HOUSES. kind: 0 plain, 1 window glass, 2 shines by itself, 3 a box whose windows are painted on. Every window has its own light: which one is on depends on the house
@@ -49,7 +49,7 @@ function placeHouses(scene, kit, boxes, paint, cells) {
     cells.push(q); const plain = list.filter(b => !LOW.has(b.model)); if (plain.length) { const o = mesh(unit, plain, b => M.compose(P.set(b.x, 0, b.z), Q.setFromAxisAngle(Y, b.face), V.set(b.w, zone === 'old' ? b.h * 0.85 : b.h, b.d)), (b, i) => paint[zone][i % paint[zone].length]); o.castShadow = zone === 'neon'; far.push([q, o]); } }
   return far;
 }
-export async function makeCentre(scene, city, boxes, paint) {
+export async function makeCentre(scene, city, boxes, paint, renderer) {
   const [kit, print] = await Promise.all([loadKit(), printSigns()]); Object.assign(kit, ownShapes()); const r = seeded(17), material = houseMaterial(), cells = [], lamps = [], signs = { pos: [], nor: [], uv: [] }, own = boxes.filter(b => b.model && b.zone === 'neon'), pick = a => a[floor(r() * a.length)];
   const put = (name, list, nearTo, shadow = true) => list.length && cells.push(...scatter(scene, list, { near: kit[name], nearTo, material, cell: CELL, shadow, light: true }));
   const far = placeHouses(scene, kit, boxes.filter(b => b.model), paint, cells);
@@ -78,9 +78,9 @@ export async function makeCentre(scene, city, boxes, paint) {
   // The big screen: a moving picture of large points
   const b = own.find(b => b.model === 'screen'); if (b) { const m = pixelate(new THREE.MeshStandardMaterial(), { vary: 'varying vec2 vFlat;', bend: 'vFlat = uv;', seat: `{ vec2 q = floor(vFlat * vec2(56.0, 30.0)), c = (q - vec2(28.0, 15.0)) / 15.0; float part = floor(mod(uTime / 7.0, 3.0)), v; if (part < 0.5) { v = sin(length(c) * 7.0 - uTime * 3.0); st = v > 0.4 ? vec2(${ID.pink}, 4.0) : v > -0.3 ? vec2(${ID.purple}, 2.4) : vec2(${ID.indigo}, 1.5); } else if (part < 1.5) { float d = length(c); st = d < 0.62 ? (mod(q.y, 4.0) < 1.0 && c.y < 0.1 ? vec2(${ID.purple}, 2.0) : vec2(${ID.yellow}, 4.6 - (0.62 - c.y) * 1.3)) : c.y < -0.45 ? (abs(fract(c.x / (0.3 - c.y) * 2.0) - 0.5) < 0.09 || fract(-0.7 / (c.y + 0.2) + uTime) < 0.25 ? vec2(${ID.pink}, 4.4) : vec2(${ID.indigo}, 1.0)) : vec2(${ID.dusk}, 1.6 - c.y); } else { v = fract((c.x + abs(c.y) * 0.8) * 1.2 - uTime * 0.7); st = v < 0.3 ? vec2(${ID.yellow}, 4.2) : v < 0.5 ? vec2(${ID.red}, 3.4) : vec2(${ID.indigo}, 1.0); } } ${STEADY}` }), o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m), F = [sin(b.face), cos(b.face)]; const k = b.size; o.scale.set(12.2 * k, 6.4 * k, 1); o.position.set(b.x + F[0] * 0.75 * k, 6 * k, b.z + F[1] * 0.75 * k); o.rotation.y = b.face; scene.add(o); for (const [d, tint] of [[9, 4], [22, 6]]) lamps.push({ x: b.x + F[0] * 2, y: 9, z: b.z + F[1] * 2, r: 0.1, pool: 13, tint, to: [b.x + F[0] * d, b.z + F[1] * d] }); }
 
-  const town = makeTown(scene, city, boxes, { put, lamps, cells, r });
+  const plants = { cherry: [], close: [], away: [], shrubs: [], grass: [] }, town = makeTown(scene, city, boxes, { put, lamps, cells, r, plants }), green = makePlants(renderer, scene, plants); cells.push(...green.cells); // trees and bushes of the other maps, far away as pictures
   const glow = makeLights(scene, null, { legs: () => [], height: () => 0 }, lamps); U.uFloodTop.value = 5;
-  return { cells, lamps, glow, count: { ...town, houses: own.length, signs: signs.pos.length / 108, lamps: posts.length, trees: trees.length, lights: lights.length, drinks: drinks.length }, update(p, dt, px) { show(cells, p); for (const [q, o] of far) o.visible = !q.near; glow.update(p, dt, px); if (U.uNight.value < 0.1) for (let i = 0; i < glow.on.length; i++) glow.on[i] *= 0.3; /* by day their light is weak */ } };
+  return { cells, lamps, glow, count: { ...town, houses: own.length, signs: signs.pos.length / 108, lamps: posts.length, trees: trees.length, lights: lights.length, drinks: drinks.length }, update(p, dt, px) { green.eye.copy(p); show(cells, p); for (const [q, o] of far) o.visible = !q.near; glow.update(p, dt, px); if (U.uNight.value < 0.1) for (let i = 0; i < glow.on.length; i++) glow.on[i] *= 0.3; /* by day their light is weak */ } };
 }
 
 // 4. THE GROUND. All of it lies at height 0 and is painted in order: always over what is there, but it leaves its depth for the outlines and the sky
@@ -88,7 +88,7 @@ const CALM = 'float sunny = smoothstep(0.02, 0.2, day); more = (sunny > 0.5 ? mi
 const GROUND = {
   land: ['', 'st = grass(p); st.y -= 0.5;'], town: [CALM, `st = vec2(${ID.stone}, 2.5 + (noise(p * 0.09) > 0.6 ? 0.35 : 0.0));`],
   garden: ['', 'st = grass(p); st.y -= 0.3;'], gravel: [CALM, `st = vec2(${ID.sand}, 2.9 + (noise(p * 0.8) > 0.62 ? 0.5 : 0.0));`], quay: [CALM, `vec2 q = abs(fract(p / 2.2) - 0.5); st = vec2(${ID.stone}, 3.4); if (fwidth(p.x) + fwidth(p.y) < 0.2 && max(q.x, q.y) > 0.47) st.y = 2.5;`],
-  slabs: [CALM, `wet = 1.0; vec2 k = p / vec2(1.1, 0.55); k.x += 0.5 * mod(floor(k.y), 2.0); vec2 q = abs(fract(k) - 0.5); float px = fwidth(p.x) + fwidth(p.y); st = vec2(${ID.stone}, 2.8 + (hash(floor(k)) > 0.7 ? 0.3 : 0.0)); if (px < 0.09 && (q.x > 0.47 || q.y > 0.44)) st.y = 2.3;`],
+  slabs: [CALM, `wet = 1.0; vec2 k = p / vec2(0.95, 0.5); k.x += 0.5 * mod(floor(k.y), 2.0); vec2 q = abs(fract(k) - 0.5); float px = fwidth(p.x) + fwidth(p.y); st = vec2(${ID.stone}, 2.7); if ((q.x > 0.46 || q.y > 0.42) && bay() > smoothstep(0.025, 0.1, px)) st.y -= 0.9;`], // the lines between the stones fade out with the distance, point by point
   pave: [CALM, `vec2 q = abs(fract(p / 1.5) - 0.5); float px = fwidth(p.x) + fwidth(p.y); st = vec2(${ID.stone}, 4.2 + (hash(floor(p / 1.5)) > 0.7 ? 0.5 : 0.0)); if (px < 0.16 && max(q.x, q.y) > 0.46) st.y = 3.0;`],
   tar: [CALM, `wet = 1.0; st = vec2(${ID.road}, 2.7 - (noise(p * 0.06) > 0.64 ? 0.4 : 0.0)); if (fwidth(p.x) + fwidth(p.y) < 0.05 && hash(floor(p * 14.0)) > 0.988) st.y += 0.6;`],
   line: [CALM, `wet = 1.0; st = vec2(${ID.white}, noise(p * 5.0) > 0.2 ? 4.5 : 3.4);`] };

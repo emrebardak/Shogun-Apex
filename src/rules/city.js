@@ -28,13 +28,16 @@ export const STREETS = [
   // south of the river
   ['old', [[395, 1030], [355, 1125], [345, 1168]]], ['side', [[625, 1138], [597, 1245], [566, 1370], [545, 1495]]], ['side', [[185, 1183], [345, 1168], [450, 1188], [597, 1245], [720, 1282], [850, 1325], [960, 1350], [1060, 1395], [1205, 1440], [1310, 1500], [1390, 1588]]],
   ['side', [[282, 1335], [420, 1345], [566, 1370], [816, 1420], [1010, 1470], [1203, 1500]]], ['side', [[720, 1282], [690, 1395]]], ['side', [[1060, 1395], [1010, 1470], [1000, 1575]]], ['side', [[1198, 1345], [1330, 1335], [1475, 1330], [1620, 1335]]], ['side', [[1475, 1330], [1475, 1450], [1480, 1580]]], ['side', [[1205, 1440], [1475, 1450], [1604, 1440]]],
+  // through the blocks that were too big: the north, around the big shop, along the river, and the south
+  ['side', [[1110, 463], [1115, 594]]], ['side', [[830, 330], [832, 453]]], ['side', [[1060, 328], [1058, 455]]], ['side', [[715, 570], [840, 588], [961, 572]]], ['side', [[1645, 737], [1615, 949]]], ['side', [[1194, 1250], [1290, 1222], [1378, 1150], [1478, 1058]]], ['side', [[1085, 1067], [1070, 1262]]], ['side', [[735, 870], [858, 888]]], ['side', [[470, 1195], [460, 1350]]],
   // up the mountain, to a view point
   ['side', [[500, 555], [520, 508], [605, 497], [703, 497]]], ['hill', [[605, 497], [613, 445], [590, 428], [548, 428], [538, 405], [560, 375], [592, 352], [582, 332], [545, 343], [480, 370], [430, 392], [404, 380], [412, 355], [460, 328], [492, 270], [530, 215], [522, 190], [490, 195], [430, 235], [372, 270], [337, 275], [330, 250], [352, 228], [400, 195], [437, 160], [430, 137], [400, 137], [350, 165], [300, 190], [265, 187], [235, 160], [150, 130], [70, 138]], 'hill'],
-  ...[[[1404, 583], [1352, 574]], [[1440, 590], [1448, 531]], [[1008, 818], [1066, 838]]].map(p => ['side', p, 'gate']), // the ways into the gas station and its parking area, and to the plaza
+  ...[[[1404, 583], [1352, 574]], [[1440, 590], [1448, 531]], [[1008, 818], [1066, 838]], [[1517, 1361], [1517, 1333]], [[1517, 1391], [1475, 1391]], [[1517, 1421], [1517, 1447]], [[1385, 830], [1370, 884]]].map(p => ['side', p, 'gate']), // the ways into the gas station and its parking area, to the plaza, the yard of the factories and the car park of the big shop
 ];
 // Open places: [middle, half its length, half its width in metres, turned by, name]
-export const PLACES = [[[1440, 590], 32, 20, 0.182, 'parking'], [[1401, 582.8], 20, 16, 0.182, 'station'], [[1008, 818], 34, 24, 0.33, 'plaza'], [[60, 138], 22, 30, 0, 'view']];
+export const PLACES = [[[1440, 590], 32, 20, 0.182, 'parking'], [[1401, 582.8], 20, 16, 0.182, 'station'], [[1008, 818], 34, 24, 0.33, 'plaza'], [[60, 138], 22, 30, 0, 'view'], [[1517, 1391], 38, 48, 0, 'yard'], [[1385, 830], 46, 26, 0.28, 'shop']]; // yard and shop: wide and empty, to drift in
 export const STATION = { shop: [0, -11, 9, 3.6], pumps: [[-7, 4, 0.7, 3], [7, 4, 0.7, 3]], roof: [0, 4, 13, 6.5] }; // [along, across, half its length, half its width] from the middle of the gas station
+export const YARD = [[-3.1, -17, 0], [3.1, -17, 0], [0, 17, PI / 2], [0, 23.2, PI / 2]]; // containers in the yard, to drift around
 export const RIVER = { half: 22, line: [[-40, 1165], [90, 1135], [160, 1085], [260, 1052], [390, 1078], [500, 1142], [600, 1188], [750, 1218], [900, 1240], [1000, 1290], [1120, 1328], [1210, 1320], [1320, 1268], [1420, 1180], [1520, 1105], [1620, 1058], [1740, 1068], [1850, 1085], [1980, 1070]] };
 
 // A smooth line through points, a point about every `every` metres. Sharp bends stay round, so it never loops. A third number of a point, its height, comes along. closed: the end leads into the beginning
@@ -107,6 +110,7 @@ export function makeCity() {
   // Things that stand in the way on the ground: the pumps and the shop of the gas station
   const solids = [], solid = (x, z, l, w, turn, what) => { const b = { x, z, l, w, turn, what, cos: cos(turn), sin: sin(turn) }, r = hypot(l, w); solids.push(b); put({ solid: b }, x - r, z - r, x + r, z + r); };
   const gas = places.find(p => p.name === 'station'); for (const [what, list] of [['shop', [STATION.shop]], ['pump', STATION.pumps]]) for (const [u, v, l, w] of list) solid(...world(gas, u, v), l, w, gas.turn, what);
+  { const y = places.find(p => p.name === 'yard'); for (const [u, v, turn] of YARD) solid(...world(y, u, v), 3.05, 1.25, turn, 'container'); }
   // Walls: along every edge, but only where no other piece goes on there. tips: where two roads part, for the yellow markers
   const tips = []; function edge(P, what, of) { // P: points of the edge of `of`
     const open = (p, t, q) => { const [x, z, y] = p.map((v, k) => v + (q[k] - v) * t); for (const [r, h, s] of parts(x, z)) if (abs(h - y) < LEVEL && r > ((s.of || s.box) === of ? 0.06 : 0.003)) return true; return false; } /* in a bend the edge of a road lies a little inside its own next piece */, at2 = (p, t, q) => [0, 1, 2].map(k => p[k] + (q[k] - p[k]) * t); let from = open(P[0], 0, P[1]) ? null : at2(P[0], 0, P[1]);
