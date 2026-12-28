@@ -47,6 +47,7 @@ function smooth(P, every = 4, closed = false) {
 }
 const foot = (x, z, a, b) => { const ux = b[0] - a[0], uz = b[1] - a[1], t = clamp(((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz || 1), 0, 1); return [a[0] + ux * t, a[1] + uz * t, a[2] + (b[2] - a[2]) * t]; };
 const nearest = (x, z, line) => { let best = [Infinity]; for (let i = 1; i < line.length; i++) { const f = foot(x, z, line[i - 1], line[i]), d = hypot(x - f[0], z - f[1]); if (d < best[0]) best = [d, ...f]; } return best; };
+const closer = (x, z, line, r) => { for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i]; if (min(a[0], b[0]) - x > r || x - max(a[0], b[0]) > r || min(a[1], b[1]) - z > r || z - max(a[1], b[1]) > r) continue; const f = foot(x, z, a, b); if (hypot(x - f[0], z - f[1]) < r) return true; } return false; }; // the same as nearest(...)[0] < r, but quick
 const rng = s => () => (s = Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9 | 0, ((s ^ s >>> 13) >>> 0) / 4294967296);
 
 export function makeCity() {
@@ -129,32 +130,42 @@ export function makeCity() {
 
 // Which part of the city a place belongs to
 export function zoneAt(x, z) { const a = x / K + MIDDLE[0], b = z / K + MIDDLE[1]; return hypot((a - 1020) / 1.25, b - 740) < 185 ? 'neon' : a < 880 && b > 850 && b < 1180 ? 'old' : a > 1210 && b > 1290 ? 'works' : 'homes'; }
-const SIZES = { old: [[7, 12], [8, 11], [5, 8]], works: [[24, 44], [18, 30], [8, 14]], homes: [[10, 20], [9, 14], [6, 14]] }; // along the street, away from it, height
 // Houses of the neon centre, models from assets/city: width along the street, height, depth, how often. The last three stand behind the others
 export const MODELS = { pencil: [4, 20.8, 8, 7], narrow: [4, 9.6, 8, 2], tenant: [8, 18.4, 8, 7], bars: [12, 21.8, 8, 6], hotel: [8, 34.2, 16, 3], store: [24, 35.8, 16, 1.5], boutique: [8, 17, 8, 3], block: [20, 26.9, 16, 1], office: [8, 28, 8, 3], flats: [12, 31.5, 16, 2], tiled: [8, 23.7, 12, 3], cafe: [12, 17.6, 12, 2], monolith: [16, 40.9, 16, 0], glass: [20, 59.7, 20, 0], condo: [20, 73.8, 20, 0] };
+// The other parts of the city, the same way. A yard is a piece of ground with several things on it: [model, along the street, towards it, turned by, size]
+export const TOWN = { old: { machiya: [8, 7.8, 8, 5], kyoshop: [8, 8.9, 12, 4], lowhouse: [4, 8.5, 12, 2], infill: [4, 10.7, 12, 2], nagaya: [4, 7.7, 8, 2] },
+  homes: { villa: [8, 7.5, 8, 9], walkup: [16, 7, 8, 2], bunka: [16, 7.8, 8, 1.5], smallflats: [12, 9, 4, 1.5], brick: [8, 15.6, 12, 0.7], concrete: [16, 17.4, 12, 0.5], shrineyard: [20, 9, 22, 0.25] },
+  avenue: { slab: [24, 20.6, 12, 1.5], concrete: [16, 17.4, 12, 2], brick: [8, 15.6, 12, 3], shoprow: [16, 4.2, 8, 2], tiled: [8, 23.7, 12, 1.5], walkup: [16, 7, 8, 1.5], villa: [8, 7.5, 8, 2] }, // homes along a big street
+  works: { shed: [24, 10, 16, 4], stack: [30, 8, 16, 2.5], tanks: [38, 13.5, 18, 1.5], plant: [40, 42, 20, 1.5], dock: [36, 25, 18, 1], garage: [8, 6, 8, 1] } };
+const rows = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+export const YARDS = { shrineyard: [['shrine', 0, -6, 0, 1.5], ['torii', 0, 9, 0, 1.5], ['stonelamp', -2.6, 3], ['stonelamp', 2.6, 3], ...[[-7.5, -7], [7.5, -8], [-8, 1], [8, 2], [-4, -9.5], [5, -9.5]].map(([u, v], i) => ['sugi', u, v, i * 2, 0.6 + i % 3 * 0.12])],
+  templeyard: [['temple', 6, -12], ['pagoda', -23, -10], ['torii', 6, 21, 0, 2], ...rows(8, i => ['stonelamp', 6 + (i % 2 ? 4 : -4), 3 + (i >> 1) * 4.5, 0, 1.5]), ['pine', -14, 12, 1, 1.2], ['pine', 22, 10, 3, 1.3], ['pine', 28, -4, 5, 1.1], ['pine', -29, 8, 2]],
+  stack: [...rows(12, i => ['container', -10.5 + (i % 4) * 2.7, -4 + (i >> 2) % 2 * 6.4, 0, 1, (i >> 3) * 2.6 * (i % 4 < 2 ? 1 : 0)]).filter((v, i) => i < 8 || i % 4 < 2), ['container', 3, -4], ['container', 5.7, -4], ['truck', 11, 0]],
+  tanks: [['tank', -10, 0], ['tank', 10, 0]], plant: [['shed', -6, 0, 0, 1.15], ['chimney', 12, -5], ['chimney', 17, -5, 0, 0.85], ['container', 13, 5, 1.57]], dock: [['crane', 0, 0], ...rows(4, i => ['container', -6 + i * 2.7, 0, 0, 1])] };
 export const PAVE = 2.6; // m between the rail and the houses there, for lamps, signs and drinks machines
 export const FIXED = [{ p: [1420, 765], w: 130, d: 60, h: 12, turn: 0.3, zone: 'homes' }, { p: [1185, 398], w: 90, d: 120, h: 9, turn: 0.05, zone: 'homes' }]; // the big shop, the stadium
 
 export const CLEAR = 45; // m from the middle of the ring without houses
 // Boxes along both sides of the streets inside the ring. They never touch a street, the river or each other
 export function buildings(city) {
-  const all = [], rand = rng(7), pick = ([a, b]) => a + (b - a) * rand(), cells = new Map(), C = 60, corners = b => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => [b.x + i * b.w / 2 * b.cos - j * b.d / 2 * b.sin, b.z + i * b.w / 2 * b.sin + j * b.d / 2 * b.cos]);
+  const all = [], large = [], rand = rng(7), pick = ([a, b]) => a + (b - a) * rand(), cells = new Map(), C = 60, corners = b => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => [b.x + i * b.w / 2 * b.cos - j * b.d / 2 * b.sin, b.z + i * b.w / 2 * b.sin + j * b.d / 2 * b.cos]);
   const apart = (a, b) => { for (const q of [a, b]) for (const [x, z] of [[q.cos, q.sin], [-q.sin, q.cos]]) { const A = a.at.map(p => p[0] * x + p[1] * z), B = b.at.map(p => p[0] * x + p[1] * z); if (max(...A) + 0.6 < min(...B) || max(...B) + 0.6 < min(...A)) return true; } return false; };
   function add(b, force) {
     b.cos = cos(b.turn); b.sin = sin(b.turn); b.at = corners(b);
-    const keys = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) keys.push((floor(b.x / C) + i) * 10000 + floor(b.z / C) + j); if (all.some(o => (o.big || force) && !apart(b, o)) || keys.some(k => cells.get(k)?.some(o => !apart(b, o)))) return false;
+    const keys = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) keys.push((floor(b.x / C) + i) * 10000 + floor(b.z / C) + j); if ((force ? all : large).some(o => !apart(b, o)) || keys.some(k => cells.get(k)?.some(o => !apart(b, o)))) return false;
     if (!city.inside(b.x, b.z)) return false;
     for (let e = 0; e < 4; e++) { const [p, q] = [b.at[e], b.at[(e + 1) % 4]], n = ceil(hypot(p[0] - q[0], p[1] - q[1]) / 3); for (let i = 0; i < n; i++) if (city.covers(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n, 0.2)) return false; } if (city.covers(b.x, b.z, 0.2)) return false;
-    if (nearest(b.x, b.z, city.river)[0] < RIVER.half + 4 + hypot(b.w, b.d) / 2) return false;
-    if (nearest(b.x, b.z, city.ring)[0] < CLEAR + b.w / 2 || city.streets.some(s => (s.kind === 'loop' || s.kind === 'link') && nearest(b.x, b.z, s.line)[0] < 18 + b.w / 2)) return false; // no houses along the ring and its junctions
-    const k = floor(b.x / C) * 10000 + floor(b.z / C); cells.has(k) ? cells.get(k).push(b) : cells.set(k, [b]); all.push(b); return true;
+    if (closer(b.x, b.z, city.river, RIVER.half + 4 + hypot(b.w, b.d) / 2)) return false;
+    if (closer(b.x, b.z, city.ring, CLEAR + b.w / 2) || city.streets.some(s => (s.kind === 'loop' || s.kind === 'link') && closer(b.x, b.z, s.line, 18 + b.w / 2))) return false; // no houses along the ring and its junctions
+    const k = floor(b.x / C) * 10000 + floor(b.z / C); cells.has(k) ? cells.get(k).push(b) : cells.set(k, [b]); all.push(b); if (b.big) large.push(b); return true;
   }
   for (const { p, ...f } of FIXED) { const [x, z] = at(p); add({ x, z, ...f, big: true }, true); }
-  const house = (model, x, z, tx, tz, side, off, more) => { const [w, h, d] = MODELS[model]; return add({ x: x + tx * w / 2 - tz * side * (off + d / 2), z: z + tz * w / 2 + tx * side * (off + d / 2), w, d, h, turn: atan2(tz, tx), face: atan2(tz * side, -tx * side), model, zone: 'neon', ...more }); }; // face: where its front looks, to the street
+  const ALL = Object.assign({ templeyard: [66, 33, 46] }, ...Object.values(TOWN), MODELS), house = (model, x, z, tx, tz, side, off, more) => { const [w, h, d] = ALL[model]; return add({ x: x + tx * w / 2 - tz * side * (off + d / 2), z: z + tz * w / 2 + tx * side * (off + d / 2), w, d, h, turn: atan2(tz, tx), face: atan2(tz * side, -tx * side), model, zone: 'neon', ...more, yard: !!YARDS[model] }); }; // face: where its front looks, to the street
   { const p = city.places.find(p => p.name === 'plaza'); for (const e of [1, -1]) { const [x, z] = city.world(p, 0, e * (p.w + 3.5)); if (add({ x, z, w: 20, d: 5.6, h: 14.4, turn: p.turn, face: atan2(sin(p.turn) * e, -cos(p.turn) * e), model: 'screen', size: 1.5, zone: 'neon', big: true }, true)) break; } } // the big screen looks at the plaza
-  const often = Object.entries(MODELS).flatMap(([k, v]) => Array(round(v[3] * 2)).fill(k)), choose = a => a[floor(rand() * a.length)];
+  { const [x, z] = at([562, 1113]), q = city.spot(x, z, 0), tx = sin(q.a), tz = cos(q.a), e = tx > 0 ? -1 : 1; house('templeyard', q.x - tx * 33, q.z - tz * 33, tx, tz, e, q.street.half + q.street.side + 1, { zone: 'old', big: true }); } // the temple with its pagoda, at the road along the river
+  const list = M => Object.entries(M).flatMap(([k, v]) => Array(round(v[3] * 4)).fill(k)), often = list(MODELS), town = Object.fromEntries(Object.entries(TOWN).map(([k, M]) => [k, list(M)])), choose = a => a[floor(rand() * a.length)];
   for (const s of city.streets) if (['main', 'side', 'old'].includes(s.kind) && s.name !== 'gate') for (const side of [1, -1]) {
-    let left = 0, gap = 0; for (let i = 1; i < s.line.length; i++) { const [a, b] = [s.line[i - 1], s.line[i]], l = hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l; for (let t = 0; t < l; t += 2, left -= 2) { if (left > 0) continue; const x = a[0] + tx * t, z = a[1] + tz * t, zone = zoneAt(x, z), S = SIZES[zone]; if (zone === 'neon') { const m = [choose(often), 'tenant', 'pencil'].find(m => house(m, x, z, tx, tz, side, s.half + s.side + PAVE, { front: true })); if (m) left = MODELS[m][0] + (rand() < 0.12 ? 3 : 0.7); continue; } const w = pick(S[0]), d = pick(S[1]), h = pick(S[2]), off = s.half + s.side + d / 2 + 0.5, wide = tx * w / 2, deep = tz * w / 2; if (add({ x: x + wide - tz * side * off, z: z + deep + tx * side * off, w, d, h, turn: atan2(tz, tx), zone })) left = w + (rand() < 0.2 ? pick([4, 10]) : 1); } }
+    let left = 0, gap = 0; for (let i = 1; i < s.line.length; i++) { const [a, b] = [s.line[i - 1], s.line[i]], l = hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l; for (let t = 0; t < l; t += 2, left -= 2) { if (left > 0) continue; const x = a[0] + tx * t, z = a[1] + tz * t, zone = zoneAt(x, z); if (zone === 'neon') { const m = [choose(often), 'tenant', 'pencil'].find(m => house(m, x, z, tx, tz, side, s.half + s.side + PAVE, { front: true })); if (m) left = MODELS[m][0] + (rand() < 0.12 ? 3 : 0.7); continue; } const m = [choose(town[zone === 'homes' && s.kind === 'main' ? 'avenue' : zone]), zone === 'old' ? 'nagaya' : zone === 'works' ? 'garage' : 'villa'].find(m => house(m, x, z, tx, tz, side, s.half + s.side + (zone === 'old' ? 1.2 : zone === 'works' ? 3 : 2), { zone, front: true })); if (m) left = ALL[m][0] + (zone === 'old' ? rand() < 0.08 ? 3 : 0.3 : rand() < 0.35 ? pick([3, 8]) : 1.2); } }
   }
   for (const s of city.streets) if (['main', 'side'].includes(s.kind) && s.name !== 'gate') for (const side of [1, -1]) for (let i = 1, left = 0; i < s.line.length; i++) { const [a, b] = [s.line[i - 1], s.line[i]], l = hypot(b[0] - a[0], b[1] - a[1]); left -= l; if (left > 0 || zoneAt(...a) !== 'neon') continue; const m = choose(['monolith', 'glass', 'condo', 'block', 'monolith']); if (house(m, a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l, side, s.half + s.side + PAVE + 17)) left = 46; } // towers behind the first row
   return all;

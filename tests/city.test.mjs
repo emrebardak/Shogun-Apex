@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { makeCity, buildings, at, K, UP, TOP, CLEAR } from '../src/rules/city.js'; import { newDrift, runDrift } from '../src/drift/drift.js'; import { walls } from '../src/game/run.js';
+import { readFileSync } from 'node:fs'; import { makeCity, buildings, at, K, UP, TOP, CLEAR, MODELS, TOWN, YARDS, RIVER } from '../src/rules/city.js'; import { newDrift, runDrift } from '../src/drift/drift.js'; import { walls } from '../src/game/run.js';
 const { hypot, sin, cos, atan2, abs, max, min, round } = Math, C = makeCity(), B = buildings(C), wrap = a => atan2(sin(a), cos(a)), up = n => C.streets.filter(s => s.name === n);
 
 test('city: you can drive to every street and place, and only ramps lead up to the ring', () => { // steps of 4 m over all places a car fits into, each at its own height
@@ -23,6 +23,10 @@ test('city: hold puts a car back to where it is allowed, also beside pumps', () 
   for (const b of C.solids) { const q = C.hold(b.x + 0.1, b.z + 0.05, 1, 0); assert.ok(q && hypot(q[0] - b.x, q[1] - b.z) >= min(b.l, b.w) + 1 - 0.01, b.what); }
 });
 test('city: no house on a street, in another one or along the ring', () => { assert.ok(B.length > 1200, B.length); for (const b of B) { for (const [x, z] of [[b.x, b.z], ...b.at]) assert.ok(!C.covers(x, z)); assert.ok(C.ring.every(p => hypot(p[0] - b.x, p[1] - b.z) > CLEAR)); } for (const zone of ['neon', 'old', 'works', 'homes']) assert.ok(B.filter(b => b.zone === zone).length > 20, zone); });
+test('city: every model that stands somewhere is in the kit, and no house or yard stands in the river', () => {
+  const kit = JSON.parse(readFileSync(new URL('../assets/city/kit.json', import.meta.url))), own = ['chimney']; for (const M of [MODELS, ...Object.values(TOWN)]) for (const [name, [w, h, d]] of Object.entries(M)) { if (YARDS[name]) continue; assert.ok(kit[name], name); const [x, y, z] = kit[name].size; assert.ok(x[1] - x[0] < w + 1 && z[1] - z[0] < d + 1 && abs(y[1] - h) < 1, `${name} is not as large as the rules say`); } for (const [yard, list] of Object.entries(YARDS)) for (const [name] of list) assert.ok(kit[name] || own.includes(name), `${yard}: ${name}`);
+  for (const b of B) for (const [x, z] of [[b.x, b.z], ...b.at]) for (const p of C.river) assert.ok(hypot(p[0] - x, p[1] - z) > RIVER.half, b.model); assert.equal(B.filter(b => b.model === 'templeyard').length, 1); for (const y of ['shrineyard', 'stack', 'tanks', 'plant', 'dock']) assert.ok(B.some(b => b.model === y), y);
+});
 test('city: ramps are not too steep, and roads that cross have room between them', () => {
   for (const s of C.streets) for (let i = 1; i < s.line.length; i++) { const [a, b] = [s.line[i - 1], s.line[i]]; assert.ok(abs(b[2] - a[2]) / hypot(b[0] - a[0], b[1] - a[1]) < 0.13, `${s.name} ${a}`); }
   for (const s of C.streets) if (['ramp', 'direct', 'loop', 'around'].includes(s.name)) for (let i = 3; i < s.line.length - 3; i++) { const [a, b, c] = [s.line[i - 3], s.line[i], s.line[i + 3]], A = hypot(b[0] - a[0], b[1] - a[1]), D = hypot(c[0] - b[0], c[1] - b[1]), E = hypot(c[0] - a[0], c[1] - a[1]), area = abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2; assert.ok(A * D * E / (4 * area + 1e-9) > 25, `${s.name} bends too sharply at ${b.map(round)}`); }

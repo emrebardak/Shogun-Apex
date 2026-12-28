@@ -24,3 +24,30 @@ Changed: put together in one file (kit.bin), very small triangles and lettering 
 - Ginkgo street tree by Polyfork, https://polyfork.dev/asset/ginkgo-street-tree-ca98a4, CC BY 4.0
 - Giant video screen by Polyfork, https://polyfork.dev/asset/giant-video-screen-41eb12, CC BY 4.0
 - Hanging lantern string by Polyfork, https://polyfork.dev/asset/hanging-lantern-string-00e560, CC BY 4.0
+- Machiya townhouse by Polyfork, https://polyfork.dev/asset/machiya-townhouse-3d2d6b, CC BY 4.0
+- Kyoto machiya shop with by Polyfork, https://polyfork.dev/asset/kyoto-machiya-shop-with-cf2ff6, CC BY 4.0
+- Kyoto low fronted machiya by Polyfork, https://polyfork.dev/asset/kyoto-low-fronted-machiya-0061f6, CC BY 4.0
+- Kyoto eaved infill house by Polyfork, https://polyfork.dev/asset/kyoto-eaved-infill-house-8e6a92, CC BY 4.0
+- Osaka nagaya row house by Polyfork, https://polyfork.dev/asset/osaka-nagaya-row-house-11988b, CC BY 4.0
+- Temple main hall by Polyfork, https://polyfork.dev/asset/temple-main-hall-8234c8, CC BY 4.0
+- Five storey pagoda by Polyfork, https://polyfork.dev/asset/five-storey-pagoda-18ae30, CC BY 4.0
+- Small shrine hall by Polyfork, https://polyfork.dev/asset/small-shrine-hall-cb8b25, CC BY 4.0
+- Japanese suburban house by Polyfork, https://polyfork.dev/asset/japanese-suburban-house-0d0479, CC BY 4.0
+- Walk up apaato with by Polyfork, https://polyfork.dev/asset/walk-up-apaato-with-918e3a, CC BY 4.0
+- Mid rise condominium slab by Polyfork, https://polyfork.dev/asset/mid-rise-condominium-slab-c6e4a4, CC BY 4.0
+- Osaka bunka jutaku flats by Polyfork, https://polyfork.dev/asset/osaka-bunka-jutaku-flats-5049f7, CC BY 4.0
+- Concrete apartment block by Polyfork, https://polyfork.dev/asset/concrete-apartment-block-141d28, CC BY 4.0
+- Mixed use infill building by Polyfork, https://polyfork.dev/asset/mixed-use-infill-building-43fab7, CC BY 4.0
+- Single storey shop row by Polyfork, https://polyfork.dev/asset/single-storey-shop-row-53d3b9, CC BY 4.0
+- Apartment block by Polyfork, https://polyfork.dev/asset/apartment-block-6445af, CC BY 4.0
+- Light industrial shed by Polyfork, https://polyfork.dev/asset/light-industrial-shed-4e2349, CC BY 4.0
+- Service bay garage by Polyfork, https://polyfork.dev/asset/service-bay-garage-aaf8e0, CC BY 4.0
+- Fuel farm tank by Polyfork, https://polyfork.dev/asset/fuel-farm-tank-ed67f0, CC BY 4.0
+- Harbour gantry crane by Polyfork, https://polyfork.dev/asset/harbour-gantry-crane-69be48, CC BY 4.0
+- Shipping container by Polyfork, https://polyfork.dev/asset/shipping-container-4447b5, CC BY 4.0
+- Container truck by Polyfork, https://polyfork.dev/asset/container-truck-c88f08, CC BY 4.0
+- Torii gate by Polyfork, https://polyfork.dev/asset/torii-gate-402f30, CC BY 4.0
+- Stone lantern by Polyfork, https://polyfork.dev/asset/stone-lantern-d56d0a, CC BY 4.0
+- Kyoto lantern street lamp by Polyfork, https://polyfork.dev/asset/kyoto-lantern-street-lamp-34eb4b, CC BY 4.0
+- Sugi cedar tree by Polyfork, https://polyfork.dev/asset/sugi-cedar-tree-d1e77b, CC BY 4.0
+- Japanese black pine by Polyfork, https://polyfork.dev/asset/japanese-black-pine-153c54, CC BY 4.0
