@@ -12,7 +12,7 @@ export function makeMap(road) {
     if (r !== run) { run = r; way = road.loop ? all : line(r.from, min(r.to, end)); goal = r.to < road.end ? road.point(r.to, 0) : null; }
     const [a, b, d, e] = turned(c.h, SCALE), put = (x, z) => [MID + a * (x - c.x) + d * (z - c.z), DOWN + b * (x - c.x) + e * (z - c.z)], draw = (pieces, wide, color) => { g.lineWidth = wide / SCALE; g.strokeStyle = color; for (const p of pieces) if (hypot(p.mid[0] - c.x, p.mid[2] - c.z) < FAR) g.stroke(p.path); };
     map.clear(); map.disc(MID, MID, MID - 1); g.save(); g.beginPath(); g.arc(MID, MID, MID - 5, 0, 2 * PI); g.clip(); g.lineJoin = g.lineCap = 'round';
-    g.setTransform(a, b, d, e, ...put(0, 0)); draw(all, 4, LILAC); draw(way, 5, CREAM); g.resetTransform();
+    g.setTransform(a, b, d, e, ...put(0, 0)); if (way !== all) draw(all, 4, LILAC); draw(way, 5, CREAM); g.resetTransform();
     if (goal) { const [x, y] = put(goal[0], goal[2]); g.fillStyle = INK; g.fillRect(x - 6, y - 6, 12, 12); g.fillStyle = SUN; g.fillRect(x - 4, y - 4, 8, 8); }
     g.restore(); map.arc(MID, MID, MID - 3, 0, 2 * PI, 3, PLUM);
     g.save(); g.translate(MID, DOWN); g.rotate(c.h - c.a); g.beginPath(); g.moveTo(0, -9); g.lineTo(7, 7); g.lineTo(0, 4); g.lineTo(-7, 7); g.closePath(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke(); g.fillStyle = SUN; g.fill(); g.restore(); map.show(); // the arrow is the nose: in a drift it points into the bend

@@ -6,7 +6,7 @@ const json = f => JSON.parse(fs.readFileSync(new URL('../data/circuit/' + f, imp
 const put = (s, d = 0, turn = 0, v = 0, kind = 'ae86') => { const p = R.point(s, d), t = R.dir(s), c = newDrift(p[0], p[2], Math.atan2(t[0], t[1]) + turn, v, kind); c.s = s; c.d = d; return c; }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), KINDS = Object.keys(CAR).filter(k => !CAR[k].out);
 
 test('the loop closes: no step where the line meets itself, and a lap later is the same place', () => {
-  assert.ok(Math.abs(L - 1027) < 0.5); for (let i = 0; i < R.N; i++) { const j = (i + 1) % R.N; assert.ok(Math.abs(Math.hypot(R.x[j] - R.x[i], R.z[j] - R.z[i]) - R.step) < 0.1, `step ${i}`); assert.ok(Math.abs(R.y[j] - R.y[i]) < 0.1 && Math.abs(R.bend[j] - R.bend[i]) < 0.03, `jump ${i}`); assert.ok(Math.abs(R.bend[i]) * R.half[i] < 0.92, `edges cross ${i}`); }
+  assert.ok(Math.abs(L - 1027) < 0.5); assert.equal(R.start, 50, 'START in street.js draws the grid for 50'); for (let i = 0; i < R.N; i++) { const j = (i + 1) % R.N; assert.ok(Math.abs(Math.hypot(R.x[j] - R.x[i], R.z[j] - R.z[i]) - R.step) < 0.1, `step ${i}`); assert.ok(Math.abs(R.y[j] - R.y[i]) < 0.1 && Math.abs(R.bend[j] - R.bend[i]) < 0.03, `jump ${i}`); assert.ok(Math.abs(R.bend[i]) * R.half[i] < 0.92, `edges cross ${i}`); }
   for (const s of [0, 3.3, 500, L - 0.5]) for (const k of [-1, 1, 2]) R.point(s, 3).forEach((v, q) => assert.ok(Math.abs(v - R.point(s + k * L, 3)[q]) < 1e-6));
 });
 test('walking along both edges for two laps, the place never jumps', () => {

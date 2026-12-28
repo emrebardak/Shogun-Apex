@@ -1,5 +1,5 @@
 // Makes data/circuit/: the closed track from the real line of a small circuit near Nikko, the ground around it, and every tree.   node tools/bake-circuit.mjs         Only the trees again, after changing ring.js: node tools/bake-circuit.mjs trees
-// The line comes from OpenStreetMap (research/circuit/line.json), the heights from the tiles of Japan's map office (research/circuit/dem/, not in git).
+// The line comes from OpenStreetMap (research/circuit/line.json), the heights from the tiles of Japan's map office (research/circuit/dem/, not in git: node tools/get-circuit-heights.mjs).
 // The track is laid at x 900, z -1200 and 900 m higher than it is, so it has the same numbers as Haruna: the haze, the ground and the baked file then need no second version.
 import fs from 'node:fs'; import { spawnSync } from 'node:child_process';
 import { makeRoad } from '../src/rules/road.js'; import { makeLand } from '../src/world/land.js'; import { treeShapes, measure } from '../src/world/plants.js'; import { placeTrees, boxOf, tilesOf, pack } from '../src/world/places.js'; import { ringSpots, thin, inside } from '../src/world/ring.js';

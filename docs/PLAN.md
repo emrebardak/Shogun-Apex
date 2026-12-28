@@ -180,20 +180,6 @@ Not built: gamepad, online scores, ghost, replay.
 
 ---
 
-## 11. The circuit (built on 2026-12-28, sunset only for now)
-
-**Kirifuri Circuit**, a working name. The line is the real one of a small drift circuit near Nikko: OpenStreetMap way 187447521, 1,027 m, 12 bends, driven clockwise, almost flat. No real name, sign or sponsor is in the game. The width is not known: 10.6 m on the straights, up to 13 m in the bends. Buildings and their places are our own design.
-
-- **Choice of map:** `Map` in the main menu. It loads the page again with the files of `data/circuit/`, so the two maps never touch each other. `road.loop` tells the code which one it is.
-- **A closed road:** `s` runs on, lap after lap (`src/rules/road.js`). `half` is the distance to the barrier, `track` half the width of the asphalt.
-- **Edges:** kerb (0.9 m, still road), then grass, which slows the car to walking pace, then rail or tyres. Close to the edge of the kerb gives the points that Haruna gives beside the rail. A hit is softer than on Haruna.
-- **Runs** (`choose` in `src/game/run.js`): one lap for the clock, three laps for drift points, practice with a time for every lap. Own bests; 8 medals. One lap: 62, 56, 52 s. Three laps: 8,000, 16,000, 26,000 points. Robot: 57 s; 22,000 to 31,000 points. Change them when real results are known.
-- **Files:** `tools/bake-circuit.mjs` (line, heights, trees; with `trees` only the last), `tools/bake-kit.mjs` (Kenney's Racing Kit), `src/world/ring.js` (numbers), `src/world/circuit.js` (all you see), `tests/ring.test.mjs`.
-
-Not built: night, rain and winter there, dust and a sound of its own on grass, driving into the pits, other cars.
-
----
-
 ## 10. Later: rally (noted on 2026-12-27, not started)
 
 The owner wants this after winter on Haruna. Test world first (`tools/drift.html`), then the map.
@@ -201,3 +187,17 @@ The owner wants this after winter on Haruna. Test world first (`tools/drift.html
 1. **Rally driving.** Gravel as one more ground beside asphalt and snow. First guesses, in percent of asphalt: cornering 75, braking 65, pull 75, speed lost to angle 70. Asphalt never changes. Brown dust, tracks, no tyre squeal.
 2. **Rally car**, working name Ōkami R4. Four-wheel drive: gas pulls it forward out of a slide, so less angle and fewer spins, and it keeps more pull on loose ground. Braking while turning starts a slide, only for this car. Sound from a real recording, chosen by ear on a slider page. Two free models were found, see [models](../research/models.md); the owner has not chosen yet.
 3. **Rally map.** A new gravel forest road with small jumps (the car is glued to the road now, so jumps are new work). Time counts more than drift points. Own bests and medals.
+
+---
+
+## 11. The circuit (built on 2026-12-28, sunset only for now)
+
+**Kirifuri Circuit**, a working name. The line is the real one of a small drift circuit near Nikko: OpenStreetMap way 187447521, 1,027 m, 12 bends, driven clockwise, almost flat. No real name, sign or sponsor is in the game. The width is not known: 10.6 m on the straights, up to 13 m in the bends. Buildings and their places are our own design.
+
+- **Choice of map:** `Map` in the main menu. It loads the page again with the files of `data/circuit/`, so the two maps never touch each other. `road.loop` tells the code which one it is.
+- **A closed road:** `s` runs on, lap after lap (`src/rules/road.js`). `half` is the distance to the barrier, `track` half the width of the asphalt.
+- **Edges:** kerb (0.9 m, still road), then grass, which slows the car to walking pace, then rail or tyres. Close to the edge of the kerb gives the points that Haruna gives beside the rail; on the grass a drift earns nothing. A hit is softer than on Haruna.
+- **Runs** (`choose` in `src/game/run.js`): one lap for the clock, three laps for drift points, practice with a time for every lap. Own bests; 8 medals. One lap: 62, 56, 52 s. Three laps: 8,000, 16,000, 26,000 points. Robot: 57 s; 20,000 to 25,000 points. Change them when real results are known.
+- **Files:** `tools/get-circuit-heights.mjs` (download), `tools/bake-circuit.mjs` (line, heights, trees; with `trees` only the last), `tools/bake-kit.mjs` (Kenney's Racing Kit), `src/world/ring.js` (numbers), `src/world/circuit.js` (all you see), `tests/ring.test.mjs`.
+
+Not built: night, rain and winter there, dust and a sound of its own on grass, driving into the pits, other cars.

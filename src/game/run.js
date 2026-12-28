@@ -8,7 +8,7 @@ export let SECTIONS = [[w('The pass'), 0], [w('The view'), 2600], [w('The hairpi
 // The circuit has its own runs. The page is loaded again for another map, so this is called once at the start. The line of start and finish is at road.start; the sections are laps
 export function choose(road) {
   if (!road.loop) return; const a = road.start, L = road.length; RUNS = { lap: [w('One lap'), a - 2.6, a + L], three: [w('Three laps'), a - 2.6, a + 3 * L], free: [w('Practice'), a - 2.6, Infinity] }; SECTIONS = [[w('Lap 1'), 0], [w('Lap 2'), a + L], [w('Lap 3'), a + 2 * L]];
-  // a robot that only follows the track needs 57 s for one lap from standing; one that drifts every bend gets 22,000 to 31,000 points in three (tests/ring.test.mjs)
+  // a robot that only follows the track needs 57 s for one lap from standing; one that drifts every bend gets 20,000 to 25,000 points in three (tests/ring.test.mjs)
   GOALS = { lap: [-62, -56, -52], three: [8000, 16000, 26000] }; }
 export const lapAt = (road, s) => Math.max(0, Math.floor((s - road.start) / road.length));
 export const sectionAt = s => SECTIONS.findLastIndex(([, from]) => s >= from);
@@ -44,7 +44,7 @@ export const HARD = 5; // m/s into the border that costs the open chain
 // The points of score.js, more of them close to the rail, and none left of the open chain after a hard hit
 export function points(p, c, hard, dt) {
   if (hard > HARD) return p.chain ? runScore(p, { ...c, spun: 1 }, 0) : 0;
-  const was = p.chain, banked = runScore(p, c, dt), won = p.chain - was; if (!banked && won > 0 && !c.touch) p.chain += won * ((p.near = c.gap < 0.4 ? 2 : c.gap < 1 ? 1.5 : 1) - 1); else p.near = 1; return banked;
+  const was = p.chain, banked = runScore(p, c, dt), won = p.chain - was; if (c.grass > 0.5 && !banked && won > 0) { p.chain = was; p.near = 1; return banked; } /* beside the track nothing is won, but nothing is lost either */ if (!banked && won > 0 && !c.touch) p.chain += won * ((p.near = c.gap < 0.4 ? 2 : c.gap < 1 ? 1.5 : 1) - 1); else p.near = 1; return banked;
 }
 
 // The clock: starts when the car moves, and keeps a time for each section
