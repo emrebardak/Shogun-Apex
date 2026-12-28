@@ -218,7 +218,7 @@ A free-roam map after a sketch by the owner: a night city with a ring road, a ne
 
 **Order of work:**
 1. (built) **Grey city**, `tools/city.html`: streets, walls and boxes, to feel size and corners. The ground is flat, also the mountain road, which goes below the ring for now.
-2. Neon centre with the full look, and a check that it stays fast.
+2. (built) **Neon centre** with the full look, `src/world/neon.js`. The houses are 21 models from Polyfork (CC BY 4.0, one credit line each in `assets/city/CREDITS.md`), packed by `tools/bake-city.mjs` into `assets/city/kit.bin`; the signs use DotGothic16 (OFL). Within 170 m the models are drawn, farther away boxes with painted windows. Measured at 1920 x 1080 on the owner's computer, with 60 steps a second: 8 ms a picture in the centre, 5 ms on the ring, 8 ms in a drift with smoke. On the first drive through the centre 15 of 500 pictures took more than 16.6 ms, the longest 50 ms; not measured on a phone. When the city enters the game, its credits have to be added to `THANKS` in `src/game/game.js`.
 3. Old town, river, factories, homes.
 4. Mountain road with its heights, and the tunnel of the ring through the mountain.
 5. Light ground outside, road works, then rain and winter, and the city as a third map in the game.

@@ -1,7 +1,7 @@
 // The city as numbers: its streets, where a car may drive, and where buildings stand. No graphics in here. x: metres east, z: metres south.
 // The streets are drawn after the owner's sketch, in its pixels. K alone makes the whole city bigger or smaller, the streets keep their width.
 export const K = 1.3, MIDDLE = [960, 900], at = ([a, b]) => [(a - MIDDLE[0]) * K, (b - MIDDLE[1]) * K];
-const { hypot, max, min, abs, sin, cos, atan2, ceil, floor, PI } = Math, clamp = (v, a, b) => max(a, min(b, v));
+const { hypot, max, min, abs, sin, cos, atan2, ceil, floor, round, PI } = Math, clamp = (v, a, b) => max(a, min(b, v));
 
 // half: half the width of the asphalt, side: the pavement, on which a car can drive too. Behind it is the wall
 export const KIND = { ring: { half: 5.8, side: 0.8 }, link: { half: 4.8, side: 0.7 }, ramp: { half: 3.6, side: 0.6 }, loop: { half: 4.6, side: 0.7 }, main: { half: 6.5, side: 3 }, side: { half: 5, side: 2.5 }, old: { half: 4.5, side: 1.5 }, hill: { half: 4.5, side: 1 } };
@@ -129,8 +129,11 @@ export function makeCity() {
 
 // Which part of the city a place belongs to
 export function zoneAt(x, z) { const a = x / K + MIDDLE[0], b = z / K + MIDDLE[1]; return hypot((a - 1020) / 1.25, b - 740) < 185 ? 'neon' : a < 880 && b > 850 && b < 1180 ? 'old' : a > 1210 && b > 1290 ? 'works' : 'homes'; }
-const SIZES = { neon: [[16, 30], [14, 22], [16, 58]], old: [[7, 12], [8, 11], [5, 8]], works: [[24, 44], [18, 30], [8, 14]], homes: [[10, 20], [9, 14], [6, 14]] }; // along the street, away from it, height
-export const FIXED = [{ p: [1035, 655], w: 16, d: 16, h: 95, turn: 0.33, zone: 'neon' }, { p: [1420, 765], w: 130, d: 60, h: 12, turn: 0.3, zone: 'homes' }, { p: [1185, 398], w: 90, d: 120, h: 9, turn: 0.05, zone: 'homes' }]; // the tower, the big shop, the stadium
+const SIZES = { old: [[7, 12], [8, 11], [5, 8]], works: [[24, 44], [18, 30], [8, 14]], homes: [[10, 20], [9, 14], [6, 14]] }; // along the street, away from it, height
+// Houses of the neon centre, models from assets/city: width along the street, height, depth, how often. The last three stand behind the others
+export const MODELS = { pencil: [4, 20.8, 8, 7], narrow: [4, 9.6, 8, 2], tenant: [8, 18.4, 8, 7], bars: [12, 21.8, 8, 6], hotel: [8, 34.2, 16, 3], store: [24, 35.8, 16, 1.5], boutique: [8, 17, 8, 3], block: [20, 26.9, 16, 1], office: [8, 28, 8, 3], flats: [12, 31.5, 16, 2], tiled: [8, 23.7, 12, 3], cafe: [12, 17.6, 12, 2], monolith: [16, 40.9, 16, 0], glass: [20, 59.7, 20, 0], condo: [20, 73.8, 20, 0] };
+export const PAVE = 2.6; // m between the rail and the houses there, for lamps, signs and drinks machines
+export const FIXED = [{ p: [1420, 765], w: 130, d: 60, h: 12, turn: 0.3, zone: 'homes' }, { p: [1185, 398], w: 90, d: 120, h: 9, turn: 0.05, zone: 'homes' }]; // the big shop, the stadium
 
 export const CLEAR = 45; // m from the middle of the ring without houses
 // Boxes along both sides of the streets inside the ring. They never touch a street, the river or each other
@@ -138,16 +141,21 @@ export function buildings(city) {
   const all = [], rand = rng(7), pick = ([a, b]) => a + (b - a) * rand(), cells = new Map(), C = 60, corners = b => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => [b.x + i * b.w / 2 * b.cos - j * b.d / 2 * b.sin, b.z + i * b.w / 2 * b.sin + j * b.d / 2 * b.cos]);
   const apart = (a, b) => { for (const q of [a, b]) for (const [x, z] of [[q.cos, q.sin], [-q.sin, q.cos]]) { const A = a.at.map(p => p[0] * x + p[1] * z), B = b.at.map(p => p[0] * x + p[1] * z); if (max(...A) + 0.6 < min(...B) || max(...B) + 0.6 < min(...A)) return true; } return false; };
   function add(b, force) {
-    b.cos = cos(b.turn); b.sin = sin(b.turn); b.at = corners(b); if (!city.inside(b.x, b.z)) return false;
+    b.cos = cos(b.turn); b.sin = sin(b.turn); b.at = corners(b);
+    const keys = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) keys.push((floor(b.x / C) + i) * 10000 + floor(b.z / C) + j); if (all.some(o => (o.big || force) && !apart(b, o)) || keys.some(k => cells.get(k)?.some(o => !apart(b, o)))) return false;
+    if (!city.inside(b.x, b.z)) return false;
     for (let e = 0; e < 4; e++) { const [p, q] = [b.at[e], b.at[(e + 1) % 4]], n = ceil(hypot(p[0] - q[0], p[1] - q[1]) / 3); for (let i = 0; i < n; i++) if (city.covers(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n, 0.2)) return false; } if (city.covers(b.x, b.z, 0.2)) return false;
     if (nearest(b.x, b.z, city.river)[0] < RIVER.half + 4 + hypot(b.w, b.d) / 2) return false;
     if (nearest(b.x, b.z, city.ring)[0] < CLEAR + b.w / 2 || city.streets.some(s => (s.kind === 'loop' || s.kind === 'link') && nearest(b.x, b.z, s.line)[0] < 18 + b.w / 2)) return false; // no houses along the ring and its junctions
-    const keys = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) keys.push((floor(b.x / C) + i) * 10000 + floor(b.z / C) + j); if (all.some(o => (o.big || force) && !apart(b, o)) || keys.some(k => cells.get(k)?.some(o => !apart(b, o)))) return false;
     const k = floor(b.x / C) * 10000 + floor(b.z / C); cells.has(k) ? cells.get(k).push(b) : cells.set(k, [b]); all.push(b); return true;
   }
   for (const { p, ...f } of FIXED) { const [x, z] = at(p); add({ x, z, ...f, big: true }, true); }
+  const house = (model, x, z, tx, tz, side, off, more) => { const [w, h, d] = MODELS[model]; return add({ x: x + tx * w / 2 - tz * side * (off + d / 2), z: z + tz * w / 2 + tx * side * (off + d / 2), w, d, h, turn: atan2(tz, tx), face: atan2(tz * side, -tx * side), model, zone: 'neon', ...more }); }; // face: where its front looks, to the street
+  { const p = city.places.find(p => p.name === 'plaza'); for (const e of [1, -1]) { const [x, z] = city.world(p, 0, e * (p.w + 3.5)); if (add({ x, z, w: 20, d: 5.6, h: 14.4, turn: p.turn, face: atan2(sin(p.turn) * e, -cos(p.turn) * e), model: 'screen', size: 1.5, zone: 'neon', big: true }, true)) break; } } // the big screen looks at the plaza
+  const often = Object.entries(MODELS).flatMap(([k, v]) => Array(round(v[3] * 2)).fill(k)), choose = a => a[floor(rand() * a.length)];
   for (const s of city.streets) if (['main', 'side', 'old'].includes(s.kind) && s.name !== 'gate') for (const side of [1, -1]) {
-    let left = 0, gap = 0; for (let i = 1; i < s.line.length; i++) { const [a, b] = [s.line[i - 1], s.line[i]], l = hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l; for (let t = 0; t < l; t += 2, left -= 2) { if (left > 0) continue; const x = a[0] + tx * t, z = a[1] + tz * t, zone = zoneAt(x, z), S = SIZES[zone]; const w = pick(S[0]), d = pick(S[1]), h = pick(S[2]), off = s.half + s.side + d / 2 + 0.5, wide = tx * w / 2, deep = tz * w / 2; if (add({ x: x + wide - tz * side * off, z: z + deep + tx * side * off, w, d, h, turn: atan2(tz, tx), zone })) left = w + (rand() < 0.2 ? pick([4, 10]) : 1); } }
+    let left = 0, gap = 0; for (let i = 1; i < s.line.length; i++) { const [a, b] = [s.line[i - 1], s.line[i]], l = hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l; for (let t = 0; t < l; t += 2, left -= 2) { if (left > 0) continue; const x = a[0] + tx * t, z = a[1] + tz * t, zone = zoneAt(x, z), S = SIZES[zone]; if (zone === 'neon') { const m = [choose(often), 'tenant', 'pencil'].find(m => house(m, x, z, tx, tz, side, s.half + s.side + PAVE, { front: true })); if (m) left = MODELS[m][0] + (rand() < 0.12 ? 3 : 0.7); continue; } const w = pick(S[0]), d = pick(S[1]), h = pick(S[2]), off = s.half + s.side + d / 2 + 0.5, wide = tx * w / 2, deep = tz * w / 2; if (add({ x: x + wide - tz * side * off, z: z + deep + tx * side * off, w, d, h, turn: atan2(tz, tx), zone })) left = w + (rand() < 0.2 ? pick([4, 10]) : 1); } }
   }
+  for (const s of city.streets) if (['main', 'side'].includes(s.kind) && s.name !== 'gate') for (const side of [1, -1]) for (let i = 1, left = 0; i < s.line.length; i++) { const [a, b] = [s.line[i - 1], s.line[i]], l = hypot(b[0] - a[0], b[1] - a[1]); left -= l; if (left > 0 || zoneAt(...a) !== 'neon') continue; const m = choose(['monolith', 'glass', 'condo', 'block', 'monolith']); if (house(m, a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l, side, s.half + s.side + PAVE + 17)) left = 46; } // towers behind the first row
   return all;
 }
