@@ -1,0 +1,9 @@
+// Puts the few buildings we use from Kenney's Racing Kit (CC0, kenney.nl) into one small file: assets/circuit/kit.json
+//   node tools/bake-kit.mjs "<folder of the kit>/Models/glTF format"
+// Each model: { colour name: [x, y, z, ... three corners for each triangle] }. The game gives the colours its own tones (src/world/circuit.js), the pictures with brand names stay out.
+import fs from 'node:fs';
+const from = process.argv[2], NAMES = ['grandStandCovered', 'pitsGarage', 'pitsGarageCorner', 'pitsOffice', 'pitsOfficeCorner', 'tent', 'tentLong', 'tentClosedLong', 'overheadLights', 'flagCheckers', 'pylon'], out = {};
+for (const name of NAMES) { const g = JSON.parse(fs.readFileSync(`${from}/${name}.gltf`)), bins = g.buffers.map(b => fs.readFileSync(`${from}/${b.uri}`)), T = { 5123: [Uint16Array, 2], 5125: [Uint32Array, 4], 5126: [Float32Array, 4], 5121: [Uint8Array, 1] }, N = { SCALAR: 1, VEC3: 3 };
+  const read = i => { const a = g.accessors[i], v = g.bufferViews[a.bufferView], [K, size] = T[a.componentType], n = N[a.type], step = v.byteStride || n * size, b = bins[v.buffer], r = []; for (let k = 0; k < a.count; k++) for (let j = 0; j < n; j++) { const at = b.byteOffset + (v.byteOffset || 0) + (a.byteOffset || 0) + k * step + j * size; r.push(new K(b.buffer.slice(at, at + size))[0]); } return r; };
+  const m = out[name] = {}; for (const p of g.meshes.flatMap(q => q.primitives)) { const P = read(p.attributes.POSITION), I = p.indices === undefined ? P.slice(0, P.length / 3).map((_, i) => i) : read(p.indices), list = m[g.materials[p.material].name] ??= []; for (const i of I) for (let k = 0; k < 3; k++) list.push(Math.round(P[i * 3 + k] * 1000) / 1000); } }
+fs.mkdirSync('assets/circuit', { recursive: true }); fs.writeFileSync('assets/circuit/kit.json', JSON.stringify(out)); console.log(NAMES.length, 'models', fs.statSync('assets/circuit/kit.json').size, 'bytes');

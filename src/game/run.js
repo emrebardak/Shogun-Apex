@@ -1,10 +1,16 @@
 // A run as numbers: the borders of the road, points beside the rail, the clock and the sections. No graphics in here.
-import { runScore } from '../drift/score.js'; import { SNOW } from '../drift/drift.js';
+import { KERB } from '../rules/road.js'; import { runScore } from '../drift/score.js'; import { SNOW } from '../drift/drift.js';
 const { min, max, abs, sin, cos, exp, sqrt, hypot, atan2, PI } = Math, clamp = (v, a, b) => max(a, min(b, v)), wrap = a => atan2(sin(a), cos(a));
 
 const w = s => s; // marks a text for the language test
-export const RUNS = { upper: [w('Upper half'), 90, 3800], lower: [w('Lower half'), 3800, 7700], full: [w('Whole road'), 90, 7700], free: [w('Free drive'), 76, Infinity] }; // name, start, finish
-export const SECTIONS = [[w('The pass'), 0], [w('The view'), 2600], [w('The hairpins'), 4900], [w('Down to Ikaho'), 5800]]; // name, where it begins
+export let RUNS = { upper: [w('Upper half'), 90, 3800], lower: [w('Lower half'), 3800, 7700], full: [w('Whole road'), 90, 7700], free: [w('Free drive'), 76, Infinity] }; // name, start, finish
+export let SECTIONS = [[w('The pass'), 0], [w('The view'), 2600], [w('The hairpins'), 4900], [w('Down to Ikaho'), 5800]]; // name, where it begins
+// The circuit has its own runs. The page is loaded again for another map, so this is called once at the start. The line of start and finish is at road.start; the sections are laps
+export function choose(road) {
+  if (!road.loop) return; const a = road.start, L = road.length; RUNS = { lap: [w('One lap'), a - 2.6, a + L], three: [w('Three laps'), a - 2.6, a + 3 * L], free: [w('Practice'), a - 2.6, Infinity] }; SECTIONS = [[w('Lap 1'), 0], [w('Lap 2'), a + L], [w('Lap 3'), a + 2 * L]];
+  // a robot that only follows the track needs 57 s for one lap from standing; one that drifts every bend gets 22,000 to 31,000 points in three (tests/ring.test.mjs)
+  GOALS = { lap: [-62, -56, -52], three: [8000, 16000, 26000] }; }
+export const lapAt = (road, s) => Math.max(0, Math.floor((s - road.start) / road.length));
 export const sectionAt = s => SECTIONS.findLastIndex(([, from]) => s >= from);
 
 const PARKED = { s0: 39, s1: 54, d0: 6.9, d1: 11.6 }, DEEP = 31; // the row of parked cars, and where the benches and machines begin
@@ -18,7 +24,7 @@ export function allowed(road, s, d, m) {
 
 // After every step of the car: find its place on the road and keep it inside. A light touch costs little speed, a hard hit up to half. Returns how fast it hit, m/s
 export function border(c, road, dt) {
-  const soft = c.snow ? 0.6 : 1; // a bank of snow lies in front of the rail: a hit does less, but it holds the car back
+  const soft = c.snow || road.loop ? 0.6 : 1; // a bank of snow lies in front of the rail, or tyres: a hit does less, but snow holds the car back
   c.hit = max(0, c.hit - 2 * dt); c.touch = max(0, (c.touch || 0) - dt);
   let at = road.find(c.x, c.z, c.s), hard = 0; const t = road.dir(at.s), lie = abs(sin(c.a) * t[1] - cos(c.a) * t[0]), m = 0.92 + 1.25 * lie, q = allowed(road, at.s, at.d, m);
   if (hypot(q.s - at.s, q.d - at.d) > 1e-4) {
@@ -33,7 +39,6 @@ export function border(c, road, dt) {
   if (road.loop) { c.gap += KERB; c.grass = clamp((abs(at.d) - road.trackAt(at.s) - KERB) / 1.2, 0, 1); if (c.grass) c.v -= Math.sign(c.v) * min(max(0, abs(c.v) - 6), c.grass * 7 * dt); if (c.gap < -1.3) c.gap = 9; } // on a circuit the kerb is the rail that counts for points; beyond it lies grass, which slows down to walking pace, never to a stop
   return hard;
 }
-export const KERB = 0.9; // m
 export const HARD = 5; // m/s into the border that costs the open chain
 
 // The points of score.js, more of them close to the rail, and none left of the open chain after a hard hit
@@ -44,7 +49,9 @@ export function points(p, c, hard, dt) {
 
 // The clock: starts when the car moves, and keeps a time for each section
 export const newRun = id => ({ id, from: RUNS[id][1], to: RUNS[id][2], time: 0, on: false, done: false, at: sectionAt(RUNS[id][1]), since: 0, splits: {} });
-export function runRun(r, c, dt) { // returns the name of a section that was just finished, or ''
+export function runRun(r, c, dt, road) { // returns the name of a section that was just finished, or ''
+  if (r.id === 'free' && road?.loop) { // practice: every lap gets a time, and the clock starts again
+    if (!r.on && abs(c.v) > 0.5) r.on = true; if (r.on) r.time += dt; if (lapAt(road, c.s) <= r.at) return ''; r.splits[r.at++] = r.time; r.time = 0; return w('Lap'); }
   if (r.done || r.id === 'free') return ''; if (!r.on && abs(c.v) > 0.5) r.on = true; if (!r.on) return ''; r.time += dt;
   const next = SECTIONS[r.at + 1]?.[1] ?? Infinity; if (c.s < min(next, r.to)) return ''; const name = SECTIONS[r.at][0]; r.splits[r.at] = r.time - r.since; r.since = r.time; r.at++; r.done = c.s >= r.to; return name;
 }
@@ -56,7 +63,9 @@ export function better(old, r, total) {
 }
 
 // Medals, for the points of a finished run. A robot that drifts every bend gets about 30,000 on one half, one that drifts only the sharp ones 16,000 (tests/run.test.mjs). The BRZ type slides less
-export const MEDALS = [w('Bronze'), w('Silver'), w('Gold')], GOALS = { upper: [8000, 16000, 26000], lower: [8000, 16000, 26000], full: [17000, 34000, 54000] };
+export const MEDALS = [w('Bronze'), w('Silver'), w('Gold')]; export let GOALS = { upper: [8000, 16000, 26000], lower: [8000, 16000, 26000], full: [17000, 34000, 54000] };
+// One lap of the circuit is for the clock: there less is better, so its goals and its worth are seconds below zero
+export const worth = (id, time, score) => id !== 'lap' ? score : time > 0 ? -time : NaN;
 // On snow the slides are longer: the robot gets 1.5 to 2 times the points there
 export const goalsOf = (id, kind, snow = false) => (GOALS[id] || []).map(v => (kind === 'brz' ? v * 0.8 : v) * (snow ? 1.7 : 1)), medalOf = (id, kind, score, snow) => goalsOf(id, kind, snow).findLastIndex(v => score >= v); // -1: none
 

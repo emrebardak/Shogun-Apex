@@ -1,6 +1,7 @@
 // The road as numbers. s: metres from the start of the line, d: metres to the left of its middle. No graphics in here.
 export const PARK = { s0: 20, s1: 68, d: 38 }; // the parking area at the top is a wide piece of road on the left side
 export const BRIDGE = { s0: 7277, s1: 7297 }; // here the road crosses a small gorge
+export const KERB = 0.9; // m, on a circuit
 const NOWHERE = { s0: -1e9, s1: -1e9, d: 0 };
 // line.loop: the road is a closed circuit. s then runs on, lap after lap: the same place is s, s + length, s + 2 length. half is the distance to the barrier; line.track, only on a circuit, half the width of the asphalt
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
