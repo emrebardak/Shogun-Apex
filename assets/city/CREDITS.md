@@ -57,3 +57,6 @@ Changed: put together in one file (kit.bin), very small triangles and lettering 
 - Wooden bench by Polyfork, https://polyfork.dev/asset/wooden-bench-661da4, CC BY 4.0
 - Street bin by Polyfork, https://polyfork.dev/asset/street-bin-770173, CC BY 4.0
 - Flower planter by Polyfork, https://polyfork.dev/asset/flower-planter-550bfb, CC BY 4.0
+- Site traffic cone by Polyfork, https://polyfork.dev/asset/site-traffic-cone-d3ce94, CC BY 4.0
+- Skated jersey barrier by Polyfork, https://polyfork.dev/asset/skated-jersey-barrier-7f0a04, CC BY 4.0
+- Mini excavator by Polyfork, https://polyfork.dev/asset/mini-excavator-cbe1ae, CC BY 4.0

@@ -7,6 +7,7 @@ export let RUNS = { upper: [w('Upper half'), 90, 3800], lower: [w('Lower half'),
 export let SECTIONS = [[w('The pass'), 0], [w('The view'), 2600], [w('The hairpins'), 4900], [w('Down to Ikaho'), 5800]]; // name, where it begins
 // The circuit has its own runs. The page is loaded again for another map, so this is called once at the start. The line of start and finish is at road.start; the sections are laps
 export function choose(road) {
+  if (road.city) { RUNS = { free: [w('Free drive'), 0, Infinity] }; SECTIONS = road.starts.map(([name, at], i) => [name, i, at]); GOALS = {}; return; } /* the city: nothing but driving. Its sections are the places to start at */
   if (!road.loop) return; const a = road.start, L = road.length; RUNS = { lap: [w('One lap'), a - 2.6, a + L], three: [w('Three laps'), a - 2.6, a + 3 * L], free: [w('Practice'), a - 2.6, Infinity] }; SECTIONS = [[w('Lap 1'), 0], [w('Lap 2'), a + L], [w('Lap 3'), a + 2 * L]];
   // a robot that only follows the track needs 57 s for one lap from standing; one that drifts every bend gets 20,000 to 25,000 points in three (tests/ring.test.mjs)
   GOALS = { lap: [-62, -56, -52], three: [8000, 16000, 26000] }; COLD = { lap: [-80, -73, -68], three: [6000, 12000, 20000] }; } // COLD: on snow, where the robot needs 72 to 76 s for a lap

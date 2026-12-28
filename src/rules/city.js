@@ -144,9 +144,12 @@ export function makeCity() {
     if (d < 30) { let best = [Infinity]; for (let i = max(1, k * 3 - 4); i <= min(hill.line.length - 1, k * 3 + 4); i++) { const f = foot(x, z, hill.line[i - 1], hill.line[i]), q = hypot(x - f[0], z - f[1]); if (q < best[0]) best = [q, f[2] - 0.4]; } h = best[1] + (h - best[1]) * S((best[0] - 13) / 8); }
     const [u, v] = local(view, x, z), out = hypot(max(0, abs(u) - view.l), max(0, abs(v) - view.w)); if (out < 18) h = view.y - 0.4 + (h - view.y + 0.4) * S((out - 7) / 11); return max(LOW, h);
   }
+  const covered = (x, z, y = UP) => y > UP - 2 && y < UP + 7 && x < X1 && z < Z1 && mid.some(q => hypot(q[0] - x, q[1] - z) < 15.5); // inside the tunnel: no rain and no snow there
   // The nearest place on a street, and the direction of the street there. y: only at this height
   function spot(x, z, y) { let best = [Infinity]; for (const s of streets) if (s.name !== 'gate') for (let i = 1; i < s.line.length; i++) { const a = s.line[i - 1], b = s.line[i], f = foot(x, z, a, b), d = hypot(x - f[0], z - f[1]); if (d < best[0] && (y === undefined || abs(f[2] - y) < LEVEL)) best = [d, f, atan2(b[0] - a[0], b[1] - a[1]), s]; } return { x: best[1][0], z: best[1][1], y: best[1][2], a: best[2], street: best[3] }; }
-  return { land, tunnel, hill, around, spot, streets, joints, places, river, ring, room, height, covers, wall, hold, inside, solids, walls, tips, signs, posts, gas, world, beside, along, start: { x: places[0].x - 12, z: places[0].z, a: PI / 2 - 0.182 } };
+  // Where a road leaves the city it is not finished yet: the middle of the place to turn around, and the way it will go on
+  const works = TRUMPETS.map(p => { const s = along(p), [x, z] = beside(s, 300, 0), [a, b] = beside(s, 299, 0), l = hypot(x - a, z - b); return { x, z, y: TOP, dx: (x - a) / l, dz: (z - b) / l }; }); for (const p of works) { const L = streets.filter(s => s.name === 'exit').map(s => s.line).find(L => hypot(L.at(-1)[0] - p.x, L.at(-1)[1] - p.z) < 20), i = L.length - 28, [x, z] = L[i], [a, b] = L[i + 1]; signs.push({ x, z, y: TOP, a: atan2(a - x, b - z), text: 'ROAD WORKS', works: true }); }
+  return { land, covered, works, tunnel, hill, around, spot, streets, joints, places, river, ring, room, height, covers, wall, hold, inside, solids, walls, tips, signs, posts, gas, world, beside, along, start: { x: places[0].x - 12, z: places[0].z, a: PI / 2 - 0.182 } };
 }
 
 // Which part of the city a place belongs to
@@ -190,4 +193,18 @@ export function buildings(city) {
   }
   for (const s of city.streets) if (['main', 'side'].includes(s.kind) && s.name !== 'gate') for (const side of [1, -1]) for (let i = 1, left = 0; i < s.line.length; i++) { const [a, b] = [s.line[i - 1], s.line[i]], l = hypot(b[0] - a[0], b[1] - a[1]); left -= l; if (left > 0 || zoneAt(...a) !== 'neon') continue; const m = choose(['monolith', 'glass', 'condo', 'block', 'monolith']); if (house(m, a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l, side, s.half + s.side + PAVE + 17)) left = 46; } // towers behind the first row
   return all;
+}
+
+// THE CITY AS A MAP OF THE GAME. The game asks a road for places in metres along it (s) and to the left (d); in the city s is simply z and d is x, and only the height needs to know where the car is
+const w = s => s; // marks a text for the language test
+export function cityRoad(city) {
+  const flat = (x, z) => city.height(x, z, road.car ? road.car.y : 0), named = n => city.streets.filter(s => s.name === n), place = n => city.places.find(p => p.name === n), from = (s, i) => { const [a, b] = [s.line[i], s.line[i + 1]]; return [a[1], a[0], atan2(b[0] - a[0], b[1] - a[1]), a[2]]; }, near = (p, y) => { const q = city.spot(...at(p), y); return [q.z, q.x, q.a, q.y]; }, on = (n, u, v, a) => { const p = place(n), [x, z] = city.world(p, u, v); return [z, x, a, p.y]; };
+  const road = { city, car: null, loop: false, length: 1e6, end: 1e6, tilt: null, val: () => (flat(road.car.x - 2.4, road.car.z) - flat(road.car.x + 2.4, road.car.z)) / 4.8, slope: () => (flat(road.car.x, road.car.z + 2.4) - flat(road.car.x, road.car.z - 2.4)) / 4.8, height: (s, d) => flat(d, s), point: (s, d) => [d, flat(d, s), s], dir: () => [0, 1], halfAt: () => 0, find: (x, z) => ({ s: z, d: x }),
+    home: on('view', 13, 6, 4.35), // where the car stands in the menu: behind it the whole city
+    // places to start at: [name, [z, x, angle, height]]
+    starts: [[w('Gas station'), [city.start.z, city.start.x, city.start.a, 0]], [w('Neon centre'), near([1000, 762])], [w('Old town'), near([540, 958])], [w('Factories'), on('yard', 0, 38, PI)], [w('Shop car park'), on('shop', -34, 0, PI / 2 - 0.28)], [w('Mountain road'), near([612, 470])], [w('View point'), on('view', 13, 19, PI / 2 - 0.62)], [w('Ring road'), from(named('ring')[0], 40)], [w('Road works'), from(named('exit')[0], named('exit')[0].line.length - 40)]],
+    seen: [[w('Neon centre'), [1000, 762], 1.7, 1, 0.12], [w('Plaza'), [1008, 800], 2, 0.4, 0.1], [w('Old town'), [540, 958], 1.7, 1.6, 0.05], [w('Bridge of the river'), [900, 1205], 2.4, 2.7, 0], [w('Factories'), [1500, 1391], 2, 1.2, 0.1], [w('View point'), [68, 141], 1.8, 0.95, -0.03], [w('Ring road'), [1743, 790], 9.8, 3.1, 0.03], [w('From above'), [1000, 1500], 150, PI, -0.35]].map(([name, p, h, turn, tilt]) => { const [x, z] = at(p); return [name, z, x, h, turn, tilt]; }), // for Look around: name, z, x, m above the ground, turn, tilt
+    where(x, z, y) { // the name of the part of the city, for the box at the top left
+      if (city.covered(x, z, y)) return w('Tunnel'); const s = city.spot(x, z, y).street; if (s?.kind === 'hill') return y > SUMMIT - 2 ? w('View point') : w('Mountain road'); if (['ring', 'link', 'ramp', 'loop'].includes(s?.kind)) return s.kind === 'link' && city.works.some(p => hypot(p.x - x, p.z - z) < 120) ? w('Road works') : w('Ring road'); if (hypot(x - city.gas.x, z - city.gas.z) < 50) return w('Gas station'); return { neon: w('Neon centre'), old: w('Old town'), works: w('Factories'), homes: w('Homes') }[zoneAt(x, z)]; } };
+  return road;
 }
