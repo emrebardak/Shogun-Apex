@@ -23,6 +23,10 @@ test('pits: every place there is found again, on every lap, and nothing solid le
 test('pit road: a careful driver goes through it from the track and back, without grass or a hit', () => {
   for (const kind of KINDS) { const c = put(L - 22, 0, 0, 8, kind); let grass = 0, hard = 0, far = 0; for (let i = 0; i < 60 * 40 && c.s < L + 100; i++) { const a = c.s + 6, d = pitLane(R.local(a)) ?? 0, p = R.point(a, d), steer = Math.max(-0.68, Math.min(0.68, wrap(Math.atan2(p[0] - c.x, p[2] - c.z) - c.h) * 2.4)); runDrift(c, { gas: +(c.v < 11), brake: 0, steer, hand: false }, 1 / 60); hard = Math.max(hard, border(c, R, 1 / 60)); grass = Math.max(grass, c.grass); far = Math.max(far, c.d); } assert.ok(c.s >= L + 100 && far > 12.5 && !grass && !hard, `${kind} ${c.s} ${far} ${grass} ${hard}`); }
 });
+test('wheels: the surface under them has no step higher than a kerb, and is flat on asphalt and in the pits', () => {
+  let kerbs = 0; for (let q = 0; q < L; q += 5) for (const side of [1, -1]) for (const snow of [false, true]) { const T = R.trackAt(q); kerbs += R.kerb(q, side); for (let e = -2; e < 3; e += 0.02) { const h = R.bump(q, side * (T + e), snow), n = R.bump(q, side * (T + e + 0.02), snow); assert.ok(h >= -0.031 && h <= 0.081 && Math.abs(n - h) < 0.04, `${q} ${side} ${e} ${h} ${n}`); if (e < 0) assert.equal(h, 0); } } assert.ok(kerbs > 200);
+  for (const [s, d] of [[45, 13], [45, 34], [-4, 21]]) assert.equal(R.bump(s, d, true), 0);
+});
 test('grass slows the car down but never holds it; the kerb is still road', () => {
   const roll = d => { const c = put(700, d, 0, 25); for (let i = 0; i < 60; i++) { runDrift(c, { gas: 1, brake: 0, steer: 0, hand: false }, 1 / 60); border(c, R, 1 / 60); } return c.v; }, T = R.trackAt(700); assert.ok(roll(-T - KERB * 0.8) > roll(0) - 0.3); assert.ok(roll(-T - KERB - 1.4) < roll(0) - 4, 'grass is slow');
   const c = put(700, -T - KERB - 1.4); for (let i = 0; i < 240; i++) { runDrift(c, { gas: 1, brake: 0, steer: 0, hand: false }, 1 / 60); border(c, R, 1 / 60); } assert.ok(c.v > 4, `stuck ${c.v}`);
