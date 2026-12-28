@@ -13,7 +13,7 @@ export function makeLand(road, data) {
   for (let i = 0; i < road.N; i++) { const k = key(road.x[i], road.z[i]); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); }
   // walls hold back the hill where it rises beside the road: height of the wall for each side, going down to nothing at its ends
   const wall = [road.left, road.right].map((h, k) => { const w = h.map((v, i) => v > 1 && !(k === 0 && i * 2 < PARK.s1 + 8) ? clamp(v * 0.42 + 0.7, 1.3, 3.4) : 0); return w.map((_, i) => { let s = 0; for (let j = -4; j <= 4; j++) s += w[clamp(i + j, 0, w.length - 1)]; return s / 9; }); });
-  const wallAt = (s, side) => road.val(wall[side > 0 ? 0 : 1], s), halfOn = (s, side) => side > 0 && s > PARK.s0 && s < PARK.s1 ? PARK.d : road.halfAt(s);
+  const wallAt = (s, side) => road.val(wall[side > 0 ? 0 : 1], s), halfOn = (s, side) => side > 0 && road.local(s) > PARK.s0 && road.local(s) < PARK.s1 ? PARK.d : road.halfAt(s);
   function legs(x, z) { // every piece of road close to this place: where on it, and how far outside its edge
     const c = [], out = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of cells.get(key(x + a * CELL, z + b * CELL)) || []) c.push([(road.x[i] - x) ** 2 + (road.z[i] - z) ** 2, i]);
     c.sort((p, q) => p[0] - q[0]); for (const [q, i] of c) { if (out.length > 2 || q > 900 && out.length) break; if (out.some(o => road.apart(o.i * road.step, i * road.step) < 14 * road.step)) continue; const f = road.find(x, z, i * road.step), side = sign(f.d) || 1; if (out.some(o => road.apart(o.s, f.s) < 26)) continue; /* the same piece again */ if (road.loop) f.s = (f.s + road.length) % road.length; out.push({ i, s: f.s, d: f.d, side, e: abs(f.d) - halfOn(f.s, side) }); }
@@ -22,7 +22,7 @@ export function makeLand(road, data) {
   const pull = e => { const k = clamp(1 - e / 20, 0, 1), q = max(e - 2.3, 0); return k * k / (q * q * 0.06 + 0.015); };
   // top: the ground you see. Otherwise the ground mesh, which hides under the road and its verge
   function height(x, z, top = true, L = legs(x, z)) {
-    let sum = raw(x, z), w = 1; for (const { s, d, side, e } of L) { if (e > 20) continue; const y = side > 0 && halfOn(s, 1) > 12 ? road.val(road.y, s) : road.height(s, clamp(d, -road.halfAt(s), road.halfAt(s))), h = wallAt(s, side), r = e < (top ? 0.7 : 2.3) ? y - (top ? 0 : 0.4) : h > 0.15 ? y + h - 0.04 : y - 0.1 - max(0, e - 1) * 0.08, k = pull(e), b = clamp(min(s - BRIDGE.s0, BRIDGE.s1 - s) / 3 + 1, 0, 1); /* under the bridge: the gorge */ sum += (r * (1 - b) + min(y - 4.2 + abs(s - (BRIDGE.s0 + BRIDGE.s1) / 2) * 0.12, max(raw(x, z), y - 7)) * b) * k; w += k; }
+    let sum = raw(x, z), w = 1; for (const { s, d, side, e } of L) { if (e > 20) continue; const y = side > 0 && halfOn(s, 1) > 12 && !road.loop ? road.val(road.y, s) : road.height(s, clamp(d, -road.halfAt(s), road.halfAt(s))), h = wallAt(s, side), r = e < (top ? 0.7 : 2.3) ? y - (top ? 0 : 0.4) : h > 0.15 ? y + h - 0.04 : y - 0.1 - max(0, e - 1) * 0.08, k = pull(e), b = clamp(min(s - BRIDGE.s0, BRIDGE.s1 - s) / 3 + 1, 0, 1); /* under the bridge: the gorge */ sum += (r * (1 - b) + min(y - 4.2 + abs(s - (BRIDGE.s0 + BRIDGE.s1) / 2) * 0.12, max(raw(x, z), y - 7)) * b) * k; w += k; }
     return sum / w;
   }
   const outside = (x, z) => legs(x, z).reduce((m, l) => min(m, l.e), 99);

@@ -16,8 +16,11 @@ export const sectionAt = s => SECTIONS.findLastIndex(([, from]) => s >= from);
 const PARKED = { s0: 39, s1: 54, d0: 6.9, d1: 11.6 }, DEEP = 31; // the row of parked cars, and where the benches and machines begin
 // The nearest allowed place for a car that needs m metres to each side
 export function allowed(road, s, d, m) {
-  let q = road.hold(s, d, m) || { s, d }; if (road.loop) return q; q = { s: clamp(q.s, 6 + m, road.length - 8 - m), d: min(q.d, DEEP - m) };
-  const P = PARKED, out = [[q.s - (P.s0 - m), -1, 0], [P.s1 + m - q.s, 1, 0], [q.d - (P.d0 - m), 0, -1], [P.d1 + m - q.d, 0, 1]]; // how deep it stands in the row, from each side
+  let q = road.hold(s, d, m) || { s, d }; if (road.loop) { for (let twice = 0; twice < 2; twice++) /* a corner between two of them */ for (const [s0, s1, d0, d1] of road.park.solid) q = push(q, road.local(q.s), { s0, s1, d0, d1 }, m); return road.hold(q.s, q.d, m) || q; } q = { s: clamp(q.s, 6 + m, road.length - 8 - m), d: min(q.d, DEEP - m) };
+  return push(q, q.s, PARKED, m);
+}
+function push(q, s, P, m) { // out of something solid, the shortest way
+  const out = [[s - (P.s0 - m), -1, 0], [P.s1 + m - s, 1, 0], [q.d - (P.d0 - m), 0, -1], [P.d1 + m - q.d, 0, 1]]; // how deep it stands in it, from each side
   if (out.every(o => o[0] > 0)) { const [deep, a, b] = out.reduce((x, y) => y[0] < x[0] ? y : x); q = { s: q.s + a * deep, d: q.d + b * deep }; }
   return q;
 }
@@ -36,7 +39,7 @@ export function border(c, road, dt) {
     c.v -= Math.sign(c.v) * min(abs(c.v), (c.snow ? 5 : 3) * dt); c.touch = 0.4;
   }
   c.s = at.s; c.d = at.d; c.y = road.height(at.s, at.d); c.gap = at.d > 0 && at.s > road.park.s0 && at.s < road.park.s1 && !road.loop ? 9 : road.trackAt(at.s) - abs(at.d) - m;
-  if (road.loop) { c.gap += KERB; c.grass = clamp((abs(at.d) - road.trackAt(at.s) - KERB) / 1.2, 0, 1); if (c.grass) c.v -= Math.sign(c.v) * min(max(0, abs(c.v) - 6), c.grass * 7 * dt); if (c.gap < -1.3) c.gap = 9; } // on a circuit the kerb is the rail that counts for points; beyond it lies grass, which slows down to walking pace, never to a stop
+  if (road.loop) { c.gap += KERB; c.grass = road.paved(at.s, at.d) ? 0 : clamp((abs(at.d) - road.trackAt(at.s) - KERB) / 1.2, 0, 1); if (c.grass) c.v -= Math.sign(c.v) * min(max(0, abs(c.v) - 6), c.grass * 7 * dt); if (c.gap < -1.3) c.gap = 9; } // on a circuit the kerb is the rail that counts for points; beyond it lies grass, which slows down to walking pace, never to a stop
   return hard;
 }
 export const HARD = 5; // m/s into the border that costs the open chain

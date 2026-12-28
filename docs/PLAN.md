@@ -197,7 +197,9 @@ The owner wants this after winter on Haruna. Test world first (`tools/drift.html
 - **Choice of map:** `Map` in the main menu. It loads the page again with the files of `data/circuit/`, so the two maps never touch each other. `road.loop` tells the code which one it is.
 - **A closed road:** `s` runs on, lap after lap (`src/rules/road.js`). `half` is the distance to the barrier, `track` half the width of the asphalt.
 - **Edges:** kerb (0.9 m, still road), then grass, which slows the car to walking pace, then rail or tyres. Close to the edge of the kerb gives the points that Haruna gives beside the rail; on the grass a drift earns nothing. A hit is softer than on Haruna.
+- **Pits**, as the owner drew them (`PITS` in `src/rules/road.js`): a pit road leaves the straight and comes back to it, behind it the building with two tents at its back, and a parking area at the end where you come in. All of it can be driven; what stands in the way is in `solid`. No trees there.
+- **Light:** 18 floodlight poles, 15 m high (`masts` in `src/world/ring.js`); the two opposite the pits light both straights. Three more lamps in the pits.
 - **Runs** (`choose` in `src/game/run.js`): one lap for the clock, three laps for drift points, practice with a time for every lap. Own bests; 8 medals. One lap: 62, 56, 52 s. Three laps: 8,000, 16,000, 26,000 points. Robot: 57 s; 20,000 to 25,000 points. Change them when real results are known.
 - **Files:** `tools/get-circuit-heights.mjs` (download), `tools/bake-circuit.mjs` (line, heights, trees; with `trees` only the last), `tools/bake-kit.mjs` (Kenney's Racing Kit), `src/world/ring.js` (numbers), `src/world/circuit.js` (all you see), `tests/ring.test.mjs`.
 
-Not built: night, rain and winter there, dust and a sound of its own on grass, driving into the pits, other cars.
+Not built: night, rain and winter there, dust and a sound of its own on grass, other cars.
