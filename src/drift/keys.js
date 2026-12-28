@@ -5,5 +5,5 @@ addEventListener('keydown', e => { if (e.ctrlKey || e.altKey || e.metaKey) retur
 addEventListener('keyup', e => { down.delete(e.code); other(e.code, false); }); addEventListener('blur', () => down.clear());
 const on = n => BY[n].some(k => down.has(k)), hit = n => BY[n].some(k => once.has(k));
 export const onKey = f => { other = f; };
-export const keys = () => ({ gas: +on('gas'), brake: +on('brake'), steer: on('left') - on('right'), hand: on('hand'), look: on('lookLeft') - on('lookRight'), back: on('lookBack'), up: hit('up'), down: hit('down') });
+export const keys = () => ({ gas: +on('gas'), brake: +on('brake'), steer: on('left') - on('right'), hand: on('hand'), look: on('lookLeft') - on('lookRight'), back: on('lookBack'), ahead: on('ahead'), up: hit('up'), down: hit('down') });
 export const used = () => once.clear(); // the presses have reached the car
