@@ -143,7 +143,7 @@ export function pixelate(m, { color = '', head = '', vary = '', bend = '', seat 
 }
 
 // 4. THE PICTURE. pixel: width of one art pixel on the screen (2 = pixel art, 1 = finer, needs a stronger graphics chip).
-export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 } = {}) {
+export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90, shadowStep = 12 } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.BasicShadowMap;
   const BOX = 80, MAP = 2048, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fov, 1, 0.4, 16000), sun = new THREE.DirectionalLight(0xffffff, 3); camera.rotation.order = 'YXZ';
   sun.castShadow = true; sun.shadow.mapSize.set(MAP, MAP); renderer.shadowMap.autoUpdate = false; sun.shadow.normalBias = 0.05; Object.assign(sun.shadow.camera, { left: -BOX, right: BOX, top: BOX, bottom: -BOX, near: 1, far: 420 }); scene.add(sun, sun.target);
@@ -191,8 +191,8 @@ export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 }
   // The sun. The light comes a little higher than the sun you see, or the forest would put everything in shadow
   const side = new THREE.Vector3(), top = new THREE.Vector3(), light = new THREE.Vector3(), last = new THREE.Vector3(1e9, 0, 0);
   function setSun(turn, high, lightHigh) { const at = (v, e) => v.set(Math.sin(turn) * Math.cos(e), Math.sin(e), -Math.cos(turn) * Math.cos(e)); at(U.uSunDir.value, high); at(light, lightHigh); U.uLight.value.copy(light); sun.color.setRGB(1, 0.8, 0.6); sun.intensity = 3; U.uSunPower.value.set(1, 0.8, 0.6).multiplyScalar(3); side.set(0, 1, 0).cross(light).normalize(); top.copy(light).cross(side); }
-  function focus(p) { // nothing that casts a shadow moves, so the shadow picture is only made again after 12 m. Whole texels, so edges do not crawl
-    if (last.distanceTo(p) < 12) return; last.copy(p); const cell = BOX * 2 / MAP, a = Math.round(p.dot(side) / cell) * cell, b = Math.round(p.dot(top) / cell) * cell; sun.target.position.set(0, 0, 0).addScaledVector(side, a).addScaledVector(top, b).addScaledVector(light, p.dot(light)); sun.position.copy(sun.target.position).addScaledVector(light, 260); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
+  function focus(p) { // nothing that casts a shadow moves, so the shadow picture is only made again after shadowStep metres. Whole texels, so edges do not crawl
+    if (last.distanceTo(p) < shadowStep) return; last.copy(p); const cell = BOX * 2 / MAP, a = Math.round(p.dot(side) / cell) * cell, b = Math.round(p.dot(top) / cell) * cell; sun.target.position.set(0, 0, 0).addScaledVector(side, a).addScaledVector(top, b).addScaledVector(light, p.dot(light)); sun.position.copy(sun.target.position).addScaledVector(light, 260); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
   function render(time, room) { // room: { scene, sun } to draw in place of the mountain
     const here = room?.scene ?? scene, sun_ = room?.sun ?? sun;
     U.uTime.value = time; camera.updateMatrixWorld(); end.uniforms.uEdge.value.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5]); end.uniforms.uSunV.value.copy(U.uSunDir.value).transformDirection(camera.matrixWorldInverse); const S = end.uniforms.uSunS.value, front = -end.uniforms.uSunV.value.z; S.copy(U.uSunDir.value).multiplyScalar(9000).add(camera.position).project(camera); S.set(S.x / 2 + 0.5, S.y / 2 + 0.5, front < 0.1 ? 0 : 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(S.x), Math.abs(S.y)), 1, 1.5)); // where the sun stands in the picture; its beams fade when it leaves it

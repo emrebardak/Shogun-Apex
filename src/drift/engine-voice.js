@@ -24,14 +24,14 @@ export class EngineVoice {
     return x <= 0 ? read(a) : x >= 1 ? read(b) : read(a) * (1 - x) ** 0.75 + read(b) * x ** 0.75;
   }
   render(out) {
-    const { rate, now, mix, book } = this, car = CARS[this.kind], bank = this.sounds[this.kind], extra = this.sounds.extras, dt = 1 / rate, soft = s => 1 - exp(-dt / s), kRpm = soft(0.025), kOn = soft(0.006), kOff = soft(0.02), kUp = soft(car.lag), tail = car.tail ?? 0, kDown = soft(car.fall ?? 0.12), kKeep = soft(1.1), kSlow = soft(0.05), kEdge = soft(1 / (2 * PI * 700)), kBeat = soft(0.0015), kLow = soft(1 / (2 * PI * 130)), kDull = soft(1 / (2 * PI * 1400)), whistle = book.parts.whistle[0], squeal = book.parts.squeal[0];
+    const { rate, now, mix, book } = this, car = CARS[this.kind], bank = this.sounds[this.kind], extra = this.sounds.extras, dt = 1 / rate, soft = s => 1 - exp(-dt / s), kRpm = soft(0.025), kOn = soft(0.006), kOff = soft(0.02), kUp = soft(car.lag), tail = car.tail ?? 0, kDown = soft(car.fall ?? 0.12), kKeep = soft(1.1), kSlow = soft(0.05), kEdge = soft(1 / (2 * PI * 700)), kBeat = soft(0.0015), kLow = soft(1 / (2 * PI * 130)), kDull = soft(1 / (2 * PI * 1400)), kCut = soft(0.03), kBack = soft(0.018), whistle = book.parts.whistle[0], squeal = book.parts.squeal[0];
     // Gas lifted, or lifted a little for a gear change
     if (this.wasGas > 0.5 && now.gas <= 0.5) { if (this.boost > 0.35 && !car.belt) { this.shots = this.shots.filter(h => !h.blow); this.shot({ ...this.pick(book.parts.flutter, car.blow ?? [0, 1]), blow: 1 }, this.boost * (now.gas ? 0.45 : 0.85) * car.boost * mix.turbo, 0.9 + 0.2 * random()); } if (this.rpm > 4200) { this.fire = 0.5 + 0.7 * random() * this.boost + 0.2 * this.boost + tail; this.nextBang = 0.05 + 0.05 * random(); } }
     if (now.gas > 0.5) this.fire = 0; this.wasGas = now.gas;
     for (let i = 0; i < out.length; i++) {
       // Limiter: at the red line the spark is cut for about 35 ms, again and again, like in the Subaru recording (70 ms for one beat)
       const over = now.gas > 0.5 && now.rpm >= car.red * 0.985; if (this.cutting > 0) { this.cutting -= dt; if (this.cutting <= 0) { this.firing = (0.03 + 0.015 * random()) * car.beat; } } else if (over && (this.firing -= dt) <= 0) { this.cutting = (0.03 + 0.012 * random()) * car.beat; if (random() < 0.6) { this.bang(0.8, 3); this.dip = 0.6 * min(1, mix.bangs); } } this.dip -= this.dip * kSlow; // the bang comes in the gap and the engine steps back for a moment, so it is not covered
-      const cut = this.cutting > 0; this.bounce += ((cut ? -330 : 0) - this.bounce) * soft(cut ? 0.03 : 0.018); this.rpm += (min(now.rpm, car.red) + this.bounce - this.rpm) * kRpm; this.turn = (this.turn + this.rpm / 120 * dt) % 166320; // a number that all loop lengths divide
+      const cut = this.cutting > 0; this.bounce += ((cut ? -330 : 0) - this.bounce) * (cut ? kCut : kBack); this.rpm += (min(now.rpm, car.red) + this.bounce - this.rpm) * kRpm; this.turn = (this.turn + this.rpm / 120 * dt) % 166320; // a number that all loop lengths divide
       const gas = cut ? 0 : now.gas; this.load += (gas - this.load) * (gas > this.load ? kOn : kOff);
       // Exhaust and engine
       const on = this.loops(book[this.kind].on, bank), off = this.load < 0.98 ? this.loops(book[this.kind].off, bank) : 0, q = clamp(this.rpm / car.red, 0, 1); this.dull += (on - this.dull) * kDull;
@@ -54,6 +54,7 @@ export class EngineVoice {
 }
 
 if (typeof registerProcessor === 'function') registerProcessor('car', class extends AudioWorkletProcessor {
-  constructor(o) { super(); const { book, sounds, kind } = o.processorOptions; this.car = new EngineVoice(sampleRate, book, sounds, kind); this.port.onmessage = ({ data }) => { if (data.now) this.car.set(data.now); if (data.mix) Object.assign(this.car.mix, data.mix); if (data.sound) this.car.sounds[data.kind] = data.sound; if (data.kind) this.car.kind = data.kind; }; }
-  process(_, [out]) { this.car.render(out[0]); if (this.car.banged) { this.port.postMessage({ bang: this.car.banged }); this.car.banged = 0; } for (let i = 1; i < out.length; i++) out[i].set(out[0]); return true; }
+  static get parameterDescriptors() { return [['rpm', 900], ['gas', 0], ['slip', 0]].map(([name, defaultValue]) => ({ name, defaultValue, automationRate: 'k-rate' })); } // what the car does now. Not as messages: they can wait in a row, and then the sound comes late
+  constructor(o) { super(); const { book, sounds, kind } = o.processorOptions; this.car = new EngineVoice(sampleRate, book, sounds, kind); this.port.onmessage = ({ data }) => { if (data.mix) Object.assign(this.car.mix, data.mix); if (data.sound) this.car.sounds[data.kind] = data.sound; if (data.kind) this.car.kind = data.kind; }; }
+  process(_, [out], p) { const now = this.car.now; now.rpm = p.rpm[0]; now.gas = p.gas[0]; now.slip = p.slip[0]; this.car.render(out[0]); if (this.car.banged) { this.port.postMessage({ bang: this.car.banged }); this.car.banged = 0; } for (let i = 1; i < out.length; i++) out[i].set(out[0]); return true; }
 });
