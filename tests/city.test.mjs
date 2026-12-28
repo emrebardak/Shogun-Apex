@@ -46,3 +46,8 @@ test('city: the ring is for one way on each side, and every ramp joins it in tha
   const dir = (l, i) => atan2(l[i + 1][0] - l[i][0], l[i + 1][1] - l[i][1]), rings = up('ring').map(s => s.line); assert.ok(rings.every(l => hypot(l[0][0] - l.at(-1)[0], l[0][1] - l.at(-1)[1]) < 0.01));
   for (const s of C.streets) if (['ramp', 'direct', 'loop', 'around'].includes(s.name)) for (const i of [0, s.line.length - 2]) { const p = s.line[i ? i + 1 : 0]; if (abs(p[2] - UP) > 0.1) continue; let best = [Infinity]; for (const l of rings) for (let k = 0; k < l.length - 1; k++) { const d = hypot(l[k][0] - p[0], l[k][1] - p[1]); if (d < best[0]) best = [d, dir(l, k)]; } assert.ok(abs(wrap(best[1] - dir(s.line, i))) < 0.3, s.name); }
 });
+test('city: a car does not shake on a ramp, at any number of pictures a second', () => { // the drawn height: its speed up or down must not jump from one picture to the next
+  for (const name of ['ramp', 'loop', 'around', 'direct']) for (const fps of [60, 75, 144]) { const L = up(name)[0].line, c = newDrift(L[0][0], L[0][1], atan2(L[1][0] - L[0][0], L[1][1] - L[0][1]), 18); c.y = L[0][2]; let i = 0, y, v, worst = 0;
+    for (let n = 0; n < 20 * fps && i < L.length - 2; n++) { while (i < L.length - 1 && hypot(L[i][0] - c.x, L[i][1] - c.z) < 12) i++; runDrift(c, { gas: +(c.v < 18), brake: 0, steer: max(-0.6, min(0.6, wrap(atan2(L[i][0] - c.x, L[i][1] - c.z) - c.h) * 2.4)), hand: false }, 1 / fps); walls(c, C, 1 / fps); if (y !== undefined) { const now = (c.y - y) * fps; if (v !== undefined && n > 5) worst = max(worst, abs(now - v)); v = now; } y = c.y; }
+    assert.ok(worst < 0.4 /* the slope of the road itself changes by up to 0.34 */, `${name} at ${fps}: ${worst.toFixed(2)} m/s`); }
+});

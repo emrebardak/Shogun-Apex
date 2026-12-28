@@ -39,7 +39,7 @@ function strike(c, dx, dz, soft, dt) {
 export function walls(c, city, dt) {
   c.hit = max(0, c.hit - 2 * dt); c.touch = max(0, (c.touch || 0) - dt); c.gap = 9; let hard = 0; const q = city.hold(c.x, c.z, 2.17, c.y), l = q ? hypot(q[0] - c.x, q[1] - c.z) : 0; // 2.17: when it stands across
   if (l > 1e-6) { const m = 0.92 + 1.25 * abs(sin(c.a) * (q[0] - c.x) + cos(c.a) * (q[1] - c.z)) / l, p = city.hold(c.x, c.z, m, c.y); if (p && hypot(p[0] - c.x, p[1] - c.z) > 1e-4) hard = strike(c, p[0] - c.x, p[1] - c.z, 1, dt); c.gap = max(0, city.wall(c.x, c.z, c.y)[0] - m); }
-  c.y = city.height(c.x, c.z, c.y);
+  const on = c.left || 0; c.y = city.height(c.x + sin(c.h) * c.v * on, c.z + cos(c.h) * c.v * on, c.y); // the height of the place where the car is drawn, a little ahead of its last step: otherwise it shakes on a ramp
   return hard;
 }
 
