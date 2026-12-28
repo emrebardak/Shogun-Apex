@@ -1,6 +1,6 @@
 // The other views while driving. The camera behind the car (src/drift/camera.js) always runs first, so going back to it is smooth. These then move the camera somewhere else.
 import * as THREE from '../../lib/three.module.min.js';
-const { min, max, sin, cos, atan, sign, hypot, PI } = Math;
+const UP = new THREE.Vector3(0, 1, 0), { abs, min, max, sin, cos, atan, sign, hypot, PI } = Math;
 
 export function makeViews(camera, road, height) {
   const eye = new THREE.Vector3(), aim = new THREE.Vector3(); let post = null;
@@ -17,6 +17,8 @@ export function makeViews(camera, road, height) {
     camera.position.set(post.x, post.y, post.z); camera.lookAt(aim.copy(at).setY(at.y + 0.7)); camera.fov = max(20, min(60, atan(5 / hypot(at.x - post.x, at.z - post.z)) * 360 / PI));
   }
   const SEE = { behind: null, hood: ride(1.35, 0.45, 0.09), bumper: ride(0.62, 2.2, 0.03), high: around(12, 6.5, 5), road: beside }, back = around(-7.5, 1.7, 0);
-  return { names: Object.keys(SEE), next, open, reset() { post = null; },
+  // Looks to the side by an angle, left is positive: around the car, or from the driver's place. The cameras beside the road stay as they are
+  function turn(name, at, angle) { if (name === 'road' || abs(angle) < 0.002) return; if (name === 'hood' || name === 'bumper') { camera.rotateY(angle); return; } const near = 1 - 0.25 * abs(sin(angle)); /* closer at the side, so it stays on the road */ eye.subVectors(camera.position, at).applyAxisAngle(UP, angle); eye.x *= near; eye.z *= near; camera.position.copy(at).add(eye); camera.rotateOnWorldAxis(UP, angle); }
+  return { names: Object.keys(SEE), next, open, turn, reset() { post = null; },
     see(name, c, at, root, rear) { const f = rear ? back : SEE[name]; if (!f) return true; f(c, at, root); camera.updateProjectionMatrix(); return rear || name === 'high'; } }; // true: it stands behind or before the car and has to be kept out of the hill
 }
