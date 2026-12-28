@@ -51,3 +51,9 @@ Changed: put together in one file (kit.bin), very small triangles and lettering 
 - Kyoto lantern street lamp by Polyfork, https://polyfork.dev/asset/kyoto-lantern-street-lamp-34eb4b, CC BY 4.0
 - Sugi cedar tree by Polyfork, https://polyfork.dev/asset/sugi-cedar-tree-d1e77b, CC BY 4.0
 - Japanese black pine by Polyfork, https://polyfork.dev/asset/japanese-black-pine-153c54, CC BY 4.0
+- Kei van by Polyfork, https://polyfork.dev/asset/kei-van-211ed5, CC BY 4.0
+- Family minivan by Polyfork, https://polyfork.dev/asset/family-minivan-924de0, CC BY 4.0
+- Ramen yatai stall by Polyfork, https://polyfork.dev/asset/ramen-yatai-stall-53974b, CC BY 4.0
+- Wooden bench by Polyfork, https://polyfork.dev/asset/wooden-bench-661da4, CC BY 4.0
+- Street bin by Polyfork, https://polyfork.dev/asset/street-bin-770173, CC BY 4.0
+- Flower planter by Polyfork, https://polyfork.dev/asset/flower-planter-550bfb, CC BY 4.0

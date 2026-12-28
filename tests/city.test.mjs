@@ -20,7 +20,7 @@ test('city: a wall wherever the road ends, and nowhere else', () => {
 });
 test('city: hold puts a car back to where it is allowed, also beside pumps', () => {
   let n = 0; for (const s of C.streets) for (let i = 2; i < s.line.length; i += 5) { const [x, z, y] = s.line[i], [a, b] = s.line[i - 1], l = hypot(x - a, z - b), out = s.half + s.side + 1, p = [x - (z - b) / l * out, z + (x - a) / l * out], q = C.hold(...p, 1, y); if (!q || hypot(x - C.gas.x, z - C.gas.z) < 25) continue; n++; assert.ok(C.wall(...q, y)[0] >= 0.7, `${s.kind} ${s.name} ${x / K + 960 | 0} ${z / K + 900 | 0} ${p.map(Math.round)} ${q.map(Math.round)} ${C.wall(...q, y)[0]}`); } assert.ok(n > 300);
-  for (const b of C.solids) { const q = C.hold(b.x + 0.1, b.z + 0.05, 1, 0); assert.ok(q && hypot(q[0] - b.x, q[1] - b.z) >= min(b.l, b.w) + 1 - 0.01, b.what); }
+  for (const b of C.solids) { const q = C.hold(b.x + 0.1, b.z + 0.05, 1, b.y); assert.ok(q && hypot(q[0] - b.x, q[1] - b.z) >= min(b.l, b.w) + 1 - 0.01, b.what); }
 });
 test('city: no house on a street, in another one or along the ring', () => { assert.ok(B.length > 1200, B.length); for (const b of B) { for (const [x, z] of [[b.x, b.z], ...b.at]) assert.ok(!C.covers(x, z)); assert.ok(C.ring.every(p => hypot(p[0] - b.x, p[1] - b.z) > CLEAR)); } for (const zone of ['neon', 'old', 'works', 'homes']) assert.ok(B.filter(b => b.zone === zone).length > 20, zone); });
 test('city: every model that stands somewhere is in the kit, and no house or yard stands in the river', () => {
