@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!-- Only for checking the game, not a part of it: opens the real game and adds from outside a camera that the mouse turns around the car, and a switch for the smoke. Open /tools/debug.html while the game's server runs -->
+<html lang="en"><meta charset="utf-8"><title>Debug: Shōgun Apex</title><style>html, body, iframe { margin: 0; border: 0; width: 100%; height: 100%; display: block; overflow: hidden; background: #221a36; }</style>
+<iframe id="game" src="../index.html" allow="autoplay; fullscreen"></iframe>
+<script type="module">
+const { sin, cos, atan2, hypot, exp, min, max } = Math, limit = (v, a, b) => max(a, min(b, v)), frame = document.querySelector('#game'); let smoke = true, stay = false;
+async function add() { // again after every reload: the game loads itself again for another map
+  const w = frame.contentWindow, d = w.document; while (!w.touge || !d.body.classList.contains('ready')) { await new Promise(r => setTimeout(r, 100)); if (frame.contentWindow.document !== d) return; } if (w.debug) return; w.debug = true;
+  const { game, view, road, world } = w.touge, camera = view.camera, p = camera.position, canvas = view.renderer.domElement, puffs = view.scene.getObjectByName('smoke'), draw = view.render; let turn = 0, tilt = 0, zoom = 0, held = false, rest = 0, last = 0;
+  const box = d.createElement('div'); box.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:99;background:#221a36e6;padding:6px 10px;display:flex;gap:10px;align-items:center;white-space:nowrap;font-size:14px'; const button = (text, on, press) => { const b = d.createElement('button'); b.tabIndex = -1; const show = () => { b.textContent = `${text}: ${on() ? 'on' : 'off'}`; b.className = on() ? 'on' : ''; }; b.onclick = () => { press(); show(); b.blur(); }; show(); return b; };
+  const back = Object.assign(d.createElement('button'), { textContent: 'Camera back', tabIndex: -1, onclick() { turn = tilt = zoom = 0; back.blur(); } }); box.append('DEBUG  Hold a mouse button and move. Wheel: zoom', button('Smoke', () => smoke, () => { smoke = !smoke; }), button('Keep camera', () => stay, () => { stay = !stay; }), back); d.body.append(box);
+  const ours = () => game.state !== 'look' && hypot(p.x - game.car.x, p.z - game.car.z) < 30; // not in Look around, not in the garage: they have a mouse of their own
+  canvas.addEventListener('pointerdown', e => { if (!ours()) return; held = true; canvas.setPointerCapture(e.pointerId); }); for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { held = false; rest = 0; }); canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointermove', e => { if (!held || !ours() || hypot(e.movementX, e.movementY) > 300) return; turn = atan2(sin(turn - e.movementX * 0.006), cos(turn - e.movementX * 0.006)); tilt = limit(tilt + e.movementY * 0.005, -0.6, 1.4); }); canvas.addEventListener('wheel', e => { if (ours()) { zoom = limit(zoom + e.deltaY * 0.001, -1.6, 1.4); rest = 0; } }, { passive: true });
+  view.render = time => { // the camera is moved for this one picture and then put back, so the game never notices
+    const dt = limit(time - last, 0, 0.1), c = game.car; last = time; if (!smoke) puffs.visible = false; rest += dt; if (!held && !stay && rest > 1.2 && Math.abs(c.v) > 1.5 && game.state === 'drive') { const k = exp(-3.5 * dt); turn *= k; tilt *= k; zoom *= k; } // while driving it goes back behind the car
+    if (!ours() || Math.abs(turn) + Math.abs(tilt) + Math.abs(zoom) < 0.004) return draw.call(view, time);
+    const was = p.clone(), look = camera.quaternion.clone(), x = p.x - c.x, y = p.y - c.y, z = p.z - c.z, far = max(1.7, hypot(x, y, z) * exp(zoom)), a = limit(atan2(y, hypot(x, z)) + tilt, -0.05, 1.45), b = atan2(x, z) + turn, on = min(1, (Math.abs(turn) + Math.abs(tilt) + Math.abs(zoom)) * 2), to = camera.getWorldDirection(p.clone()).multiplyScalar(hypot(x, z)).add(p); // on: from where the camera looked before to the middle of the car
+    p.set(c.x + sin(b) * cos(a) * far, c.y + sin(a) * far, c.z + cos(b) * cos(a) * far); const q = road.find(p.x, p.z, c.s); p.y = max(p.y, 0.15 + (Math.abs(q.d) < road.halfAt(q.s) ? road.height(q.s, q.d) : world.height(p.x, p.z))); // never into the ground
+    camera.lookAt(to.x + (c.x - to.x) * on, to.y + (c.y + 0.45 - to.y) * on, to.z + (c.z - to.z) * on); camera.updateMatrixWorld(true); draw.call(view, time); p.copy(was); camera.quaternion.copy(look); camera.updateMatrixWorld(true); };
+  w.focus();
+}
+frame.addEventListener('load', add); add();
+</script></html>
