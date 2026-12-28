@@ -1,5 +1,5 @@
 // The replay: a tape of what the car did, and the bar to play it. The tape holds what is drawn and heard, not the keys, so a replay is always the same run.
-import { t } from '../ui/lang.js';
+import { t } from '../ui/lang.js'; import { touch } from '../ui/touch.js';
 const { min, max, atan2, sin, cos } = Math, w = s => s;
 const CAR = ['x', 'y', 'z', 'a', 'h', 'b', 'v', 'vx', 'vy', 'r', 'w', 'wheel', 'brake', 'push', 'slip', 'hit', 'touch', 's', 'd', 'turn', 'gear', 'spun', 'burn'], ENGINE = ['rpm', 'boost', 'cut'], KEYS = ['gas', 'hand'];
 const HEAD = 3, TURNS = new Set(['a', 'h', 'b']), HELD = new Set(['gear', 'spun', 'cut', 'gas', 'hand']), MOST = 15 * 60; // s: only a long free drive is longer, its beginning is forgotten
@@ -28,7 +28,7 @@ export function makeBar(eyes, { seek, leave }) { // eyes: key and name of each c
   const tick = () => { line.value = time; const s = `${stamp(time)} / ${stamp(end)}`; if (clock.textContent !== s) clock.textContent = s; }, jump = v => { time = max(0, min(end, v)); seek(time); tick(); };
   const draw = () => { top.replaceChildren(btn(t(on ? w('Pause') : w('Play')), true, play), line, clock, btn(t('Back'), false, leave)); low.replaceChildren(el('b', {}, t('Camera')), ...names.map(n => btn(t(n === 'auto' ? w('Auto') : eyes[n]), n === eye, () => look(n))), el('b', {}, t(w('Speed'))), ...RATES.map(r => btn(`${r}x`, r === rate, () => { rate = r; draw(); }))); };
   const play = () => { if (!on && time >= end) jump(0); on = !on; draw(); api.changed(); }, look = n => { eye = n; draw(); api.changed(); };
-  box.append(top, low, el('small', {}, t(w('Space pause, A D 5 seconds, S slow motion, C camera, V look back, H hide this, Esc back'))));
+  box.append(top, low, el('small', {}, touch.say(w('Space pause, A D 5 seconds, S slow motion, C camera, V look back, H hide this, Esc back'))));
   const api = { box, changed() {}, get time() { return time; }, get on() { return on; }, get rate() { return rate; }, get eye() { return eye === 'auto' ? director(time) : eye; }, jump,
     open(length) { end = length; line.max = end; on = true; rate = 1; box.hidden = false; jump(0); draw(); }, close() { on = false; box.hidden = true; },
     step(dt) { const was = time; if (on) { time = min(end, time + dt * rate); if (time >= end) { on = false; draw(); api.changed(); } tick(); } return time - was; },

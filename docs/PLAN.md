@@ -1,6 +1,6 @@
 # Shōgun Apex: plan
 
-A real mountain road in Japan in the browser: Mount Haruna, 7.7 km, at sunset in spring, in 3D pixel art. Desktop only.
+A real mountain road in Japan in the browser: Mount Haruna, 7.7 km, at sunset in spring, in 3D pixel art. Made for a desktop, playable on phones and tablets too (see Phone).
 
 Status: **playable from start to finish.** The map, the drift car (`src/drift/`), smoke, menu, runs, points and bests are joined in `src/game/`; see section 9. Research: [route](../research/route.md), [plants](../research/vegetation-models.md), [dense forests](../research/vegetation-rendering.md), [models](../research/models.md), [sound](../research/sound.md). Car model rules: [CAR-MODEL-GUIDE.md](CAR-MODEL-GUIDE.md).
 
@@ -161,6 +161,8 @@ The rules agreed in the first plan, as they are built now in `src/game/run.js` a
 Cars: those of `src/drift/cars.js` without `out: true`. The Tsubame BX is out of the game since 2026-12-27; its files stay, and it still drives in the test world. Settings: smoke (light, medium, dense), camera shake (off, low, full), sound on or off, and three volumes: car (with crashes), environment, music.
 
 Car parts: wheels, spoiler and exhaust for each car (`PARTS` in `src/drift/car-model.js`). They change only the looks and where the flames come out.
+
+Phone: `src/ui/touch.js` lays buttons over the picture that press the same keys as a keyboard, so nothing else knows about fingers. The arrows are one pad (the thumb may slide between them), a thumb between Brake and Gas presses both. Phones start with fine pixels (`pixel: 1`); when pictures come late the pixels grow (`coarser` in `src/look/pace.js`), then it draws 30 a second. Lying down only. An iPhone gives a page no full screen and no volume of a player, `src/music.js` goes around the second.
 
 Burnout: gas and brake together, below 45 km/h and not drifting. The front brakes hold the car, the rear wheels spin on the limiter (`c.burn` in `src/drift/drift.js`, 0 to 1), and the smoke is thrown back and out.
 

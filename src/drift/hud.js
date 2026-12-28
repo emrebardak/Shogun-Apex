@@ -18,7 +18,7 @@ export function small(name, w, h) {
   const el = document.createElement('canvas'), g = el.getContext('2d', { willReadFrequently: true }); el.className = name; el.width = w; el.height = h; el.style.width = w * 2 + 'px'; el.style.height = h * 2 + 'px'; g.textAlign = 'center'; g.textBaseline = 'middle';
   const arc = (x, y, r, a, b, wide, color) => { g.strokeStyle = color; g.lineWidth = wide; g.beginPath(); g.arc(x, y, r, a, max(a, b)); g.stroke(); }, ray = (x, y, a, from, to, wide, color) => { g.strokeStyle = color; g.lineWidth = wide; g.beginPath(); g.moveTo(x + cos(a) * from, y + sin(a) * from); g.lineTo(x + cos(a) * to, y + sin(a) * to); g.stroke(); };
   const disc = (x, y, r) => { g.fillStyle = INK; g.beginPath(); g.arc(x, y, r, 0, 2 * PI); g.fill(); }, text = (s, x, y, size, color) => { g.font = `${size}px Jersey`; g.fillStyle = color; g.fillText(s, x, y); };
-  return { el, arc, ray, disc, text, clear() { g.clearRect(0, 0, w, h); }, show() { const d = g.getImageData(0, 0, w, h), p = new Uint32Array(d.data.buffer); for (let i = 0; i < p.length; i++) if (p[i]) p[i] = nearest(p[i]); g.putImageData(d, 0, 0); } };
+  return { el, arc, ray, disc, text, clear() { g.clearRect(0, 0, w, h); }, show() { const d = g.getImageData(0, 0, w, h), p = new Uint32Array(d.data.buffer); let was = 0, is = 0; /* its neighbour is nearly always the same: that saves most of the searching */ for (let i = 0; i < p.length; i++) if (p[i]) { if (p[i] !== was) is = nearest(was = p[i]); p[i] = is; } g.putImageData(d, 0, 0); } };
 }
 
 const FROM = 135 * RAD, WIDE = 270 * RAD, turn = q => FROM + WIDE * max(0, min(1, q)); // both clocks go from the lower left to the lower right

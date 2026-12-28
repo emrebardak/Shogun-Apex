@@ -118,13 +118,13 @@ if (!LIGHTS.includes('clean(')) throw Error('Three.js changed how it reads shado
 
 // 3. SURFACES. Give any MeshStandardMaterial this look. lift: brighter or darker, range: contrast, sat: colour strength.
 // color: GLSL that may change diffuseColor.rgb, with vW as the place in the world. seat: GLSL that sets st, the ramp and the place on it (0..6), without looking for a colour.
-// `more` there makes it lighter, `day` says how much sun arrives. vary: attributes and varyings. bend: GLSL that moves `transformed` and fills them. calm: both sides of a leaf keep the same light. ink: 'full' outlines, 'soft' only around the shape (leaves), 'none' (grass). neon: false for a car, the light under it does not reach it.
+// `more` there makes it lighter, `day` says how much sun arrives. vary: attributes and varyings. bend: GLSL that moves `transformed` and fills them. calm: both sides of a leaf keep the same light. ink: 'full' outlines, 'soft' only around the shape (leaves), 'none' (grass). neon: false for a car, the light under it does not reach it, and at night it keeps more of its own colour.
 export function pixelate(m, { color = '', head = '', vary = '', bend = '', seat = '', snow = '', ink = 'full', calm = false, neon = true, lift = 0, range = 5.6, sat = 1.35, uniforms = {} } = {}) {
   const f = n => Number(n).toFixed(3); m.roughness = Math.max(m.roughness, 0.4); m.metalness = 0;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;\nuniform float uTime;\n' + WIND + '\n' + vary).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + bend).replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwp = instanceMatrix * wp;\n#endif\nvW = (modelMatrix * wp).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;\n${neon ? HEAD : HEAD.replace('neon(night(c, p), p)', 'night(c, p)')}\n${vary.replace(/attribute [^;]*;/g, '')}\n${head}`).replace('#include <map_fragment>', `#include <map_fragment>\n${color}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;\n${neon ? HEAD : HEAD.replace('neon(night(c, p), p)', 'night(c, p)').replace('c, 0.27) * 0.52', 'c, uNight > 0.9 ? 0.72 : 0.27) * (uNight > 0.9 ? 0.6 : 0.52)')}\n${vary.replace(/attribute [^;]*;/g, '')}\n${head}`).replace('#include <map_fragment>', `#include <map_fragment>\n${color}`)
       .replace('#include <normal_fragment_begin>', calm ? 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;' : '#include <normal_fragment_begin>')
       .replace('#include <lights_fragment_begin>', LIGHTS).replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n' + SHADE)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.diffuseColor = vec3(1.0); material.diffuseContribution = vec3(1.0);') // light is measured without the colour
@@ -205,5 +205,5 @@ export function createPixelView(canvas, { pixel = 2, fov = 58, outlineFar = 90 }
   }
   // The three evenings: 'sunset', 'night' with the moon where the sun was, and 'rain'. Only numbers change, so it can be switched at any time
   function setSky(name, winter = false) { const night = name === 'night', rain = name === 'rain'; U.uSnow.value = +winter; last.set(1e9, 0, 0); /* bare trees have other shadows */ U.uNight.value = night ? 1 : rain ? (winter ? 0.25 : 0.55) : 0; U.uWet.value = rain ? 1 : 0; U.uHaze.value = rain ? (winter ? 0.006 : 0.0035) : 0.0007; /* in winter the rain is thick snowfall */ end.uniforms.uRay.value.set(...night ? [0.1, 0.16, 0.34] : rain ? [0, 0, 0] : [1, 0.6, 0.24]); setSun(-0.35, night ? 0.3 : 0.16, 0.5); }
-  resize(); setSun(-0.35, 0.16, 0.5); addEventListener('resize', resize); return { renderer, scene, camera, sun, sky, render, resize, setSky, focus, warm };
+  resize(); setSun(-0.35, 0.16, 0.5); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 400)); /* an iPhone tells the new size late */ return { get pixel() { return pixel; }, set pixel(v) { pixel = v; resize(); }, renderer, scene, camera, sun, sky, render, resize, setSky, focus, warm };
 }
