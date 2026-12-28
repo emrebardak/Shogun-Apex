@@ -1,6 +1,6 @@
 // The circuit: the loop closes, no place on it is ever lost, and laps, grass and medals work.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { makeRoad, KERB, PITS, pitLane } from '../src/rules/road.js'; import { makeLand } from '../src/world/land.js'; import { unpack } from '../src/world/places.js'; import { newDrift, runDrift } from '../src/drift/drift.js'; import { newScore } from '../src/drift/score.js'; import { CAR } from '../src/drift/cars.js';
+import { makeRoad, KERB, PITS, pitLane } from '../src/rules/road.js'; import { makeLand } from '../src/world/land.js'; import { unpack } from '../src/world/places.js'; import { newDrift, runDrift, tuned } from '../src/drift/drift.js'; import { newScore } from '../src/drift/score.js'; import { CAR } from '../src/drift/cars.js';
 import { RUNS, SECTIONS, choose, HARD, allowed, border, points, newRun, runRun, follow, medalOf, worth, lapAt } from '../src/game/run.js';
 const json = f => JSON.parse(fs.readFileSync(new URL('../data/circuit/' + f, import.meta.url))), R = makeRoad(json('road.json'), json('heights.json')), L = R.length, land = makeLand(R, json('land.json')); choose(R);
 const put = (s, d = 0, turn = 0, v = 0, kind = 'ae86') => { const p = R.point(s, d), t = R.dir(s), c = newDrift(p[0], p[2], Math.atan2(t[0], t[1]) + turn, v, kind); c.s = s; c.d = d; return c; }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), KINDS = Object.keys(CAR).filter(k => !CAR[k].out);
@@ -53,4 +53,8 @@ test('snow: the calm driver finishes without a hit, slower, and the lap medals a
 test('nothing grows on the track, and the ground lies below it', () => {
   const f = fs.readFileSync(new URL('../data/circuit/world.bin', import.meta.url)), P = unpack(f.buffer.slice(f.byteOffset, f.byteOffset + f.length)); assert.ok(P.close.length > 500); for (const k of ['cherry', 'close', 'away', 'shrubs', 'grass']) for (const t of P[k]) assert.ok(land.outside(t[0], t[2]) > 0.3, `${k} on the track at ${t[0]}, ${t[2]}`);
   for (let s = 0; s < L; s += 3.7) for (const e of [-1, 0, 1]) { const p = R.point(s, e * R.halfAt(s)); assert.ok(land.height(p[0], p[2], false) < p[1] - 0.05, `ground over the track at ${s}`); }
+});
+test('the grip tune on the circuit: the clock counts on every run, 60 % of the grip gives silver and 75 % gold', () => {
+  const go = (id, snow, use) => { const r = newRun(id), c = put(r.from), T = tuned('ae86', snow, true); Object.assign(c, { snow, race: true }); let hits = 0; for (let i = 0; i < 60 * 400 && !r.done; i++) { runDrift(c, follow(c, R, 75, { side: T.turn * use, stop: 9 * T.stop }), 1 / 60); hits += border(c, R, 1 / 60) > HARD; runRun(r, c, 1 / 60, R); } assert.ok(r.done && !hits, `${id} ${c.s} ${hits}`); return medalOf(id, 'ae86', worth(id, r.time, 0, true), snow, true); };
+  for (const id of ['lap', 'three']) for (const snow of [false, true]) assert.deepEqual([0.6, 0.75].map(use => go(id, snow, use)), [1, 2], `${id} ${snow}`);
 });

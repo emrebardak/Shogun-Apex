@@ -1,6 +1,6 @@
 // The drift, driven by a script that only has on/off keys like a keyboard. Run: node --test tests/drift.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs'; import { newDrift, runDrift, tuned, TUNE } from '../src/drift/drift.js'; import { newEngine, turnEngine } from '../src/drift/sound.js'; import { EngineVoice, CARS } from '../src/drift/engine-voice.js'; import { CAR } from '../src/drift/cars.js'; import { newScore, runScore, LINK } from '../src/drift/score.js';  
+import { readFileSync } from 'node:fs'; import { newDrift, runDrift, tuned, TUNE, gearsOf, wheelKmh } from '../src/drift/drift.js'; import { newEngine, turnEngine } from '../src/drift/sound.js'; import { EngineVoice, CARS } from '../src/drift/engine-voice.js'; import { CAR } from '../src/drift/cars.js'; import { newScore, runScore, LINK } from '../src/drift/score.js';  
 
 const DEG = 180 / Math.PI, OFF = { gas: 0, brake: 0, steer: 0, hand: false };
 // Drives for some seconds. plan(t) gives the keys, see(car, t) looks at every picture
@@ -162,3 +162,25 @@ test('snow: slower to stop, wider bends, and nothing of it reaches the asphalt',
   for (const kind in CAR) { const c = newDrift(0, 0, 0, 45 / 3.6, kind); c.snow = true; drive(c, 3, t => ({ gas: 1, steer: t < 0.5 ? 1 : 0, hand: t < 0.15 })); assert.ok(angle(c) > 10 && !c.spun, `${kind} does not hold a drift on snow: ${angle(c)}`); }
 });
 test('gas and brake held together: the brake light does not flicker, S alone still goes backwards without it', () => { for (const kind of Object.keys(CAR)) for (const v of [0, 20]) { const c = newDrift(0, 0, 0, v, kind); for (let i = 0; i < 600; i++) { runDrift(c, { gas: 1, brake: 1, steer: 0, hand: false }, 1 / 60); assert.equal(c.brake, 1, `${kind} ${i}`); } for (let i = 0; i < 60; i++) runDrift(c, { gas: 0, brake: 1, steer: 0, hand: false }, 1 / 60); assert.ok(c.v < -1); assert.equal(c.brake, 0); } });
+test('the grip tune: gas and steering never start a drift, it is faster, brakes shorter, turns tighter with speed, and the handbrake only gives a short slide', () => {
+  for (const kind of Object.keys(CAR)) {
+    const car = (race, v = 0) => Object.assign(newDrift(0, 0, 0, v / 3.6, kind), { race }), run = (c, s, keys, see) => drive(c, s, () => keys, see), e = newEngine(); let gears = 0;
+    const c = run(car(true), 30, { gas: 1 }, c => { turnEngine(e, c, 1, 1 / 60); assert.ok(Number.isFinite(e.rpm) && e.rpm <= CARS[kind].red); gears = Math.max(gears, e.gear); }), d = run(car(false), 30, { gas: 1 }); assert.ok(kmh(c) > 245 && kmh(c) > 1.6 * kmh(d) && gears === 5, `${kind} ${kmh(c)} ${kmh(d)} ${gears}`);
+    drive(car(true, 90), 6, t => ({ gas: 1, steer: t % 1 < 0.2 ? -1 : 1 }), c => assert.ok(c.side === 0 && Math.abs(angle(c)) < 4, `${angle(c)}`)); const [a, b] = [true, false].map(race => run(car(race, 100), 6, { brake: 1 }, c => { if (c.v < 0.3) c.stood ??= c.z; }).stood); assert.ok(a < 0.8 * b, `${a} ${b}`);
+    const pull = v => { const c = run(car(true, v), 0.8, { steer: 1 }); return (c.r - c.turn) * c.v; }; assert.ok(pull(200) > 1.3 * pull(80), `${pull(200)} ${pull(80)}`); const hard = run(car(true, 150), 0.6, { steer: 1, brake: 1 }), soft = run(car(true, 150), 0.6, { steer: 1 }); assert.ok(hard.h * 1.2 < soft.h, 'braking takes grip from the corner');
+    const h = drive(car(true, 80), 0.6, t => ({ gas: 1, steer: 1, hand: t < 0.2 })); assert.ok(angle(h) > 10, `${angle(h)}`); run(h, 1.5, { gas: 1, steer: 1 }); assert.ok(h.side === 0 && Math.abs(angle(h)) < 6, `${angle(h)}`);
+  }
+});
+test('manual gears: one press is one gear, the engine is never turned too fast, and the automatic does not listen to the keys', () => {
+  const c = newDrift(0, 0, 0, 30); Object.assign(c, { race: true, manual: true, cog: 2 }); const press = k => { for (let i = 0; i < 4; i++) runDrift(c, { ...OFF, gas: 1, ...k }, 1 / 240); runDrift(c, { ...OFF, gas: 1 }, 1 / 60); }; /* also when a picture has several calls, or is shorter than one step */
+  press({ up: true }); assert.equal(c.cog, 3); press({ up: true }); assert.equal(c.cog, 4); press({ down: true }); assert.equal(c.cog, 3); press({ down: true }); press({ down: true }); press({ down: true }); assert.equal(c.cog, 1, '1st would be far too fast at 108 km/h'); for (let i = 0; i < 9; i++) press({ up: true }); assert.equal(c.cog, 5);
+  const e = newEngine(); turnEngine(e, c, 1, 1 / 60); assert.equal(e.gear, 5); drive(c, 6, () => ({ brake: 1 }), c => { if (c.v > -0.2 && c.v < 0.2) c.first ??= c.cog; }); assert.equal(c.first ?? c.cog, 0, 'standing: first gear'); const a = newDrift(0, 0, 0, 30); runDrift(a, { ...OFF, gas: 1, up: true }, 1 / 60); assert.equal(a.cog, 0);
+});
+test('manual gears: good shifting is as fast as the automatic, a wrong gear is slow, 1st sits on the limiter, and a drift holds in the right gear', () => {
+  const good = c => ({ gas: 1, up: wheelKmh(c, 1) > 0.965 * gearsOf(c)[c.cog] && !c.asked }), far = (kind, race, manual, plan) => { const c = newDrift(0, 0, 0, 0, kind); Object.assign(c, { race, manual }); return drive(c, 12, () => plan(c)); };
+  for (const kind of Object.keys(CAR)) for (const race of [true, false]) {
+    const auto = far(kind, race, false, () => ({ gas: 1 })), best = far(kind, race, true, good), first = far(kind, race, true, () => ({ gas: 1 })), high = far(kind, race, true, c => ({ gas: 1, up: !c.asked })); assert.ok(best.z > 0.95 * auto.z && best.z < 1.04 * auto.z, `${kind} ${race} ${best.z} ${auto.z}`); assert.ok(high.z < 0.85 * best.z, `${kind} ${race} ${high.z} ${best.z}`);
+    const top = gearsOf(first)[0], e = newEngine(); drive(first, 1, () => ({ gas: 1 }), c => turnEngine(e, c, 1, 1 / 60)); assert.ok(kmh(first) > 0.95 * top && kmh(first) < 1.02 * top && e.rpm > 0.97 * CARS[kind].red, `${kmh(first)} ${top}`);
+  }
+  const hold = cog => { const c = drifting(); Object.assign(c, { manual: true, cog }); return drive(c, 6, () => ({ gas: 1 })); }, [one, two, four] = [0, 1, 3].map(hold), auto = drive(drifting(), 6, () => ({ gas: 1 })); assert.ok(Math.abs(kmh(two) - kmh(auto)) < 4 && two.side === 1, `${kmh(two)} ${kmh(auto)}`); assert.ok(kmh(one) < kmh(two) - 10 && one.side === 1, `${kmh(one)}`); assert.ok(kmh(four) < kmh(two) - 4, `too high a gear is slower in a drift: ${kmh(four)} ${kmh(two)}`);
+});

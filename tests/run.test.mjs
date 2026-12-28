@@ -1,7 +1,7 @@
 // The run on the real road: the car never leaves it, every run can be finished, points and bests follow the plan.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { makeRoad } from '../src/rules/road.js'; import { newDrift, runDrift } from '../src/drift/drift.js'; import { CAR } from '../src/drift/cars.js'; import { newScore } from '../src/drift/score.js';
-import { RUNS, HARD, allowed, border, points, newRun, runRun, better, follow, medalOf } from '../src/game/run.js';
+import { makeRoad } from '../src/rules/road.js'; import { newDrift, runDrift, tuned } from '../src/drift/drift.js'; import { CAR } from '../src/drift/cars.js'; import { newScore } from '../src/drift/score.js';
+import { RUNS, HARD, allowed, border, points, newRun, runRun, better, follow, medalOf, worth } from '../src/game/run.js';
 import { turned } from '../src/ui/map.js';
 const json = f => JSON.parse(fs.readFileSync(new URL('../data/' + f, import.meta.url))), road = makeRoad(json('road.json'), json('heights.json'));
 const put = (s, d = 0, turn = 0, v = 0, kind = 'ae86') => { const p = road.point(s, d), t = road.dir(s), c = newDrift(p[0], p[2], Math.atan2(t[0], t[1]) + turn, v, kind); c.s = s; c.d = d; return c; };
@@ -50,4 +50,9 @@ test('snow: the calm driver still finishes without a crash, a hit hurts less, me
   const r = newRun('full'), c = put(r.from); c.snow = true; let hits = 0, t = 0; while (!r.done && t < 1200) { runDrift(c, follow(c, road), 1 / 60); hits += border(c, road, 1 / 60) > HARD; runRun(r, c, 1 / 60); t += 1 / 60; } assert.ok(r.done, `at ${c.s}`); assert.equal(hits, 0);
   const crash = snow => { const c = put(2130, 0, 1.2, 22); c.snow = snow; let hard = 0; for (let i = 0; i < 90; i++) { runDrift(c, { gas: 0, brake: 0, steer: 0, hand: false }, 1 / 60); hard = Math.max(hard, border(c, road, 1 / 60)); inside(c); } return hard; }; assert.ok(crash(true) < 0.7 * crash(false));
   assert.equal(medalOf('upper', 'ae86', 16000), 1); assert.equal(medalOf('upper', 'ae86', 16000, true), 0);
+});
+test('the grip tune: a robot on the clock finishes without a hard hit, dry and on snow, 60 % of the grip gives silver and 75 % gold; points count for nothing', () => {
+  const go = (id, snow, use) => { const r = newRun(id), c = put(r.from), T = tuned('ae86', snow, true); Object.assign(c, { snow, race: true }); let hits = 0; for (let i = 0; i < 60 * 600 && !r.done; i++) { runDrift(c, follow(c, road, 75, { side: T.turn * use, stop: 9 * T.stop }), 1 / 60); hits += border(c, road, 1 / 60) > HARD; inside(c); runRun(r, c, 1 / 60); } assert.ok(r.done && !hits, `${id} ${c.s} ${hits}`); return medalOf(id, 'ae86', worth(id, r.time, 1e6, true), snow, true); };
+  for (const id of ['upper', 'lower', 'full']) for (const snow of [false, true]) { assert.equal(go(id, snow, 0.6), 1, `${id} ${snow}`); assert.equal(go(id, snow, 0.75), 2, `${id} ${snow}`); assert.equal(medalOf(id, 'ae86', worth(id, 900, 1e6, true), snow, true), -1); assert.equal(medalOf(id, 'ae86', worth(id, undefined, 1e6, true), snow, true), -1); }
+  assert.equal(medalOf('upper', 'ae86', worth('upper', 900, 16000)), 1, 'the drift tune still wins with points'); assert.equal(medalOf('free', 'ae86', worth('free', 10, 0, true), false, true), -1);
 });

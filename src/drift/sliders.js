@@ -7,5 +7,6 @@ export const ROWS = [ // title, the values, then: key, name, unit, from, to, ste
   [w('On snow, compared with asphalt'), SNOW, ['snowGrip', w('Cornering'), '%', 30, 100, 1], ['snowStop', w('Braking'), '%', 25, 100, 1], ['snowPull', w('Pull of the engine'), '%', 30, 100, 1], ['snowScrub', w('Speed lost to angle'), '%', 20, 100, 1]],
   [w('Camera'), VIEW, ['back', w('Distance'), 'm', 4, 12, 0.2], ['up', w('Height'), 'm', 1, 5, 0.1], ['side', w('Shows side of car'), '', 0, 1, 0.05], ['quick', w('Follows how quickly'), '', 2, 12, 0.5], ['shake', 'Shake at the limiter', '', 0, 10, 0.5]]];
 const FIRST = ROWS.map(([, o]) => ({ ...o })), each = f => ROWS.forEach(([, o, ...rows], i) => rows.forEach(([k, , , a, b]) => f(o, k, FIRST[i][k], a, b)));
+export const add = row => { ROWS.push(row); FIRST.push({ ...row[1] }); }; // for a page with more sliders than the game
 export const all = () => Object.assign({}, ...ROWS.map(r => r[1])), changed = () => { const out = {}; each((o, k, first) => { if (o[k] !== first) out[k] = o[k]; }); return out; }; // only what the player moved, so better start values still reach everyone
 export const restore = old => each((o, k, first, a, b) => { const v = old?.[k]; o[k] = typeof v === 'number' && v >= a && v <= b ? v : first; }); // nothing given: the start values
