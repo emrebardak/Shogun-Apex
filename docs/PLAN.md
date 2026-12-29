@@ -184,7 +184,7 @@ Sounds of a hit and of scraping: `hit` and `rub` in `src/sound.js`. Music: `src/
 
 Medals: bronze, silver and gold for the points of each run with each car, 12 in all (`GOALS` in `src/game/run.js`). The targets come from a robot driver, not from people yet: change them when real scores are known. Nothing extra is saved, a medal follows from the best score.
 
-Sparks, petals and spray from the car: `src/look/bits.js`. When a picture is drawn: `src/look/pace.js`, always the same number of beats of the screen, one more when many pictures come late.
+Sparks, petals and spray from the car: `src/look/bits.js`. When a picture is drawn: `src/look/pace.js`, always the same number of beats of the screen, one more when many pictures come late. The beat is measured over four calls together: until 2026-12-30 it was one gap, a 239 Hz screen was taken for 370 Hz and the game held itself at 49 pictures a second for ever. `tools/record.html` writes down a real drive, `node tools/record.mjs` shows it.
 
 Cameras: behind the car (`src/drift/camera.js`, the only one its sliders change), hood, bumper, high and roadside (`src/game/views.js`). C changes it, V held looks back, and the menu has a row for it. The roadside cameras stand on the outside of the bends, closer together in hairpins, so no tree hides the car.
 
