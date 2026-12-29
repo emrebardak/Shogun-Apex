@@ -39,12 +39,13 @@ function write(file, T, extras = {}) { // one node for each part, one primitive 
 }
 
 const copy = T => T.map(t => ({ ...t, p: t.p.map(v => [...v]), n: t.n.map(v => [...v]) }));
-const FIT = { // wing: [width, z of the boot's back edge]. pipes: where the tips of the new exhausts end, [x, y, z, size]
+const FIT = { // wing: [width, z of the boot's back edge], none on a pickup. high: how much higher its tow hook sits. pipes: where the tips of the new exhausts end, [x, y, z, size]
   ae86: { wing: [1.44, -1.97], single: [[0.34, 0.27, -2.17, 1.1]], twin: [[0.27, 0.27, -2.17, 0.85], [0.42, 0.27, -2.17, 0.85]] },
   r34: { wing: [1.6, -2.18], single: [[0.42, 0.27, -2.43, 1.35]], twin: [[0.34, 0.27, -2.42, 1], [0.51, 0.27, -2.42, 1]] },
   s14: { wing: [1.5, -2.14], single: [[0.5, 0.23, -2.33, 1.25]], twin: [[0.5, 0.23, -2.32, 1], [-0.5, 0.23, -2.32, 1]] },
   rx7: { wing: [1.36, -2.06], single: [[-0.43, 0.24, -2.2, 1.25]], twin: [[-0.36, 0.24, -2.19, 0.95], [-0.52, 0.24, -2.19, 0.95]] },
-  beetle: { wing: [1.12, -1.87], single: [[0.42, 0.29, -2.14, 1.2]], twin: [[0.34, 0.28, -2.13, 0.95], [0.5, 0.28, -2.13, 0.95]] },
+  beetle: { wing: [1.14, -1.89], single: [[0.55, 0.29, -2.1, 1.2]], twin: [[-0.55, 0.29, -2.1, 1], [0.55, 0.29, -2.1, 1]] },
+  hilux: { high: 0.45, single: [[-0.52, 0.65, -2.66, 1.3]], twin: [[-0.43, 0.65, -2.65, 1], [-0.61, 0.65, -2.65, 1]] },
   brz: { wing: [1.4, -1.96], single: [[0.46, 0.25, -2.25, 1.25]], twin: [[0.46, 0.25, -2.24, 1], [-0.46, 0.25, -2.24, 1]] },
 };
 const roof = (T, x, z) => { let y = -9; for (const { p: [a, b, c] } of T) { const d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(d) < 1e-9) continue; const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d, v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d; if (u >= 0 && v >= 0 && u + v <= 1) y = Math.max(y, u * a[1] + v * b[1] + (1 - u - v) * c[1]); } return y; }; // height of the body at a place

@@ -4,7 +4,7 @@ const UP = new THREE.Vector3(0, 1, 0), { abs, min, max, sin, cos, atan, sign, hy
 
 export function makeViews(camera, road, height) {
   const eye = new THREE.Vector3(), aim = new THREE.Vector3(); let post = null;
-  const ride = (y, z, down) => (c, at, root) => { const a = -0.4 * sin(c.b); // fixed to the car. In a drift it looks a little towards the corner, or you would only see the rail
+  const ride = (low, near, down) => (c, at, root) => { const [up, on] = low > 1 ? c.spec.hood || [0, 0] : [c.spec.high || 0, 0], y = low + up, z = near + on, a = -0.4 * sin(c.b); // fixed to the car. In a drift it looks a little towards the corner, or you would only see the rail
     camera.up.setFromMatrixColumn(root.matrixWorld, 1); camera.position.set(0, y, z).applyMatrix4(root.matrixWorld); camera.lookAt(aim.set(sin(a) * 10, y - down * 10, z + cos(a) * 10).applyMatrix4(root.matrixWorld)); camera.fov += 8; };
   const around = (far, up, ahead) => (c, at) => { eye.subVectors(camera.position, at).setY(0).normalize(); camera.position.copy(at).addScaledVector(eye, far); camera.position.y += up; camera.lookAt(aim.copy(at).addScaledVector(eye, -ahead).setY(at.y + 0.8)); };
   // A row of cameras beside the road, like on television: each one follows the car with its zoom until it has gone by

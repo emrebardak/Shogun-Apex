@@ -22,12 +22,12 @@ export function small(name, w, h) {
 }
 
 const FROM = 135 * RAD, WIDE = 270 * RAD, turn = q => FROM + WIDE * max(0, min(1, q)); // both clocks go from the lower left to the lower right
-function drawDial(d, { rpm, gear, kmh, boost, hot, red }) {
-  const TOP = Math.ceil(red / 1000 + 0.1) * 1000, WARN = red - 600, x = 134, y = 72, X = 32, Y = 112; d.clear(); d.disc(x, y, 71); d.disc(X, Y, 31);
+function drawDial(d, { rpm, gear, kmh, boost, turbo, hot, red }) {
+  const TOP = Math.ceil(red / 1000 + 0.1) * 1000, WARN = red - 600, x = 134, y = 72, X = 32, Y = 112; d.clear(); d.disc(x, y, 71);
   d.arc(x, y, 65, FROM, turn(WARN / TOP), 7, PLUM); d.arc(x, y, 65, turn(WARN / TOP), turn(1), 7, WINE); d.arc(x, y, 65, FROM, turn(min(rpm, WARN) / TOP), 7, SUN); d.arc(x, y, 65, turn(WARN / TOP), turn(rpm / TOP), 7, HOT);
   for (let i = 0; i * 1000 <= TOP; i++) { const a = turn(i * 1000 / TOP), c = i * 1000 >= WARN ? HOT : CREAM; d.ray(x, y, a, 57, 69, 2, c); d.text(i, x + cos(a) * 49, y + sin(a) * 49 + 1, 20, c); }
   d.ray(x, y, turn(rpm / TOP), 36, 68, 3, CREAM); d.text(gear, x, y - 9, 50, hot ? HOT : SUN); d.text(kmh, x, y + 27, 30, CREAM); d.text('km/h', x, y + 48, 20, LILAC);
-  d.arc(X, Y, 26, FROM, turn(1), 5, PLUM); d.arc(X, Y, 26, FROM, turn(boost / BAR), 5, SUN); d.ray(X, Y, turn(boost / BAR), 14, 28, 2, CREAM); d.text(boost.toFixed(1), X, Y - 1, 20, CREAM); d.text(WORDS.turbo, X, Y + 18, 20, LILAC); d.show();
+  if (turbo) { d.disc(X, Y, 31); d.arc(X, Y, 26, FROM, turn(1), 5, PLUM); d.arc(X, Y, 26, FROM, turn(boost / BAR), 5, SUN); d.ray(X, Y, turn(boost / BAR), 14, 28, 2, CREAM); d.text(boost.toFixed(1), X, Y - 1, 20, CREAM); d.text(WORDS.turbo, X, Y + 18, 20, LILAC); } d.show();
 }
 function drawAngle(d, deg, on, hot, top) { // deg: nose left is positive, and goes to the left here. hot: about to spin
   const x = 70, y = 150, r = 132, most = max(top, 1), at = v => -PI / 2 - v / most * 24 * RAD, a = at(max(-most, min(most, deg))), mid = at(0); d.clear(); d.arc(x, y, r, at(most) - 0.03, at(-most) + 0.03, 15, INK); d.disc(x, 43, 18); d.arc(x, y, r, min(a, mid), max(a, mid), 9, hot ? HOT : SUN);
@@ -38,7 +38,7 @@ export function makeHud(page = document.body) {
   const box = document.createElement('div'), style = document.createElement('style'), dial = small('dial', 206, 145), angle = small('angle', 140, 62), n = v => Math.round(v).toLocaleString('en'); style.textContent = CSS; box.id = 'hud';
   box.innerHTML = `<div class="drift"><div class="chain"><span></span> <b></b></div><div class="link"><i></i></div><div class="won"></div></div><div class="sum">${WORDS.total} <b class="total"></b><br>${WORDS.best} <b class="best"></b></div>`; const $ = s => box.querySelector(s), say = (s, t) => { const e = $(s); if (e.textContent !== t) e.textContent = t; }; box.append(style, angle.el, dial.el); page.append(box); let news = 0, lost = false;
   return { box, update(c, e, gas, kind, p, banked, dt) { // the car, its engine, the gas key, which car it is, the points, and 1 when a chain was banked just now, -1 when it was lost
-    const deg = c.b / RAD, T = tuned(kind, c.snow), red = CARS[kind].red; drawDial(dial, { red, rpm: e.rpm, gear: c.gear < 0 ? 'R' : e.gear + 1, kmh: round(abs(c.v) * 3.6), boost: e.boost * CARS[kind].boost * BAR, hot: gas > 0 && e.rpm >= red * 0.985 }); drawAngle(angle, abs(deg) < 1 ? 0 : deg, abs(deg) >= 10, !!c.spun || c.over > 0.3 * T.spin, T.max);
+    const deg = c.b / RAD, T = tuned(kind, c.snow), red = CARS[kind].red; drawDial(dial, { red, rpm: e.rpm, gear: c.gear < 0 ? 'R' : e.gear + 1, kmh: round(abs(c.v) * 3.6), turbo: CARS[kind].boost > 0, boost: e.boost * CARS[kind].boost * BAR, hot: gas > 0 && e.rpm >= red * 0.985 }); drawAngle(angle, abs(deg) < 1 ? 0 : deg, abs(deg) >= 10, !!c.spun || c.over > 0.3 * T.spin, T.max);
     news = banked ? 1.8 : max(0, news - dt); if (banked) { lost = banked < 0; $('.won').style.color = lost ? HOT : ''; } const open = p.chain >= 1; $('.chain').hidden = $('.link').hidden = !open; $('.won').hidden = open || !news; $('.drift').hidden = !open && !news; if (open) { say('.chain span', n(p.chain)); say('.chain b', `x${p.times}`); $('.link i').style.width = `${p.link / LINK * 100}%`; } else if (news) say('.won', lost ? `${WORDS.lost} -${n(p.won)}` : `+${n(p.won)}`);
     say('.total', n(p.total)); say('.best', n(p.best)); } };
 }

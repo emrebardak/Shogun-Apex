@@ -16,7 +16,8 @@ export async function loadCar(kind, change = m => m) {
   const dress = o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.material = mats[o.material.name] ??= change(o.material.clone(), o.material.name); } }; file.traverse(dress);
   for (const o of [...file.children]) { if (/^wheel_/.test(o.name)) { wheels.push(o); root.add(o); } else if (/^caliper_/.test(o.name)) { hubs.push(o); root.add(o); } else body.add(o); }
   const extra = {}; for (const o of body.children) { const m = o.name.match(/^(spoiler|exhaust)(?:_(\w+))?$/); if (m) (extra[m[1]] ??= {})[m[2] || 'stock'] = o; }
-  const parts = { ...PARTS, spoiler: PARTS.spoiler.filter(n => n !== 'stock' || extra.spoiler.stock) }, on = {}, added = {}; // added: what was put on the body from a file of its own
+  const parts = { ...PARTS, spoiler: PARTS.spoiler.filter(n => n !== 'stock' || extra.spoiler?.stock) }, on = {}, added = {}; // added: what was put on the body from a file of its own
+  for (const s of CAR[kind].without || []) parts[s] = parts[s].slice(0, 1); // only what it comes with
   const own = wheels.map(w => ({ w, mine: [...w.children], wide: size(w).getSize(V()), side: w.name[7] === 'L' ? 1 : -1, hub: hubs.find(h => h.name.slice(-2) === w.name.slice(-2)) })); for (const o of own) if (o.hub) { o.home = o.hub.position.x; const b = size(o.hub); o.face = (o.side > 0 ? b.max.x : -b.min.x) - o.side * o.home; }
   const wear = (name, from = all) => { for (const { w, mine, wide, side, hub, home, face } of own) {
     w.remove(...w.children.filter(c => !mine.includes(c))); for (const c of mine) c.visible = name === 'stock'; if (hub) hub.position.x = home; if (name === 'stock') continue;

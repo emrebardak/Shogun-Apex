@@ -9,8 +9,8 @@ export function turnEngine(e, c, gas, dt) {
   // In a drift the wheels spin faster than the road: a big angle sits on the limiter
   const car = CARS[c.kind], RED = car.red, tops = gearsOf(c), calm = car.idle ?? IDLE, kmh = wheelKmh(c, gas), at = g => kmh / tops[g] * RED, hold = c.mix > 0.5; e.cut = max(0, e.cut - dt); // in a drift the driver stays in the low gear
   if (c.manual) { if (e.gear !== c.cog) { e.gear = c.cog; e.cut = 0.12; } } else if (!e.cut) { if (at(e.gear) > RED * (hold ? 1.2 : 0.97) && e.gear < tops.length - 1) { e.gear++; e.cut = 0.14; } else if (e.gear && at(e.gear - 1) < RED * (hold ? 1.02 : 0.7)) { e.gear--; e.cut = 0.1; } }
-  const free = c.free && gas, least = gas && c.gear > 0 && e.gear === 0 ? 3200 : calm, want = free ? RED : clamp(at(e.gear), least, RED); // the clutch slips when it starts
-  e.rpm += (want - e.rpm) * (1 - exp(-dt * (free ? 6 : c.free ? 3 : want > e.rpm ? 16 : 11)));
+  const free = c.free && gas, least = gas && c.gear > 0 && e.gear === 0 ? min(3200, RED / 2) : calm, want = free ? RED : clamp(at(e.gear), least, RED); // the clutch slips when it starts
+  e.rpm += (want - e.rpm) * (1 - exp(-dt * (car.eager ?? 1) * (free ? 6 : c.free ? 3 : want > e.rpm ? 16 : 11)));
   const blow = (e.cut ? 0.4 : 1) * gas * blowing(car, e.rpm); e.boost += (blow - e.boost) * (1 - exp(-dt / (blow > e.boost ? car.lag : car.fall ?? 0.12))); return e; // the same turbo as in engine-voice.js, which runs in the sound thread
 }
 // What the sound thread has to know, from the car and the keys

@@ -141,7 +141,7 @@ None of this stops us from building and playing on your computer.
 3. **Credits page** for every CC BY model and sound, with a note that they were changed.
 4. **Names.** No real car names in the game itself, and nothing from Initial D: not "Akina", not the tofu shop, not the car's lettering.
 5. **BRZ type car.** Its file says "Sketchfab Standard" licence. A web page hands the model file to every visitor, and that licence may not allow it. Before going online, or before this repository becomes public: ask the maker (thcyrax) in writing, or take the car out. **Taken out of the game on 2026-12-27.** The game never loads the file any more. `assets/cars/brz.glb` is no longer in the repository, only on the owner's computer (`node tools/bake-car.mjs rx7` makes it again from `incoming/`). Never add it to git. The public repository was made from a history without it on 2026-12-27; the older one, `Shogun-Apex-archive`, still holds it and stays private.
-6. **Engine sounds.** The Suzume, Raijin and Kitsune use the owner's own recordings since 2026-12-27, the Kabuto since 2026-12-28, the Hotaru only for its idle and bangs. Its engine near the limiter still has the Sampling Plus 1.0 licence: credit needed, and not allowed in advertising. Replace it if the game is ever advertised.
+6. **Engine sounds.** The Suzume, Raijin and Kitsune use the owner's own recordings since 2026-12-27, the Kabuto since 2026-12-28 (the Kuma a file from the owner whose source is still to be named), the Hotaru only for its idle and bangs. Its engine near the limiter still has the Sampling Plus 1.0 licence: credit needed, and not allowed in advertising. Replace it if the game is ever advertised.
 7. Security check and link preview, as in your earlier games.
 
 This is not legal advice.

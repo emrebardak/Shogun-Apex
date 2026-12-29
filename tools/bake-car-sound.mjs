@@ -1,10 +1,10 @@
-// Cuts the car sounds out of real recordings:  node tools/bake-car-sound.mjs <folder from Freesound> <folder of our own> [only ae86, r34, s14, rx7, beetle, brz or extras]   (needs ffmpeg)
-// Freesound: named by their number, 191194.mp3 ..., see assets/sound/CREDITS.md. Our own: AE86, R34, S14, Rx7 and Beetle with their files
+// Cuts the car sounds out of real recordings:  node tools/bake-car-sound.mjs <folder from Freesound> <folder of our own> [only ae86, r34, s14, rx7, beetle, hilux, brz or extras]   (needs ffmpeg)
+// Freesound: named by their number, 191194.mp3 ..., see assets/sound/CREDITS.md. Our own: AE86, R34, S14, Rx7, Beetle and Hilux with their files
 // An engine loop at 5000 rpm is a piece of a full-throttle pull around 5000 rpm, bent to exactly 5000. The turns of the crankshaft
 // are followed through the whole pull, so every loop starts at the same place of the engine's cycle and they blend without wobble.
 import { execFileSync } from 'node:child_process'; import { writeFileSync, readFileSync, mkdirSync } from 'node:fs'; import { join } from 'node:path';
 const { PI, sin, cos, abs, hypot, atan2, round, max, min, sqrt, floor } = Math, RATE = 32000, [dir, ours, only] = process.argv.slice(2), want = name => { seed = 5; return !only || only === name; }, OUT = 'assets/sound'; if (!ours) throw Error('Which folders have the recordings?');
-const load = (id, filter = 'anull', from = dir) => { const b = execFileSync('ffmpeg', ['-v', 'error', '-i', join(from, id + '.mp3'), '-af', filter, '-ac', '1', '-ar', String(RATE), '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
+const load = (id, filter = 'anull', from = dir) => { const b = execFileSync('ffmpeg', ['-v', 'error', '-i', join(from, id.includes('.') ? id : id + '.mp3'), '-af', filter, '-ac', '1', '-ar', String(RATE), '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 const own = (name, high = 40) => biquad(load(name, 'anull', ours), 'high', high, 0.7);
 const at = (d, p) => { const i = floor(p), f = p - i, a = d[i - 1] || 0, b = d[i] || 0, c = d[i + 1] || 0, e = d[i + 2] || 0; return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - e + f * (3 * (b - c) + e - a))); };
 const rms = d => sqrt(d.reduce((s, v) => s + v * v, 0) / d.length);
@@ -88,6 +88,10 @@ if (want('rx7')) { // Hotaru R: chosen by ear by the owner. Up to 5000 a race ca
 if (want('beetle')) { // Kabuto Turbo: a 2013 Beetle, one slow pull up to the limiter. Lifts: a long one after revving it on the spot
   const d = own('Beetle/FullThrotling'), g = own('Beetle/Revving'), o = [2, 4, 6, 3], up = follow(d, 0.1, 10.1, 5, 80, o), lift = follow(g, 7.65, 11.6, 0, 0, [2, 4, 6], [[7.65, 105], [8.33, 88], [9.01, 72], [9.7, 57], [10.4, 44], [11.09, 31], [11.6, 23]]); show('beetle up', up); show('beetle lift', lift);
   const still = () => stand(own('Beetle/coldStart', 25), 9, 14.5, 1290); engine('beetle', [still(), ...set(d, up, 1, [[2850, 16], [3200, 24], [3600, 28], [4100, 32], [4600, 36], [5100, 40], [5600, 44], [6100, 48], [6500, 48]])], [still(), ...[2000, 2700, 3500, 4300, 5200].map(r => weave(g, lift, r, -1, 1, 0.12, 2))]);
+}
+if (want('hilux')) { // Kuma 4x4: a 1989 Hilux, revved on the spot up to 3600. Above that the last loop runs faster
+  const d = crisp(own('Hilux/EngineSoundBetter.webm'), 1.6), o = [2, 4, 6], slow = follow(d, 11.3, 14.5, 13.2, 37, o), pull = follow(d, 16, 16.95, 0, 0, o, [[16, 26], [16.2, 30], [16.4, 39], [16.6, 51], [16.8, 60.5], [16.95, 61]]), lift = follow(d, 17, 17.85, 0, 0, o, [[17, 60.5], [17.2, 51], [17.4, 41], [17.6, 32], [17.85, 23.5]]); show('hilux slow', slow); show('hilux pull', pull); show('hilux lift', lift);
+  const still = () => stand(own('Hilux/EngineSoundBetter.webm', 25), 18.2, 20.4, 825); engine('hilux', [still(), ...[1750, 2150].map(r => weave(d, slow, r, 1, 1.2, 0.06)), ...[2700, 3150, 3600].map(r => weave(d, pull, r, 1, 1, 0.2, 2))], [still(), ...[1950, 2500, 3000, 3500].map(r => weave(d, lift, r, -1, 1, 0.25, 2))]);
 }
 if (want('brz')) { // Tsubame BX: the real engine of this car with a supercharger, on a rolling road. Idle: an Impreza with an open exhaust
   const d = biquad(load('191194'), 'high', 40, 0.7), sit = biquad(load('273334'), 'high', 20, 0.7), still = ground(follow(sit, 1, 5.6, 3, 12, [4, 2, 6, 8]), 50), up = follow(d, 23.7, 35.2, 0, 0, [2, 4, 3, 5], [[23.7, 45.5], [35.2, 123]]), down = follow(d, 36, 39.2, 0, 0, [2, 3], [[36, 103], [36.6, 82], [37.3, 66], [38.3, 47], [39.2, 30]]); show('brz up', up); show('brz down', down);
