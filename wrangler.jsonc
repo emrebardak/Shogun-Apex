@@ -5,5 +5,5 @@
   "main": "server/worker.js",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./dist", "run_worker_first": ["/api/*"] },
-  "d1_databases": [{ "binding": "DB", "database_name": "shogun-apex", "database_id": "PUT-THE-ID-HERE" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "shogun-apex", "database_id": "5c96510d-3cf1-4d64-8090-da4e19dd65f1" }]
 }
