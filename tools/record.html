@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<!-- Only for finding slow places, not a part of the game: puts the real game into this page (the rules of the server forbid a frame) and writes down for every picture where the car is, how long the picture took and what it cost. Open /tools/record.html while the game's server runs, and play. Every few seconds the server adds the rows to incoming/record/ (never in git). node tools/record.mjs shows them -->
+<html lang="en"><meta charset="utf-8"><title>Record: Shōgun Apex</title>
+<script type="module">
+const w = window, d = document, id = sessionStorage.record ??= Date.now(); let rows = [], beats = [], long = [], head = null, box = null, sent = 0, ok = true;
+async function add() {
+  const html = await (await fetch('/index.html')).text(); d.open(); d.write(html.replace(/<head>|<meta /, m => m === '<head>' ? '<head><base href="/">' : '<base href="/"><meta ')); d.close(); while (!w.touge || !d.body?.classList.contains('ready')) await new Promise(r => setTimeout(r, 100));
+  const { game, view, pace } = w.touge, r = view.renderer, gl = r.getContext(), name = gl.getExtension('WEBGL_debug_renderer_info'), timer = gl.getExtension('EXT_disjoint_timer_query_webgl2'), draw = view.render, step = game.frame, now = () => w.performance.now(), kept = k => w.localStorage.getItem(`touge-${k}`), open = []; let last = 0, cost = 0, mark = 0;
+  head = () => ({ chip: gl.getParameter(name ? name.UNMASKED_RENDERER_WEBGL : gl.RENDERER), timer: !!timer, picture: [r.domElement.width, r.domElement.height], window: [w.innerWidth, w.innerHeight, w.devicePixelRatio], pixel: view.pixel, map: kept('map'), season: kept('season'), sky: kept('sky'), car: kept('car'), run: game.run?.id });
+  r.info.autoReset = false; // counts every pass of a picture together
+  view.render = (...a) => { const t = now(), shadow = +r.shadowMap.needsUpdate; r.info.reset(); while (open.length && gl.getQueryParameter(open[0][0], gl.QUERY_RESULT_AVAILABLE)) { const [q, row] = open.shift(); if (!gl.getParameter(timer.GPU_DISJOINT_EXT)) row.gpu = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); }
+    const q = timer && open.length < 12 ? gl.createQuery() : null; if (q) gl.beginQuery(timer.TIME_ELAPSED_EXT, q); draw.apply(view, a); if (q) gl.endQuery(timer.TIME_ELAPSED_EXT); cost = now() - t;
+    const c = game.car, row = { t, gap: last ? t - last : 0, s: c.s, v: c.v, x: c.x, z: c.z, slide: c.b, draw: cost, gpu: -1, calls: r.info.render.calls, tris: r.info.render.triangles, shadow, beat: pace.screen, step: pace.step, state: game.state, mark, heap: (w.performance.memory?.usedJSHeapSize || 0) / 1e6 }; last = t; mark = 0; rows.push(row); if (q) open.push([q, row]); };
+  game.frame = (...a) => { const t = now(), n = rows.length, out = step.apply(game, a); if (rows.length > n) rows.at(-1).js = now() - t; return out; };
+  { let was = 0; w.requestAnimationFrame(function beat(t) { w.requestAnimationFrame(beat); if (was) beats.push(t - was); was = t; }); } try { new w.PerformanceObserver(l => long.push(...l.getEntries().map(e => [e.startTime, e.duration]))).observe({ entryTypes: ['longtask'] }); } catch { /* not every browser has it */ }
+  w.addEventListener('keydown', e => { if (e.code === 'KeyL' && !e.repeat) mark = 1; }); box = Object.assign(d.createElement('div'), { id: 'record' }); box.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99;background:#221a36e6;color:#fff;padding:4px 10px;white-space:nowrap;font-size:13px;pointer-events:none'; d.body.append(box); say();
+}
+const say = () => { if (box) box.textContent = ok ? `REC ${sent} pictures saved. L: it feels slow here. ${head().chip.match(/NVIDIA GeForce[^(]*?(?= \(|,|\))|AMD Radeon[^,]*?(?= \(0x|,)|Intel[^,(]*(?:\(R\))?[^,(]*/)?.[0] ?? head().chip}` : 'NOT SAVED: does the server run?'; };
+const num = v => typeof v === 'number' ? Math.round(v * 100) / 100 : v;
+async function send() { if (!head || rows.length < 20) return; const cut = Math.max(0, rows.length - 12), part = rows.slice(0, cut); rows = rows.slice(cut); /* the last ones still wait for the graphics card */ const keys = ['t', 'gap', 's', 'v', 'x', 'z', 'slide', 'js', 'draw', 'gpu', 'calls', 'tris', 'shadow', 'beat', 'step', 'state', 'mark', 'heap'], sorted = beats.sort((a, b) => a - b), body = JSON.stringify({ ...head(), beats: [0.1, 0.25, 0.5, 0.75, 0.9].map(q => num(sorted[sorted.length * q | 0])), long: long.map(l => l.map(num)), keys, rows: part.map(o => keys.map(k => num(o[k]))) }); beats = []; long = [];
+  try { ok = (await fetch(`/record?id=${id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body })).ok; if (ok) sent += part.length; } catch { ok = false; } say(); }
+add(); setInterval(send, 4000);
+</script></html>
