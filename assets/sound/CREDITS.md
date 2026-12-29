@@ -14,4 +14,6 @@ The engines of the Suzume, Raijin, Kitsune and Kabuto, the idles of these four a
 | Bangs of the Suzume, Raijin, Kabuto and Tsubame | [Audi R8 Idling Reving Backfire](https://freesound.org/s/457733/) | Jonas_Jocys | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed |
 | Two of the bangs | [car pass by - afterfire crackle-tune crackle map anti-lag street](https://freesound.org/s/873008/) | klankbeeld | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed |
 
+Clicks, chimes, night insects, winter wind, thunder and the spoken lines (voice: Kurumin) were made with [ElevenLabs](https://elevenlabs.io), cut by `tools/bake-voice.mjs`.
+
 The CC BY and Sampling Plus recordings must stay credited wherever the game is published. The Sampling Plus one (rotary engine.wav) may not be used in advertising.

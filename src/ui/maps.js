@@ -13,8 +13,8 @@ const sayTheme = (season, sky) => `${t(season)}, ${t(season === 'winter' && sky 
 // In the main menu: what is chosen now, and the way to the screen
 export const mapCard = (season, sky, open) => { const map = chosen(kept('map')); return el('button', { className: 'card here', onclick: open }, picture(map, season, sky), el('span', {}, el('b', {}, t(MAPS[map].name)), sayTheme(season, sky), el('i', {}, t(w('Change map or theme'))))); };
 
-export function mapSheet(season, sky, pick) { // pick(season, sky): a theme was chosen
+export function mapSheet(season, sky, pick, leave) { // pick(season, sky): a theme was chosen. leave(map): ms to wait before the page loads again, while the name is said
   const now = chosen(kept('map')), card = (on, set, ...kids) => el('button', { className: `card${on ? ' on' : ''}`, ariaPressed: String(on), ...set }, ...kids);
-  return [el('div', { className: 'cards maps' }, ...Object.entries(MAPS).map(([k, m]) => card(k === now, { onclick() { if (k === now) return; keep('map', k); location.reload(); } }, picture(k, season, sky), el('span', {}, el('b', {}, t(m.name)), t(m.text))))),
+  return [el('div', { className: 'cards maps' }, ...Object.entries(MAPS).map(([k, m]) => card(k === now, { onclick() { if (k === now) return; keep('map', k); setTimeout(() => location.reload(), leave(k)); } }, picture(k, season, sky), el('span', {}, el('b', {}, t(m.name)), t(m.text))))),
     el('h2', {}, t(w('Theme'))), el('div', { className: 'cards' }, ...THEMES.map(([s, k]) => card(s === season && k === sky, { onclick: () => pick(s, k) }, picture(now, s, k), el('span', {}, sayTheme(s, k)))))];
 }
