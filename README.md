@@ -1,6 +1,6 @@
 # Shōgun Apex
 
-A drift game in 3D pixel art, in the browser, on two maps: a real mountain road in Japan, Mount Haruna, the whole 7.7 km downhill or one half of it, and Kirifuri Circuit, a small drift track made from the line of a real one. In spring or in snowy winter, at sunset, at night, in rain or in snowfall. Six cars, runs for time and points, free drive, five cameras and a free one, replays with slow motion, a ghost of your fastest run, and a garage with an old cherry tree where cars get their colour, wheels, spoiler and exhaust. With music. English and Turkish, with a keyboard or on a phone. See [docs/PLAN.md](docs/PLAN.md).
+A drift game in 3D pixel art, in the browser, on three maps: a real mountain road in Japan, Mount Haruna, the whole 7.7 km downhill or one half of it, Kirifuri Circuit, a small drift track made from the line of a real one, and a night city to drive freely in. In spring or in snowy winter, at sunset, at night, in rain or in snowfall. Six cars, runs for time and points, free drive, five cameras and a free one, replays with slow motion, a ghost of your fastest run, and a garage with an old cherry tree where cars get their colour, wheels, spoiler and exhaust. With music. English and Turkish, with a keyboard or on a phone. See [docs/PLAN.md](docs/PLAN.md).
 
 ```
 npm run dev     # then open http://localhost:8125   (needs Node 22 or newer, nothing to install)
@@ -10,6 +10,8 @@ npm run bake    # only after changing where things grow: writes data/world.bin
 node tools/bake-circuit.mjs trees   # the same for the circuit: writes data/circuit/world.bin
 npm test        # road, ground, trees, languages, drift, smoke, parts, garage, runs, timing, cameras, replay, ghost, rear lights, panel lines, fingers, maps
 ```
+
+Want to add a car or a map? Start with [CONTRIBUTING.md](CONTRIBUTING.md). Claude and other coding agents: [CLAUDE.md](CLAUDE.md).
 
 ## Credits
 

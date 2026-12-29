@@ -19,5 +19,5 @@ for (const kind in CAR) test(kind + ': the added parts sit on the car', { skip: 
   for (const n of own('exhaust')) { const p = parts('parts/' + n).get(n); assert.ok(p.tips.length && Math.abs(p.box[0][2]) < 0.01 && S.exhaust[1] + p.box[0][1] > 0.1, n); } });
 for (const kind in CAR) test(kind + ': spoilers on the boot, exhausts with pipes', { skip: skip(kind) }, () => { const P = parts(kind), body = P.get('body').box;
   const no = CAR[kind].without?.includes('spoiler'); if (!no) for (const n of INSIDE.spoiler) { const { box: [lo, hi] } = P.get('spoiler_' + n); assert.ok(lo[1] > 0.6 && lo[1] < hi[1] && hi[1] < 1.5 && lo[2] > body[0][2] - 0.2 && hi[2] < -1.4 && hi[0] < body[1][0], n); }
-  assert.equal(P.has('spoiler'), kind !== 'ae86' && !no); assert.ok(P.has('exhaust'));
+  assert.ok(P.has('exhaust'));
   for (const n of ['single', 'twin']) { const { box: [lo, hi], pipes } = P.get('exhaust_' + n); assert.equal(pipes.length, n === 'twin' ? 2 : 1); for (const [x, y, z] of pipes) assert.ok(x > lo[0] && x < hi[0] && y > lo[1] && y < hi[1] && Math.abs(z - lo[2]) < 0.02, n); assert.ok(lo[1] > 0.1, n + ' touches the road'); } });

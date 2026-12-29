@@ -1,6 +1,6 @@
 // Turns a car file from somewhere into a car of the game: names, size, direction and wheel centres as in docs/CAR-MODEL-GUIDE.md.
-//   node tools/bake-car.mjs [list | wheels | r34 | ae86 | s14 | rx7 | beetle | hilux]     nothing: all of them. rx7: also the BRZ, it wears the same wheels. list: only show the colours of the AE86 file and where they are
-import { read, box, move, pieces, slab, write, copy, FIT, roof, fitWheel, ring, sub, cross, unit, COLOUR } from './car-kit.mjs';
+//   node tools/bake-car.mjs [list | wheels | r34 | ae86 | s14 | rx7 | beetle | hilux | a new kind]     nothing: all of these. A new kind: incoming/<kind>.glb, made as in the guide, see docs/ADD-A-CAR.md. rx7: also the BRZ, it wears the same wheels. list: only show the colours of the AE86 file and where they are
+import { existsSync } from 'node:fs'; import { CAR } from '../src/drift/cars.js'; import { read, box, move, pieces, slab, write, copy, FIT, roof, fitWheel, ring, sub, cross, unit, COLOUR } from './car-kit.mjs';
 function fit(T, isWheel, length) { // true size, front to +Z, tyres on the ground, 0 in the middle between the axles
   let b = box(T); const s = length / (b.hi[2] - b.lo[2]); move(T, p => p.map(v => v * s), v => v); const names = [...new Set(T.filter(isWheel).map(t => t.part.split('/').slice(0, isWheel.depth).join('/')))];
   const W = names.map(n => T.filter(t => isWheel(t) && t.part.startsWith(n))), mid = W.map(w => box(w).mid), low = Math.min(...W.map(w => box(w).lo[1])), z = (Math.max(...mid.map(m => m[2])) + Math.min(...mid.map(m => m[2]))) / 2, x = box(T).mid[0];
@@ -15,7 +15,10 @@ function straighten(W, isTyre) { // a wheel that steers or leans: turned back un
 // Parts to choose from. Everything in a car's own file is already in its place; the game only shows and hides it: spoiler, exhaust (its own), spoiler_duck, spoiler_street, spoiler_gt, exhaust_single, exhaust_twin
 const LIST = process.argv[2] === 'list', want = k => !process.argv[2] || process.argv[2] === k, turn = T => move(T, p => [-p[0], p[1], -p[2]]);
 const wings = {}, WING = { street: ['Cube.002|Cube.011', 'paint', 'trim'], gt: ['Cube.004|Cube.013', 'trim', 'paint'] }; let pipe = []; // "Ultimate Car Spoiler Pack" by DevPoly3D and "Exhaust TG001" by Terllok, CC BY 4.0
-if (!LIST) {
+if (!LIST && !existsSync('incoming/parts/spoilers.glb')) { // the files of their makers are only on the owner's computer: everybody else takes the same parts back off a finished car
+  const R = read('assets/cars/r34.glb', false), of = n => R.filter(t => t.part === n), [x, y, z, s] = FIT.r34.single[0]; for (const k in WING) { const T = wings[k] = of('spoiler_' + k), b = box(T), q = 1 / (b.hi[0] - b.lo[0]); move(T, p => [(p[0] - b.mid[0]) * q, (p[1] - b.lo[1]) * q, (p[2] - b.mid[2]) * q], v => v); for (const t of T) t.to = 'spoiler_' + k; }
+  pipe = of('exhaust_single'); move(pipe, p => [(p[0] - x) / s, (p[1] - y) / s, (p[2] - z) / s], v => v);
+} else if (!LIST) {
   const all = read('incoming/parts/spoilers.glb'); for (const [k, [names, top, side]] of Object.entries(WING)) { const T = wings[k] = all.filter(t => new RegExp('/(' + names + ')(/|$)').test(t.part)); const b = box(T), s = 1 / (b.hi[0] - b.lo[0]); move(T, p => [(p[0] - b.mid[0]) * s, (p[1] - b.lo[1]) * s, (p[2] - b.mid[2]) * s], v => v); for (const t of T) { t.mat = t.mat === 'Material1' ? top : side; t.to = 'spoiler_' + k; } }
   pipe = read('incoming/parts/exhaust.glb'); const b = box(pipe), end = z => box([{ p: pipe.flatMap(t => t.p).filter(p => Math.abs(p[2] - z) < 0.03) }]), thin = z => { const e = end(z); return e.hi[0] - e.lo[0]; }; if (thin(b.hi[2]) < thin(b.lo[2])) turn(pipe); /* the narrow end is the tip and looks back */ const c = box(pipe); move(pipe, p => [p[0] - c.mid[0], p[1] - c.mid[1], p[2] - c.lo[2]], v => v); for (const t of pipe) t.mat = box([t]).mid[2] < 0.05 ? 'burnt' : 'titan';
 }
@@ -97,13 +100,24 @@ if (want('rx7')) { // BRZ type: "VEHICLE - SUBARU BRZ ROCKET BUNNY" by thcyrax, 
   const own = T.filter(t => t.to), corner = t => t.to.slice(-2); T = T.filter(t => !t.to); for (const k of ['FL', 'FR', 'RL', 'RR']) { const a = box(own.filter(t => corner(t) === k)), W = structuredClone(spare.filter(t => corner(t) === k)), b = box(W.filter(t => t.mat === 'tyre')), s = (a.hi[1] - a.lo[1]) / (b.hi[1] - b.lo[1]), out = a.mid[0] > 0 ? 'hi' : 'lo'; move(W, p => [(p[0] - b[out][0]) * s + a[out][0], (p[1] - b.mid[1]) * s + a.mid[1], (p[2] - b.mid[2]) * s + a.mid[2]], v => v); T.push(...W); }
   finish('brz', T);
 }
+function borrowBrakes(T) { // the ones of the RX7 type, for a car that has none
+  const R = read('assets/cars/rx7.glb', false), of = (list, k) => list.filter(t => t.to === k); for (const t of R) t.to = t.part; for (const k of ['FL', 'FR', 'RL', 'RR']) { const a = box(of(T, 'wheel_' + k)), b = box(of(R, 'wheel_' + k)), C = of(R, 'caliper_' + k), s = (a.hi[1] - a.lo[1]) / (b.hi[1] - b.lo[1]); move(C, p => p.map((v, i) => (v - b.mid[i]) * s + a.mid[i]), v => v); T.push(...C); } }
 if (want('beetle')) { // Beetle type: a bought-in model, made lighter by the owner of this game, see README.md, already as in docs/CAR-MODEL-GUIDE.md. It has no brakes, so it gets the ones of the RX7 type
-  const T = read('incoming/CarModeling/Bettle/beetle_v4.glb'), red = COLOUR.light_tail, of = (list, k) => list.filter(t => t.to === k); for (const t of T) { const n = t.part.split('/').find(s => /^(wheel_|spoiler|exhaust)/.test(s)); t.to = n ?? 'body'; if (t.mat === 'rim') t.mat = 'dark'; if (t.mat === 'trim' && t.p.every(([x, y, z]) => x < -0.75 && y > 0.79 && y < 0.94 && z > -1.3 && z < -1.06)) t.mat = 'paint'; /* the fuel flap: in body colour */ } COLOUR.light_tail = [1, 0.2, 0.12]; // only here: brighter, or they would disappear in its red paint
-  const R = read('assets/cars/rx7.glb', false); for (const t of R) t.to = t.part; for (const k of ['FL', 'FR', 'RL', 'RR']) { const a = box(of(T, 'wheel_' + k)), b = box(of(R, 'wheel_' + k)), C = of(R, 'caliper_' + k), s = (a.hi[1] - a.lo[1]) / (b.hi[1] - b.lo[1]); move(C, p => p.map((v, i) => (v - b.mid[i]) * s + a.mid[i]), v => v); T.push(...C); }
+  const T = read('incoming/CarModeling/Bettle/beetle_v4.glb'), red = COLOUR.light_tail; for (const t of T) { const n = t.part.split('/').find(s => /^(wheel_|spoiler|exhaust)/.test(s)); t.to = n ?? 'body'; if (t.mat === 'rim') t.mat = 'dark'; if (t.mat === 'trim' && t.p.every(([x, y, z]) => x < -0.75 && y > 0.79 && y < 0.94 && z > -1.3 && z < -1.06)) t.mat = 'paint'; /* the fuel flap: in body colour */ } COLOUR.light_tail = [1, 0.2, 0.12]; // only here: brighter, or they would disappear in its red paint
+  borrowBrakes(T);
   finish('beetle', T); COLOUR.light_tail = red;
 }
 if (want('hilux')) { // Pickup: made by the owner of this game from their own photos, already as in docs/CAR-MODEL-GUIDE.md. Its exhaust is only a point, so it gets a short plain pipe there
   const T = read('incoming/CarModeling/Hilux 1989/hilux.glb'); for (const t of T) { t.to = t.part.split('/').find(s => /^wheel_/.test(s)) ?? 'body'; if (t.mat === 'rim') t.mat = 'dark'; }
   const pipe = [...ring('chrome', [[0, 0.042], [0.5, 0.042]], 12), ...ring('trim', [[0.499, 0.036], [0.499, 0.001]], 12)]; move(pipe, p => [p[2] - 0.52, p[1] + 0.69, -2.12 - p[0]], v => [v[2], v[1], -v[0]]); for (const t of pipe) t.to = 'exhaust'; T.push(...pipe);
   finish('hilux', T);
+}
+const NEW = process.argv[2]; if (NEW && !LIST && !['wheels', 'r34', 'ae86', 's14', 'rx7', 'beetle', 'hilux'].includes(NEW)) { // any other car: incoming/<kind>.glb, already as in docs/CAR-MODEL-GUIDE.md
+  if (!CAR[NEW] || !FIT[NEW]) throw Error(NEW + ' needs a line in CAR (src/drift/cars.js) and one in FIT (tools/car-kit.mjs) first, see docs/ADD-A-CAR.md'); const T = read(`incoming/${NEW}.glb`, false), no = CAR[NEW].without || [];
+  for (const t of T) { const n = t.part.split('/').find(s => /^(wheel|caliper)_[FR][LR]$|^spoiler$|^exhaust(_\d)?$/.test(s)); t.to = n?.replace(/^(exhaust).*/, '$1') ?? 'body'; }
+  const odd = [...new Set(T.map(t => t.mat))].filter(m => !COLOUR[m]); if (odd.length) throw Error(`these materials have no name the game knows: ${odd.map(m => m ?? '(none)').join(', ')}. Known: ${Object.keys(COLOUR).join(', ')}`);
+  for (const k of ['FL', 'FR', 'RL', 'RR']) { const W = T.filter(t => t.to === 'wheel_' + k); if (!W.length) throw Error('no object called wheel_' + k); const m = box(W).mid; if (m[2] > 0 !== (k[0] === 'F') || m[0] > 0 !== (k[1] === 'L')) throw Error(`wheel_${k} is at x ${m[0].toFixed(2)}, z ${m[2].toFixed(2)}: the front has to face +Z, and left is +X`); }
+  if (!T.some(t => t.to === 'exhaust')) for (const [x, y, z] of CAR[NEW].pipes) { const P = [...ring('chrome', [[0, 0.042], [0.5, 0.042]], 12), ...ring('trim', [[0.499, 0.036], [0.499, 0.001]], 12)]; move(P, p => [p[2] + x, p[1] + y, z + 0.5 - p[0]], v => [v[2], v[1], -v[0]]); for (const t of P) t.to = 'exhaust'; T.push(...P); } // no pipe of its own: a plain one
+  if (!no.includes('brakes') && !T.some(t => /^caliper/.test(t.to))) borrowBrakes(T); finish(NEW, T);
+  const a = box(T.filter(t => t.to === 'wheel_FL')), b = box(T.filter(t => t.to === 'wheel_RL')); console.log(`measured, for src/drift/cars.js: spec: { base: ${(a.mid[2] - b.mid[2]).toFixed(2)}, tyre: ${((b.hi[1] - b.lo[1]) / 2).toFixed(3)}, rear: ${(-b.mid[2]).toFixed(2)}, half: ${b.mid[0].toFixed(2)} }`);
 }

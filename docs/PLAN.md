@@ -164,7 +164,7 @@ Car parts: wheels, spoiler and exhaust for each car (`PARTS` in `src/drift/car-m
 
 Phone: `src/ui/touch.js` lays buttons over the picture that press the same keys as a keyboard, so nothing else knows about fingers. The arrows are one pad (the thumb may slide between them), a thumb between Brake and Gas presses both. Phones start with fine pixels (`pixel: 1`); when pictures come late the pixels grow (`coarser` in `src/look/pace.js`), then it draws 30 a second. A phone also gets real trees and grass only closer by, a new shadow picture less often, dials without the pixel filter (reading a picture back can stop a phone) and simpler sound directions. What the car does reaches the sound thread as numbers (`parameters`), never as messages: those can wait in a row, and then the engine is heard late. Lying down only. An iPhone gives a page no full screen and no volume of a player, `src/music.js` goes around the second.
 
-Map screen: `src/ui/maps.js`. A new map is one line in `MAPS` and six pictures in `assets/maps` (320 x 180, map-season-sky). The browser remembers the map under `touge-map`; choosing another one loads the page again.
+Map screen: `src/ui/maps.js`. On this screen a new map is one line in `MAPS` and six pictures in `assets/maps` (320 x 180, map-season-sky); all the rest it needs is in [ADD-A-MAP.md](ADD-A-MAP.md). The browser remembers the map under `touge-map`; choosing another one loads the page again.
 
 Shadow of the cars: `shadows` in `src/look/pixel.js` draws the whole car in one piece (`shape` in `src/game/ghost.js`) from the sun into a small picture, new for every picture of the game. It costs nothing that can be measured (6.8 ms a picture with and without, weak chip, phone size), so there is no setting for it.
 
