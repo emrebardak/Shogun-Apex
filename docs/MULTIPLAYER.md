@@ -84,7 +84,7 @@ Two cars that drift close together both get more points, as in real drift battle
 
 ## 5. Server
 
-Cloudflare Workers with one Durable Object per room. The game itself stays on GitHub Pages.
+Cloudflare Workers with one Durable Object per room. The game itself is on Cloudflare too ([CLOUDFLARE.md](CLOUDFLARE.md)).
 
 | Free limit, per day | Used by a room of 4 | Enough for |
 |---|---|---|

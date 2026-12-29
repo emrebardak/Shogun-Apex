@@ -1,0 +1,5 @@
+// Puts the files of the game, and nothing else of this repository, into dist/ for Cloudflare: `npm run build`. Nothing is changed or made smaller
+import { rmSync, mkdirSync, cpSync, readdirSync, statSync } from 'node:fs'; import { join } from 'node:path'; import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('..', import.meta.url)), out = join(root, 'dist'); rmSync(out, { recursive: true, force: true }); mkdirSync(out);
+for (const f of ['index.html', 'owner.html', 'src', 'lib', 'assets', 'data']) cpSync(join(root, f), join(out, f), { recursive: true, filter: p => !p.endsWith('brz.glb') }); cpSync(join(root, 'server/_headers'), join(out, '_headers'));
+let n = 0, size = 0; const walk = d => { for (const f of readdirSync(d)) { const p = join(d, f), s = statSync(p); if (s.isDirectory()) walk(p); else { n++; size += s.size; if (s.size > 25 * 2 ** 20) throw Error(`${p} is too large for Cloudflare, 25 MB is the most`); } } }; walk(out); console.log(`dist: ${n} files, ${(size / 1e6).toFixed(1)} MB`);

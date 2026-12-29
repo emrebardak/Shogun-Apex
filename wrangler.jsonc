@@ -1,0 +1,9 @@
+{
+  // The game on Cloudflare Workers. The files come from dist/ (npm run build), and only /api/ runs server/worker.js.
+  // OWNER_KEY is a secret: it is typed in at Cloudflare, never written here.
+  "name": "shogun-apex",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "shogun-apex", "database_id": "PUT-THE-ID-HERE" }]
+}

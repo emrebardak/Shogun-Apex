@@ -194,7 +194,7 @@ Ghost: `src/game/ghost.js`, the fastest run of each run, car and season (`ghost-
 
 Small map at the bottom left: `src/ui/map.js`. The driving direction is up, the finish is the orange square, the arrow is the nose of the car.
 
-Not built: gamepad, online scores, saving a replay. The plan for driving with friends: [MULTIPLAYER.md](MULTIPLAYER.md).
+Not built: gamepad, saving a replay. The leaderboard (2026-12-29): a list for each run, season and tune, with the runs of the ten best to race against; how it works online is in [CLOUDFLARE.md](CLOUDFLARE.md). The plan for driving with friends: [MULTIPLAYER.md](MULTIPLAYER.md).
 
 ---
 

@@ -1,4 +1,6 @@
 node_modules/
+dist/
+server/scores.db*
 research/route/dem/
 research/circuit/dem/
 research/route/area.json

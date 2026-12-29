@@ -1,0 +1,7 @@
+// Writes server/roads.js: what the leaderboard has to know about the roads, a point every 25 m and the start and finish of each run. Again after a change of a road or of RUNS: node tools/bake-board.mjs
+import fs from 'node:fs'; import { makeRoad } from '../src/rules/road.js'; import { RUNS, choose } from '../src/game/run.js';
+const HILL = RUNS, json = f => JSON.parse(fs.readFileSync(new URL('../data/' + f, import.meta.url))), STEP = 25;
+export function roads() { const out = {}; for (const [name, dir] of [['haruna', ''], ['ring', 'circuit/']]) { const R = makeRoad(json(dir + 'road.json'), json(dir + 'heights.json')); choose(R); const runs = R.loop ? RUNS : HILL, n = R.loop ? Math.round(R.length / STEP) : Math.floor((R.length - 1) / STEP), step = R.loop ? R.length / n : STEP;
+  const line = Array.from({ length: n + !R.loop }, (_, i) => { const p = R.point(i * step); return [Math.round(p[0]), Math.round(p[2])]; }); for (const [run, [, from, to]] of Object.entries(runs)) if (run !== 'free') out[run] = { road: name, from: +from.toFixed(1), to: +to.toFixed(1) }; out[name] = { loop: R.loop, step: +step.toFixed(4), line }; } return out; }
+export const text = () => { const { haruna, ring, ...runs } = roads(); return `// Made by tools/bake-board.mjs, not by hand\nexport const RUNS = ${JSON.stringify(runs)};\nexport const ROADS = ${JSON.stringify({ haruna, ring })};\n`; };
+if (process.argv[1]?.endsWith('bake-board.mjs')) fs.writeFileSync(new URL('../server/roads.js', import.meta.url), text());

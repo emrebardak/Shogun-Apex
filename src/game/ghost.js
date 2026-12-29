@@ -1,19 +1,7 @@
 // The ghost: the fastest run of this car on this road in this season, driven again beside the player, see-through or as a real car. No smoke, no sound.
 import * as THREE from '../../lib/three.module.min.js'; import { newDrift } from '../drift/drift.js'; import { pose } from '../drift/car-model.js'; import { HEAD, ID, U, pixelate } from '../look/pixel.js'; import { makeTail } from '../look/tail.js'; import { LINES } from '../look/seams.js';
-const { min, max, atan2, sin, cos, hypot, floor, ceil } = Math, STEP = 0.1, KEEP = ['x', 'z', 's', 'a', 'wheel', 'v', 'brake'], N = KEEP.length; // STEP: most s between two saved moments
-export const LONGEST = 14 * 60; // s. A longer run is not saved: the tape forgets its beginning
-
-// A run as text for the browser's memory: its time, then the car about every tenth of a second, evenly from start to finish. from: the moment on the tape when the clock started
-export function packRun(tape, from, time, kind) {
-  time = Math.fround(time); // as it is saved, or reading can count one moment more and refuse the run
-  const c = newDrift(0, 0, 0, 0, kind), out = [time]; const n = max(1, ceil(time / STEP)); for (let i = 0; i <= n; i++) { tape.at(from + time * i / n, c, {}, {}); for (const k of KEEP) out.push(c[k]); }
-  let s = ''; for (const b of new Uint8Array(Float32Array.from(out).buffer)) s += String.fromCharCode(b); return btoa(s);
-}
-export function readRun(text) { // null: nothing saved, or not a run
-  try { const f = new Float32Array(Uint8Array.from(atob(text), c => c.charCodeAt(0)).buffer), time = f[0], n = (f.length - 1) / N; if (!(time > 0 && time <= LONGEST) || n < 2 || n !== ceil(time / STEP) + 1 || !f.every(Number.isFinite)) return null; const step = time / (n - 1); let j = 0;
-    return { time, at(when, c) { const q = max(0, min(n - 1.001, when / step)), i = floor(q), k = q - i, a = 1 + i * N; KEEP.forEach((name, m) => { const p = f[a + m], d = f[a + N + m] - p; c[name] = p + (name === 'a' ? atan2(sin(d), cos(d)) : d) * k; }); return c; },
-      when(s) { const S = i => f[1 + i * N + 2]; while (j < n - 2 && S(j + 1) < s) j++; while (j > 0 && S(j) > s) j--; const d = S(j + 1) - S(j); return min(time, (j + (d > 0 ? max(0, min(1, (s - S(j)) / d)) : 0)) * step); } }; } catch { return null; } // when: how long the ghost needed to that place
-}
+import { readRun } from './pack.js'; export { packRun, readRun, LONGEST } from './pack.js';
+const { min, max, hypot } = Math;
 
 // Ghosts that come with the game: runs of its maker, in assets/ghosts. Everybody races them until an own run is faster. To add one, copy the text of touge-ghost-(name) from the browser into a file
 export const GIVEN = ['run-upper-r34-snow'];

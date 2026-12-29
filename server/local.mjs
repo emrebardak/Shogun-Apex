@@ -1,0 +1,4 @@
+// The database of the leaderboard on this computer: the same few calls as Cloudflare's D1, on the SQLite that comes with Node
+import { DatabaseSync } from 'node:sqlite';
+export function openLocal(file = ':memory:') { const db = new DatabaseSync(file), prepare = sql => { const s = db.prepare(sql), use = (...v) => ({ async first() { return s.get(...v) ?? null; }, async all() { return { results: s.all(...v) }; }, async run() { return s.run(...v); } }); return { ...use(), bind: use }; };
+  return { prepare: sql => { let made; const get = () => made ??= prepare(sql); return { first: () => get().first(), all: () => get().all(), run: () => get().run(), bind: (...v) => get().bind(...v) }; }, async batch(list) { const out = []; for (const s of list) out.push(await s.run()); return out; }, close: () => db.close() }; }
