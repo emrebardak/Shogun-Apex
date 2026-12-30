@@ -1,6 +1,6 @@
 # Power system: plan
 
-Written on 2026-12-30. **Step A is built**: the parts are in `src/drift/power.js` and in the test world `tools/drift.html`, not in the game. The owner drives them there and says which numbers feel right. It is step 2 of [SHOP-PLAN.md](SHOP-PLAN.md) in detail.
+Written on 2026-12-30. **Steps A and B are built.** The owner drove the parts in the test world `tools/drift.html` and approved the numbers on 2026-12-30. Coins and the shop are in `src/game/shop.js` and in the garage. Tuned cars already have their own bests and ghosts; what is missing for step C is their leaderboard: until then a tuned run is not offered to it. It is step 2 of [SHOP-PLAN.md](SHOP-PLAN.md) in detail.
 
 **In short:** every car gets five parts with three steps. They are bought with coins in the garage and make the car stronger, but each one also changes how it drives. A switch puts the car back to original at any time. Original and tuned cars have separate leaderboards.
 
@@ -77,8 +77,9 @@ Weight     ...
 | For | Coins |
 |---|---|
 | Drift tune | 1 for each 60 points: 12,000 points give 200 |
-| Grip tune | 150 for a finished run, 250 with a new best |
-| City and free drive | 1 for each 100 points |
+| Grip tune | 40 for each km of a finished run, so about 150 for half the mountain, and 100 more with a new best |
+| At most for driving alone, one run | 600 |
+| City and free drive | 1 for each 100 points, paid when the drive is ended |
 | New medal, once for each run and car | 100 / 200 / 300 |
 | Run of the day, once a day | 200 |
 

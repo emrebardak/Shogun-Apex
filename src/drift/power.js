@@ -1,7 +1,8 @@
 // Power parts: five kinds with three steps each. parts: { exhaust: 0 to 3, ... } or null for an original car. Only numbers in here; the plan is docs/POWER-PLAN.md
-// Until the owner has driven them they are only in the test world (tools/drift.html), not in the game.
+// The owner drove them in the test world (tools/drift.html) and approved the numbers on 2026-12-30.
 import { CAR } from './cars.js';
-export const KITS = { exhaust: 'Exhaust', turbo: 'Turbo', tyres: 'Tyres', gearbox: 'Gearbox', weight: 'Weight' }, STEPS = ['None', 'Street', 'Sport', 'Race'];
+const w = s => s; // marks a text for the language test
+export const KITS = { exhaust: w('Exhaust'), turbo: w('Turbo'), tyres: w('Tyres'), gearbox: w('Gearbox'), weight: w('Weight') }, STEPS = [w('None'), w('Street'), w('Sport'), w('Race')];
 export const POWER = { // what the Race step gives. Street is a third of it, Sport two thirds
   exhaustPower: 12, // percent more power
   turboPower: 20,   // percent more power, but only while it blows
