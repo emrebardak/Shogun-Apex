@@ -20,11 +20,11 @@ If it is not like that, repair it in Blender and export again. Or write a block 
 In `CAR` in `src/drift/cars.js`, before `brz`. The comments at the top of the file explain every number.
 
 ```js
-  okami: { name: 'Okami R', paint: [['#2fae9c'], ['#e4e8e6'], ['#b3202c'], ['#1c1f27']], pipes: [[0.45, 0.24, -2.26]], spec: { base: 2.52, tyre: 0.29, rear: 1.26, half: 0.79 },
+  okami: { name: 'Okami R', paint: [['#2fae9c', '', 'Teal'], ['#e4e8e6', '', 'White'], ['#b3202c', '', 'Red'], ['#1c1f27', '', 'Black']], pipes: [[0.45, 0.24, -2.26]], spec: { base: 2.52, tyre: 0.29, rear: 1.26, half: 0.79 },
     feel: { gain: 1, snap: 1, max: 0, grip: 1.1, scrub: 1, fade: 1.1, swap: 1, spin: 1.2, power: 1 } }, // in a few words: how it drives
 ```
 
-- `paint`: four colours. A second colour in one of them is for the material `paint_2`.
+- `paint`: `[colour, colour of paint_2, name]`, the second is `''` on a car without `paint_2`. The garage shows the name. Take paints the real car came in. Add new ones at the end, players' choices are saved by place.
 - `pipes`: where the exhaust ends, x, y, z. Flames come out there.
 - `spec`: guess first, step 3 prints the measured values.
 - `feel`: start near 1 (`max` near 0) and stay between the values of the other cars. The car should differ from them in one clear way.
