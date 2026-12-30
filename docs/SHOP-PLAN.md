@@ -49,6 +49,8 @@ Written on 2026-12-30. Each step ends with something the owner can drive, and th
 
 ## 3. Step 2: coins and the power system
 
+In detail, with tried numbers: [POWER-PLAN.md](POWER-PLAN.md). Where the two differ, that one is right.
+
 ### Coins
 
 | For | Coins |

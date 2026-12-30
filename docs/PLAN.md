@@ -164,6 +164,8 @@ Car parts: wheels, spoiler and exhaust for each car (`PARTS` in `src/drift/car-m
 
 Phone: `src/ui/touch.js` lays buttons over the picture that press the same keys as a keyboard, so nothing else knows about fingers. The arrows are one pad (the thumb may slide between them), a thumb between Brake and Gas presses both. Phones start with fine pixels (`pixel: 1`); when pictures come late the pixels grow (`coarser` in `src/look/pace.js`), then it draws 30 a second. A phone also gets real trees and grass only closer by, a new shadow picture less often, dials without the pixel filter (reading a picture back can stop a phone) and simpler sound directions. What the car does reaches the sound thread as numbers (`parameters`), never as messages: those can wait in a row, and then the engine is heard late. Lying down only. An iPhone gives a page no full screen and no volume of a player, `src/music.js` goes around the second.
 
+Main menu: from a drawing of the owner (2026-12-30). Map, then two cards beside each other, Run of the day and Garage, then the type of race with Start, then one box for sound and one for the game, at the end tutorial, look around, credits and language. The car is only chosen in the garage. Its picture is the player's own car, taken by `shoot` in `src/game/game.js` behind the loading screen and when leaving the garage. The sliders for drift and car sounds are no longer in the game, and what players had set there is not used any more.
+
 Map screen: `src/ui/maps.js`. On this screen a new map is one line in `MAPS` and six pictures in `assets/maps` (320 x 180, map-season-sky); all the rest it needs is in [ADD-A-MAP.md](ADD-A-MAP.md). The browser remembers the map under `touge-map`; choosing another one loads the page again.
 
 Shadow of the cars: `shadows` in `src/look/pixel.js` draws the whole car in one piece (`shape` in `src/game/ghost.js`) from the sun into a small picture, new for every picture of the game. It costs nothing that can be measured (6.8 ms a picture with and without, weak chip, phone size), so there is no setting for it.
@@ -178,7 +180,7 @@ Sky: sunset, night or rain (`setSky` in `src/look/pixel.js`). Only numbers in th
 
 Season: spring or winter (`Season` in the main menu, not in the pause, because it changes the driving). Winter is one number in the shaders, `uSnow`: snow on all that looks up (`LIES` in `src/look/pixel.js`), bare frosted trees and snow on the cedars (`WINTER`, the same rule for near and far trees), road and banks (`SNOWED` in `src/world/street.js`), flakes (`src/world/light.js`). In winter the sky "rain" is snowfall. The garage stays in spring.
 
-Snow does change the grip: `SNOW` in `src/drift/drift.js`, in percent of the asphalt, with sliders in the menu and in the test world. The banks make a hit softer. Winter has its own bests (`run-...-snow`) and medals (1.7 times the points, from the robot). Tyres do not squeal on snow; a sound of their own is still missing.
+Snow does change the grip: `SNOW` in `src/drift/drift.js`, in percent of the asphalt, with sliders in the test world. The banks make a hit softer. Winter has its own bests (`run-...-snow`) and medals (1.7 times the points, from the robot). Tyres do not squeal on snow; a sound of their own is still missing.
 
 Sounds of a hit and of scraping: `hit` and `rub` in `src/sound.js`. Music: `src/music.js`, four songs by DOS-88.
 
@@ -186,7 +188,7 @@ Medals: bronze, silver and gold for the points of each run with each car, 12 in 
 
 Sparks, petals and spray from the car: `src/look/bits.js`. When a picture is drawn: `src/look/pace.js`, always the same number of beats of the screen, one more when many pictures come late. The beat is measured over four calls together: until 2026-12-30 it was one gap, a 239 Hz screen was taken for 370 Hz and the game held itself at 49 pictures a second for ever. Then it fell to 60 for most of a drive because one picture in eight was one beat (4 ms) late; now 12% of the time may be lost before it slows down, not 12% of the pictures. `tools/record.html` writes down a real drive, `node tools/record.mjs` shows it.
 
-Cameras: behind the car (`src/drift/camera.js`, the only one its sliders change), hood, bumper, high and roadside (`src/game/views.js`). C changes it, V held looks back, and the menu has a row for it. The roadside cameras stand on the outside of the bends, closer together in hairpins, so no tree hides the car.
+Cameras: behind the car (`src/drift/camera.js`, the only one the sliders of the test world change), hood, bumper, high and roadside (`src/game/views.js`). C changes it, V held looks back, and the menu has a row for it. The roadside cameras stand on the outside of the bends, closer together in hairpins, so no tree hides the car.
 
 Replay: `src/game/replay.js`, from the result and from the pause. A tape keeps what the car did in each picture (not the keys), up to 15 minutes, only until the next run. The bar has every camera, one that changes by itself, slow motion and a time line. Smoke, marks, sparks and engine sound are made again from the tape.
 

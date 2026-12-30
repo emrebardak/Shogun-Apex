@@ -41,7 +41,7 @@ async function start() {
   dom.addEventListener('wheel', e => { eye.pace = max(1.5, min(40, eye.pace * exp(-e.deltaY * 0.0015))); }, { passive: true });
   function frame(dt, k) { touch.show(game.state); if (game.state !== 'look') return game.frame(dt, k); clock += dt; step(dt); spot.copy(at).addScaledVector(front.setY(0).normalize(), 45); spot.y = world.height(spot.x, spot.z) + 1.5; view.focus(spot); world.update(camera, dt); sound.update(at, eye.yaw, eye.tilt, dt); view.render(clock); }
   const pace = makePace(touch.on ? { slowest: 34, coarser: n => view.pixel < 2 && (n < 2 || (view.pixel += 0.5) > 0) } : {}); /* a weak phone: first larger pixels, then 30 pictures a second */ window.touge = { pace, game, sound, road, view, world, eye, go, frame, hold: false }; // for tests
-  frame(0); await view.warm(game.garage); frame(0); /* the warm-up showed everything at once, also rain */ let last = performance.now(); requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (!pace.due(now) || window.touge.hold) return; const dt = min(0.05, (now - last) / 1000); last = now; frame(dt); fps.add(now); });
+  frame(0); await view.warm(game.garage); game.ready(); frame(0); /* the warm-up showed everything at once, also rain */ let last = performance.now(); requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (!pace.due(now) || window.touge.hold) return; const dt = min(0.05, (now - last) / 1000); last = now; frame(dt); fps.add(now); });
   cover(''); document.body.classList.add('ready');
 }
 start().catch(e => { console.error(e); cover(t('The game could not start'), String(e.message || e)); });
