@@ -5,7 +5,7 @@ export const BOARDS = new Set(Object.keys(RUNS).flatMap(r => [0, 1].flatMap(s =>
 export const named = v => { const name = tidy(v); return NAME.test(name) && !rude(name) && !contact(name) ? name : null; };
 
 export function check(q, now = Date.now()) { // the row to save, or a text: why not. q.day: it was also the run of that day
-  if (!q || typeof q !== 'object' || typeof q.run !== 'string' || !own(RUNS, q.run) || typeof q.kind !== 'string' || !own(CAR, q.kind) || CAR[q.kind].out) return 'result';
+  if (!q || typeof q !== 'object' || typeof q.run !== 'string' || !own(RUNS, q.run) || typeof q.kind !== 'string') return 'result'; const car = q.kind.replace(/\+$/, ''); if (!own(CAR, car) || CAR[car].out) return 'result'; // ae86+ is the car with power parts. Both kinds stand on the same list
   const race = q.race === true, snow = q.snow === true, name = named(q.name); if (!name) return 'name'; if (typeof q.ghost !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(q.ghost)) return 'result';
   if (q.day !== undefined) { if (typeof q.day !== 'string' || !accepted(q.day, now)) return 'result'; const D = daily(q.day); if (D.run !== q.run || D.kind !== q.kind || D.snow !== snow || race) return 'result'; }
   const run = unpackRun(q.ghost), R = RUNS[q.run], road = ROADS[R.road]; if (!run) return 'result'; const { f, time, n } = run, dt = time / (n - 1), at = (i, k) => f[1 + i * N + k];

@@ -1,8 +1,8 @@
 # Power system: plan
 
-Written on 2026-12-30. **Steps A and B are built.** The owner drove the parts in the test world `tools/drift.html` and approved the numbers on 2026-12-30. Coins and the shop are in `src/game/shop.js` and in the garage. Tuned cars already have their own bests and ghosts; what is missing for step C is their leaderboard: until then a tuned run is not offered to it. It is step 2 of [SHOP-PLAN.md](SHOP-PLAN.md) in detail.
+Written on 2026-12-30. **Steps A, B and C are built.** The owner drove the parts in the test world `tools/drift.html` and approved the numbers on 2026-12-30. The rules of coins and buying are in `src/game/shop.js`, the screen in `src/ui/parts.js`. It is step 2 of [SHOP-PLAN.md](SHOP-PLAN.md) in detail.
 
-**In short:** every car gets five parts with three steps. They are bought with coins in the garage and make the car stronger, but each one also changes how it drives. A switch puts the car back to original at any time. Original and tuned cars have separate leaderboards.
+**In short:** every car gets five parts with three steps. They are bought with coins in the garage and make the car stronger, but each one also changes how it drives. A switch puts the car back to original at any time. Original and tuned cars share the leaderboard, tuned ones with a + behind the name.
 
 ## 1. The five parts
 
@@ -56,18 +56,12 @@ Each car has a number in PS that is only for show. Parts raise it by the same pe
 
 ## 4. In the garage
 
-```
-Power      135 PS  >  140 PS        Coins 1,240
-Setup      [ Original ]  [ Tuned ]
+The first version, rows of buttons in the garage, was not liked by the owner. Now the garage has one card that opens the **parts shop**, a screen of its own:
 
-Exhaust    [ Street  ✓ ]  [ Sport  900 ]  [ Race  2,500 ]
-Turbo      [ Street 300 ]  [ Sport  900 ]  [ Race  2,500 ]
-Tyres      ...
-Gearbox    ...
-Weight     ...
-```
-
-- A tap on a part shows what it changes, good and bad side, and the new PS. A second tap buys it. No purchase by accident.
+- Five bars show the car: power, pull away, hold on the road, turning in, safe from spins. What the chosen part makes better is green, what it makes worse is red.
+- One tile with a picture for each part, three small marks on it for the step that is fitted. The car turns to the part.
+- Four steps: None, Street, Sport, Race. A tap on one that is bought fits it. A tap on another only shows it.
+- One large button buys. Without enough coins it says how many are missing.
 - A step can be bought directly, without the ones before it.
 - What was bought stays bought, for this car. It can be taken off and put on again for free.
 - "Setup" is a word of its own: "Tune" is already Drift or Grip, and both work with both setups.
@@ -89,10 +83,11 @@ Players who already have medals get their coins once at the start, so nobody who
 
 ## 6. Keeping it fair
 
-- A tuned car has its own bests, own ghost and own leaderboard, as the grip tune has now: board names get `-tuned` at the end. The leaderboard screen gets one more row, Original / Tuned.
+- **Tuned cars stand on the normal leaderboard**, together with original ones. The owner on 2026-12-30: "they should be included in leadboard so people should buy parts". Behind their name stands a +. The server gets the car as `ae86+`.
+- A tuned car has its own bests and own ghost in the browser.
 - Medals and the run of the day are for original cars. The run of the day puts the car to Original by itself.
 - The server checks a tuned run as every other: it has to follow the road, below 95 m/s.
-- Coins and parts stand only in the browser. Whoever cheats there only cheats on the tuned list, never on the original one.
+- Coins and parts stand only in the browser, so whoever cheats there can drive a tuned car without paying.
 
 ## 7. How it is built
 
@@ -100,7 +95,7 @@ Players who already have medals get their coins once at the start, so nobody who
 |---|---|---|
 | A | Parts as data in a new `src/drift/power.js`. `tuned()` in `drift.js` takes them into account | sliders in the test world `tools/drift.html`, the owner drives and says which numbers feel right |
 | B | Coins, the shop rows in the garage, PS number, Original / Tuned | playable in the game |
-| C | Own bests, ghosts and leaderboard for tuned cars | ready to go online |
+| C | Own bests and ghosts for tuned cars, and their place on the leaderboard | ready to go online |
 | D | Louder exhaust and larger flames for each step | a listening page with sliders first, as for all car sounds |
 
 `TUNE`, `RACE` and the numbers of the six cars stay as they are. Tests: a car without parts drives exactly as today, no car with all parts gets past 90 m/s, a purchase never costs more than the player has, and coins for a run.
@@ -109,6 +104,6 @@ Step A comes first because everything else is wasted when the parts do not feel 
 
 ## 8. Questions for the owner
 
-1. **Is it right that parts give no advantage on the original leaderboard and for medals?** Proposal: yes.
+1. Answered: parts count on the leaderboard. **Should tuned cars also win medals?** For now no, the goals were made for original cars.
 2. **Should all parts be for sale from the start, or only after a medal with that car?** Proposal: from the start, it is simpler.
 3. **Prices 300 / 900 / 2,500?** Proposal: start with these and change them after a week of playing.
