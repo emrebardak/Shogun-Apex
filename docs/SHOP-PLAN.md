@@ -1,0 +1,107 @@
+# Run of the day, coins and the shop: plan
+
+Written on 2026-12-30. Nothing of it was built on that day before this file. Each step ends with something the owner can drive, and the next step waits for a yes.
+
+**In short:** players come back for a new run every day, earn coins by driving, and spend them in the garage on power parts and cosmetics. Real money buys only coins or a coin multiplier, never a part and never a better place on the leaderboard.
+
+| Step | What | State |
+|---|---|---|
+| 1 | Run of the day, share picture | to build now |
+| 2 | Coins, power system | after step 1 |
+| 3 | Cosmetics | after step 2 |
+| Later | Engines, new garages | noted, not planned in detail |
+| Last | Real money | needs the phone app or player accounts |
+
+## 1. Decisions
+
+| Question | Decision | From |
+|---|---|---|
+| What does real money buy? | Only coins, or a multiplier for drift scores | owner |
+| How are parts and cosmetics bought? | Only with coins | owner |
+| Power system with parts in three steps | Yes | owner |
+| Cosmetics | Yes | owner |
+| Engine swaps | Later | owner |
+| New garages | Later | owner |
+| Short phone run, automatic gas, loading one car only, "so close" finish | No | owner |
+| Do things that are free today stay free? | Yes, all cars, parts and colours | proposal |
+| Do tuned cars stand on the normal leaderboard? | No, they get their own | proposal |
+
+**The multiplier.** The server refuses results with more points than the run can give, and a bought place would spoil the list for everybody. So the multiplier counts for **coins**: with ×2, a run of 12,000 drift points pays coins as if it had 24,000. The leaderboard, medals, own bests and the run of the day keep the points that were really driven. The owner has not confirmed this reading yet; it has to be settled before the real money step, not before.
+
+## 2. Step 1: run of the day and share picture
+
+### Run of the day
+
+- Everybody gets the same road, car, season and sky, always with the drift tune and for points. It changes at 00:00 UTC, 03:00 in Turkey.
+- The day alone decides what it is (`src/rules/daily.js`), so nobody has to prepare anything, and the game and the server find the same answer without asking each other.
+- Roads: upper half, lower half and three laps. Not the whole road (five minutes) and not one lap (it is ranked by time).
+- A button in the main menu opens its screen: what is driven today, today's list, and Start. If the road is on the other map, the page loads that map first.
+- The player's own car, run, season and sky come back afterwards.
+- The list is a normal board called `day-2026-12-30`. The server checks the run as always, and also that road, car and season are those of the day. For one hour after midnight the day before is still accepted, for a run that began in time. Lists older than a week are deleted.
+- A run of the day is also a normal run: it counts for own bests, medals and the normal leaderboard.
+
+### Share picture
+
+- A button beside Replay, after a run and in a pause.
+- The game looks for the best moment of the drive on the replay tape, the largest angle at the highest speed, and draws the car there from the front.
+- On the picture: points or time, the run, the car, the name of the game and the address of the site.
+- "Share" opens the share window of the phone, "Save" keeps the file, "Another moment" takes the next best one. The picture never leaves the device unless the player sends it.
+
+## 3. Step 2: coins and the power system
+
+### Coins
+
+| For | Coins |
+|---|---|
+| Each 100 drift points | 1 to 2, so that a good run gives 150 to 250 |
+| A new medal | 100, 200, 300, once for each run and car |
+| The run of the day, once a day | 200 |
+
+With the grip tune and in the city there are other ways to earn: by time and by distance. All numbers are first guesses, to be changed after driving.
+
+Coins stand in the browser at first (`localStorage`), like the rest of the progress. Anybody can change them there. That is harmless as long as they only buy things on that device, and it is the reason why real money cannot start on the website without accounts.
+
+### Parts
+
+Five for each car, three steps each: **Street 300, Sport 900, Race 2,500** coins.
+
+| Part | What it does | Other side of it |
+|---|---|---|
+| Exhaust | a little more power | louder, larger flames |
+| Turbo | the most power | comes a moment later |
+| Tyres | more grip | large angles are harder |
+| Gearbox | shorter pause when shifting | none |
+| Weight | turns quicker | spins more easily |
+
+- They change the numbers that `tuned()` in `src/drift/drift.js` returns: power, grip, snap, spin. `TUNE` and the numbers of the cars stay as the owner approved them. A car without parts drives exactly as today, and a test proves it.
+- The garage shows power as a number, `320 PS`, and what the next part adds.
+- Each car has a switch **Original / Tuned**. Tuned has its own bests, ghosts and leaderboard, as the grip tune has now. Medals and the run of the day are for original cars only, so nobody has to buy parts for a gold medal.
+- The pickup has no turbo by the owner's wish. It gets four parts, or a fifth of its own.
+- Louder exhausts need a listening page with sliders first: the car sounds are approved by ear.
+- The server allows 95 m/s. The fastest tuned car has to stay below that.
+
+## 4. Step 3: cosmetics, for coins
+
+1. Colours of the smoke and of the flames
+2. Paint: matte, metallic, two colours
+3. Stickers and whole designs: waves, dragon, cherry blossom
+4. Number plates with own text. It passes the word filter of the leaderboard names, `server/words.js`
+5. Horns and more announcer voices. These need recordings with a licence
+
+Everybody's own car is drawn with all of it. Ghosts of other players keep plain colours until the leaderboard also saves how a car looks.
+
+## 5. Later
+
+- **Engines:** small high-revving, rotary, straight six turbo, V8. Different in sound, rev limit and character, not stronger.
+- **Garages:** neon rooftop above the city, mountain cabin in the snow, old harbour hall, underground car park. The Japanese garage stays free.
+
+## 6. Last: real money
+
+- Two things for sale: **coin packs** and the **coin multiplier**.
+- Never: parts for money directly, random boxes, ads during a drive.
+- It needs a place that remembers purchases when somebody changes phones: the app stores in a phone app, or accounts on the website.
+- Before the first sale: the licences of all models, sounds and data have to allow it, and an accountant should look at the taxes. The owner has set this aside for now.
+
+## 7. How each step is checked
+
+Short, by the owner's wish: the automatic tests, one quick look that it works, then the owner drives it. New rules get one small test each: the choice of the day, what the server accepts, coins for a run, and that a car without parts drives as before.
