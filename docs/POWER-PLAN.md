@@ -1,17 +1,17 @@
 # Power system: plan
 
-Written on 2026-12-30. **Nothing of this is built.** It is step 2 of [SHOP-PLAN.md](SHOP-PLAN.md) in detail.
+Written on 2026-12-30. **Step A is built**: the parts are in `src/drift/power.js` and in the test world `tools/drift.html`, not in the game. The owner drives them there and says which numbers feel right. It is step 2 of [SHOP-PLAN.md](SHOP-PLAN.md) in detail.
 
 **In short:** every car gets five parts with three steps. They are bought with coins in the garage and make the car stronger, but each one also changes how it drives. A switch puts the car back to original at any time. Original and tuned cars have separate leaderboards.
 
 ## 1. The five parts
 
-Numbers are what the part adds to the original car: Street / Sport / Race.
+Numbers are what the part adds to the original car: Street / Sport / Race. In the code only the Race number exists (`POWER`), Street is a third of it and Sport two thirds.
 
 | Part | Good side | Other side | Number in `feel` |
 |---|---|---|---|
 | **Exhaust** | power +4 / +8 / +12 % | louder, larger flames | `power` |
-| **Turbo** | power +6 / +12 / +20 % | this extra power comes 0.3 / 0.5 / 0.7 s after the gas | `power`, and a new delay |
+| **Turbo** | power +7 / +13 / +20 % | this extra power needs 0.2 / 0.5 / 0.7 s of gas to build up | `power`, and a new delay |
 | **Tyres** | grip +4 / +8 / +12 % | largest angle -1 / -2 / -3 degrees | `grip`, `max` |
 | **Gearbox** | pulls away +3 / +6 / +9 % harder, manual shift pause 0.08 / 0.06 / 0.04 s in place of 0.1 | none, so it is the calm first buy | new: `pull`, `cut` |
 | **Weight** | turns in +4 / +8 / +12 % quicker | spins 5 / 10 / 15 % sooner | `snap`, `gain`, `spin` |
@@ -22,23 +22,24 @@ Numbers are what the part adds to the original car: Street / Sport / Race.
 
 ## 2. What it does to a car
 
-Tried with the game's own driving code and changed numbers, with about 35 % more power and all other parts together. "Upper half" is driven by the test robot with the grip tune.
+Measured with all five parts at the Race step. "Upper half" is driven by the test robot with the grip tune.
 
 | | Original | All parts |
 |---|---|---|
 | Suzume 1600, 0 to 100 km/h, drift tune | 4.3 s | 3.1 s |
 | Suzume 1600, fastest on the flat, drift tune | 140 km/h | 155 km/h |
-| Suzume 1600, upper half | 143.7 s | 140.1 s |
+| Suzume 1600, upper half | 143.7 s | 140.5 s |
 | Raijin GT, 0 to 100 km/h, drift tune | 3.4 s | 2.4 s |
 | Raijin GT, fastest on the flat, drift tune | 151 km/h | 167 km/h |
-| Raijin GT, upper half | 140.7 s | 137.7 s |
+| Raijin GT, upper half | 140.7 s | 138.1 s |
 
 What this shows:
 
 - A player feels the difference at once when accelerating, but on the mountain it is only about 3 seconds. Skill stays more important than parts.
 - A Suzume with all parts is about as quick as an original Raijin. No car becomes useless.
 - **The limit is 35 % more power.** With 45 % the Raijin reaches 91 m/s, more than the test for the leaderboard allows (90 m/s). Exhaust and turbo together give 34 %.
-- The robot drifts badly on dry road, so what parts do to drift points is not known yet. The owner has to drive that.
+- **Drifts get faster and wider.** Held in a circle at about 40 degrees, the Suzume goes 51 km/h on a radius of 32 m as original, and 68 km/h on 47 m with all parts. That gives more points a second, but needs more room: on the mountain a tuned car comes to the rail sooner. If that is too wide when driven, more grip in the tyres is the number to change.
+- Heavy cars that hold a large angle for long spin more easily with the Race weight part. That is meant, but it may be too much.
 
 ## 3. The power number
 

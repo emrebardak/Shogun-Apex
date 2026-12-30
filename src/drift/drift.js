@@ -2,7 +2,7 @@
 // The car remembers its drift angle and the keys move that angle, so it holds without counter-steering. It only spins after too long at the maximum angle.
 //   h: the way the car travels, b: drift angle (nose left of the way it travels), a = h + b: where the nose points
 //   side: 0 grip, 1 drift in a left corner, -1 in a right corner. goal: the angle asked for, b follows it softly
-import { CAR } from './cars.js';
+import { CAR } from './cars.js'; import { withParts, gives, gain as gainOf, lagOf } from './power.js';
 const { min, max, abs, sign, sin, cos, exp, atan, PI } = Math, clamp = (v, a, b) => max(a, min(b, v)), RAD = PI / 180;
 
 export const TUNE = { // what the test page has sliders for
@@ -32,23 +32,23 @@ const GRIP = 11, POWER = 130, PULL = 9, DRAG = 0.0022;
 
 // The settings as one kind of car feels them
 // On snow it also starts and keeps a drift at lower speeds (low), because every bend is slower there
-export const topOf = kind => RACE.raceTop * Math.cbrt(CAR[kind].feel.power); // km/h in the grip tune
+export const topOf = (kind, parts = null) => RACE.raceTop * Math.cbrt(CAR[kind].feel.power * gainOf(kind, parts)); // km/h in the grip tune
 // The gears: km/h that each one reaches at the red line. The automatic only changes the sound with them, the manual gearbox (c.manual, c.cog from 0) also the pull
 const TOPS = [52, 88, 128, 175], RATIOS = [0.27, 0.41, 0.56, 0.71, 0.87, 1.05]; // RATIOS: six gears for the grip tune, as parts of the top speed
-export const gearsOf = c => c.race ? RATIOS.map(r => r * topOf(c.kind)) : TOPS;
+export const gearsOf = c => c.race ? RATIOS.map(r => r * topOf(c.kind, c.parts)) : TOPS;
 export const wheelKmh = (c, gas) => abs(c.v) * 3.6 * (1 + c.mix * gas * (0.12 + 0.35 * abs(sin(c.b)))); // the rear wheels spin faster than the road in a drift, more with more angle
 export function shift(c, way) { // way: 1 up, -1 down. A gear that would turn the engine far too fast does not go in
-  const tops = gearsOf(c), to = c.cog + way; if (!c.manual || c.v < 0 || to < 0 || to >= tops.length || way < 0 && wheelKmh(c, 1) > tops[to] * (c.mix > 0.5 ? 1.2 : 1.1)) return false; c.cog = to; c.cut = CUT; return true;
+  const tops = gearsOf(c), to = c.cog + way; if (!c.manual || c.v < 0 || to < 0 || to >= tops.length || way < 0 && wheelKmh(c, 1) > tops[to] * (c.mix > 0.5 ? 1.2 : 1.1)) return false; c.cog = to; c.cut = CUT * (1 - gives(c.kind, c.parts, 'gearbox', 'boxShift')); return true;
 }
 // How much of the full pull a manual gear gives: all of it from 60 % of the red line, a little more than the automatic just below the line, nothing on the limiter. In a drift the spinning wheels still push there
 function geared(c, x) { const low = c.cog ? clamp(x / 0.6, 0.2, 1) : 1, best = c.race && x > 0.7 ? 1.09 : 1; return c.cut > 0 ? 0 : low * best * max(0.55 * c.mix, clamp((1 - x) / 0.02, 0, 1)); }
 
-export function tuned(kind, snow = false, race = false) { const f = CAR[kind].feel, T = TUNE; const on = { hold: T.hold, from: T.from, gain: T.gain * f.gain, max: T.max + f.max, grip: T.grip * f.grip, scrub: T.scrub * f.scrub, fade: T.fade * f.fade, swap: T.swap * f.swap, spin: T.spin * f.spin, snap: f.snap, power: f.power, turn: GRIP, stop: 1, low: 1, pull: PULL, engine: POWER, drag: DRAG, wing: 0, quick: 9, race };
-  if (race) Object.assign(on, { hold: Infinity, fade: 0.9, turn: RACE.raceCorner * Math.sqrt(f.grip), stop: RACE.raceStop / 13, pull: RACE.racePull, engine: RACE.racePower, drag: RACE.racePower * f.power / (topOf(kind) / 3.6) ** 3, wing: RACE.raceWing / 100 / (200 / 3.6) ** 2, quick: RACE.raceQuick * f.snap }); if (!snow) return on;
+export function tuned(kind, snow = false, race = false, parts = null) { const f = withParts(kind, parts), T = TUNE; const on = { hold: T.hold, from: T.from, gain: T.gain * f.gain, max: T.max + f.max, grip: T.grip * f.grip, scrub: T.scrub * f.scrub, fade: T.fade * f.fade, swap: T.swap * f.swap, spin: T.spin * f.spin, snap: f.snap, power: f.power, turn: GRIP, stop: 1, low: 1, pull: PULL, engine: POWER, drag: DRAG, wing: 0, quick: 9, race, turbo: gives(kind, parts, 'turbo', 'turboPower'), lag: lagOf(kind, parts) };
+  if (race) Object.assign(on, { hold: Infinity, fade: 0.9, turn: RACE.raceCorner * Math.sqrt(f.grip), stop: RACE.raceStop / 13, pull: RACE.racePull, engine: RACE.racePower, drag: RACE.racePower * CAR[kind].feel.power / (topOf(kind) / 3.6) ** 3, wing: RACE.raceWing / 100 / (200 / 3.6) ** 2, quick: RACE.raceQuick * f.snap }); on.pull *= 1 + gives(kind, parts, 'gearbox', 'boxPull'); if (!snow) return on;
   const g = SNOW.snowGrip / 100, low = Math.sqrt(g); return { ...on, from: on.from * low, grip: on.grip * g, scrub: on.scrub * SNOW.snowScrub / 100, power: on.power * SNOW.snowPull / 100, turn: on.turn * g, stop: on.stop * SNOW.snowStop / 100, low }; }
 
 export function newDrift(x = 0, z = 0, a = 0, v = 0, kind = 'ae86') {
-  return { kind, x, y: 0, z, a, h: a, b: 0, turn: 0, goal: 0, side: 0, mix: 0, ease: 0, v, snow: false, race: false, steer: 0, held: 0, pulled: 9, left: 0, press: 0, flick: 0, wait: 0, swing: 0, over: 0, spun: 0, from: 0, still: 0, burn: 0, whirl: 0, manual: false, cog: 0, cut: 0, asked: 0, free: false, spec: CAR[kind].spec, // from here: only for the car model, the camera and the marks
+  return { kind, x, y: 0, z, a, h: a, b: 0, turn: 0, goal: 0, side: 0, mix: 0, ease: 0, v, snow: false, race: false, steer: 0, held: 0, pulled: 9, left: 0, press: 0, flick: 0, wait: 0, swing: 0, over: 0, spun: 0, from: 0, still: 0, burn: 0, whirl: 0, manual: false, cog: 0, cut: 0, asked: 0, free: false, parts: null, spool: 0, spec: CAR[kind].spec, // from here: only for the car model, the camera and the marks
     vx: v, vy: 0, r: 0, w: v / CAR[kind].spec.tyre, wheel: 0, brake: 0, push: 0, slip: 0, gear: 1, hit: 0, s: 0, d: 0 };
 }
 
@@ -99,7 +99,8 @@ function step(c, k, dt, T) {
   c.burn = clamp(c.burn + (k.gas && k.brake && !k.hand && !c.side && !c.spun && v < BURN_FROM ? dt / 0.3 : -dt / 0.25), 0, 1);
   // Donut: steering in a standing burnout swings the tail around the front wheels, which stay where they are (whirl: radians a second)
   c.whirl += (c.steer * c.burn * DONUT * max(0, 1 - v / 3) - c.whirl) * soft(4); const front = c.spec.base - c.spec.rear, was = c.a; c.h += c.whirl * dt; c.a = c.h + c.b; c.x -= front * (sin(c.a) - sin(was)); c.z -= front * (cos(c.a) - cos(was));
-  let push = k.gas * T.power * min(T.pull, T.engine / max(v, 1)); if (T.race && k.brake) push = 0; let drag = 0; if (c.manual) { c.cut = max(0, c.cut - dt); if (v < 0.3) c.cog = 0; /* standing: first gear by itself */ const x = wheelKmh(c, k.gas) / T.tops[c.cog]; if (c.v >= 0) push *= geared(c, x); drag = k.gas ? 0 : 2.5 * min(x, 1.2) ** 2 * (1 - c.mix); /* a low gear brakes when the gas is lifted */ } if (c.v < 0 && k.gas) push = 14;
+  if (T.turbo) c.spool = clamp(c.spool + (k.gas ? dt / T.lag : -dt / 0.35), 0, 1); // a turbo from the shop needs a moment
+  let push = k.gas * T.power * (1 + T.turbo * c.spool) * min(T.pull, T.engine / max(v, 1)); if (T.race && k.brake) push = 0; let drag = 0; if (c.manual) { c.cut = max(0, c.cut - dt); if (v < 0.3) c.cog = 0; /* standing: first gear by itself */ const x = wheelKmh(c, k.gas) / T.tops[c.cog]; if (c.v >= 0) push *= geared(c, x); drag = k.gas ? 0 : 2.5 * min(x, 1.2) ** 2 * (1 - c.mix); /* a low gear brakes when the gas is lifted */ } if (c.v < 0 && k.gas) push = 14;
   c.still = k.hand && !c.side ? c.still + dt : 0; const bitten = k.hand ? min(clamp((v - SLOWEST) / (HAND_FROM - SLOWEST), 0, 1), clamp((0.45 - c.still) / 0.2, 0, 1)) : 1; c.free = !!c.spun || bitten < 0.5 || c.burn > 0.5; // slow, or held without drifting: the handbrake wins and the gas only revs the engine
   const back = k.brake && !k.gas && c.v <= 0.3; if (back) push -= c.v > -7 ? 5 * k.brake : 0; push *= c.spun ? 0 : bitten * (1 - c.burn);
   const slow = c.spun ? SPUN * T.stop : ((back ? 0 : k.brake * 13) * air + (k.hand ? 5 : 0)) * T.stop + T.scrub * sin(abs(c.b)) + T.drag * v * v + drag + (k.gas || back ? 0 : 1.2);
@@ -113,5 +114,5 @@ function step(c, k, dt, T) {
 
 export function runDrift(c, keys, seconds) { // always the same small steps, so every screen drives the same
   const way = (keys.up ? 1 : 0) - (keys.down ? 1 : 0); if (way && way !== c.asked) shift(c, way); c.asked = way; // once for each press, however often this is called with it
-  const T = tuned(c.kind, c.snow, c.race); T.tops = gearsOf(c); for (c.left += min(seconds, 0.1); c.left >= STEP; c.left -= STEP) step(c, keys, STEP, T);
+  const T = tuned(c.kind, c.snow, c.race, c.parts); T.tops = gearsOf(c); for (c.left += min(seconds, 0.1); c.left >= STEP; c.left -= STEP) step(c, keys, STEP, T);
 }
