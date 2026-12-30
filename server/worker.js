@@ -1,11 +1,12 @@
 // The leaderboard, on Cloudflare Workers with a D1 database (env.DB). Everything else of the site is a plain file and never comes here.
 //   GET  /api/top?board=full-snow-grip   the ten best, and with the header x-player the player's own place
+//        ?board=day-2026-12-30          the same for the run of that day
 //   GET  /api/ghost?id=12                the run of one of the ten
-//   POST /api/score                      { key, name, run, snow, race, kind, score, ghost }
+//   POST /api/score                      { key, name, run, snow, race, kind, score, ghost, day } day: only for the run of the day, it is saved on both boards
 //   POST /api/me                         { key, name } a new name, or { key, gone: true } takes all results of the player away
 //   POST /api/owner                      { owner } lists the newest, { owner, gone: id } takes everything of that player away
 // key: a random text that only the player's browser knows. OWNER_KEY: a secret of the site; without it nothing can be saved.
-import { check, named, BOARDS } from './check.js';
+import { check, named, BOARDS } from './check.js'; import { dayBoard, isDayBoard, today } from '../src/rules/daily.js';
 const TEN = 10, MOST = 340000, DAILY = 150, KEY = /^[0-9a-f]{32}$/; // MOST: letters of the largest message. DAILY: messages a day from one connection, phones of one company can share it
 const SETUP = [`CREATE TABLE IF NOT EXISTS scores (id INTEGER PRIMARY KEY, board TEXT NOT NULL, player TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, value REAL NOT NULL, time REAL NOT NULL, score INTEGER NOT NULL, ghost TEXT, at INTEGER NOT NULL, UNIQUE (board, player))`,
   `CREATE INDEX IF NOT EXISTS best ON scores (board, value DESC, at)`, `CREATE INDEX IF NOT EXISTS whose ON scores (player)`, `CREATE TABLE IF NOT EXISTS tries (who TEXT PRIMARY KEY, day TEXT NOT NULL, n INTEGER NOT NULL)`];
@@ -30,14 +31,15 @@ const trim = (env, board) => env.DB.prepare('UPDATE scores SET ghost = NULL WHER
 
 const DO = {
   async 'GET top'(req, env, url) {
-    const board = url.searchParams.get('board'), key = req.headers.get('x-player') || ''; if (!BOARDS.has(board)) return no('board'); const { results } = await env.DB.prepare('SELECT id, name, kind, time, score, ghost IS NOT NULL AS run FROM scores WHERE board = ?1 ORDER BY value DESC, at, id LIMIT ?2').bind(board, TEN).all();
+    const board = url.searchParams.get('board'), key = req.headers.get('x-player') || ''; if (!BOARDS.has(board) && !isDayBoard(board)) return no('board'); const { results } = await env.DB.prepare('SELECT id, name, kind, time, score, ghost IS NOT NULL AS run FROM scores WHERE board = ?1 ORDER BY value DESC, at, id LIMIT ?2').bind(board, TEN).all();
     return say({ top: results, me: KEY.test(key) ? await mine(env, board, await hash(key)) : null });
   },
   async 'GET ghost'(req, env, url) { const id = url.searchParams.get('id') || ''; if (!/^\d{1,12}$/.test(id)) return no('id'); const r = await env.DB.prepare('SELECT ghost FROM scores WHERE id = ?1').bind(+id).first(); return r?.ghost ? say(r.ghost) : no('gone', 404); },
   async 'POST score'(req, env, url, q) {
     if (typeof q.key !== 'string' || !KEY.test(q.key)) return no('key'); const r = check(q); if (typeof r === 'string') return no(r); if (!await allowed(req, env)) return no('often', 429); const player = await hash(q.key);
-    await env.DB.prepare('INSERT INTO scores (board, player, name, kind, value, time, score, ghost, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) ON CONFLICT (board, player) DO UPDATE SET kind = excluded.kind, value = excluded.value, time = excluded.time, score = excluded.score, ghost = excluded.ghost, at = excluded.at WHERE excluded.value > scores.value').bind(r.board, player, r.name, r.kind, r.value, r.time, r.score, r.ghost, Date.now()).run();
-    await env.DB.prepare('UPDATE scores SET name = ?1 WHERE player = ?2 AND name <> ?1').bind(r.name, player).run(); await trim(env, r.board); return say({ me: await mine(env, r.board, player) });
+    const boards = r.day ? [r.board, dayBoard(r.day)] : [r.board]; for (const board of boards) await env.DB.prepare('INSERT INTO scores (board, player, name, kind, value, time, score, ghost, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) ON CONFLICT (board, player) DO UPDATE SET kind = excluded.kind, value = excluded.value, time = excluded.time, score = excluded.score, ghost = excluded.ghost, at = excluded.at WHERE excluded.value > scores.value').bind(board, player, r.name, r.kind, r.value, r.time, r.score, r.ghost, Date.now()).run();
+    await env.DB.prepare('UPDATE scores SET name = ?1 WHERE player = ?2 AND name <> ?1').bind(r.name, player).run(); for (const board of boards) await trim(env, board);
+    if (r.day) await env.DB.prepare("DELETE FROM scores WHERE board >= 'day-' AND board < ?1").bind(dayBoard(today(Date.now() - 7 * 864e5))).run(); /* lists of the day are kept for a week */ return say({ me: await mine(env, boards.at(-1), player) });
   },
   async 'POST me'(req, env, url, q) {
     if (typeof q.key !== 'string' || !KEY.test(q.key)) return no('key'); const name = named(q.name); if (q.gone !== true && !name) return no('name'); if (!await allowed(req, env)) return no('often', 429); const player = await hash(q.key);

@@ -11,6 +11,9 @@ export function makeTape() {
     add(c, at, e, k, hard, dt) { // once per picture. at: where the car is drawn, hard: m/s of a hit just now
       if (!list.length && Math.abs(c.v) < 0.3) return; clock += dt; const all = { ...c, x: at.x, y: at.y, z: at.z, touch: c.touch || 0, grass: c.grass || 0 }; list.push(Float32Array.from([clock, hard, cut, ...CAR.map(n => all[n]), ...ENGINE.map(n => e[n]), ...KEYS.map(n => +k[n] || 0)])); cut = false;
       if (clock - begin() > MOST + 10) list.splice(0, list.findIndex(p => p[0] > clock - MOST)); },
+    peak(nth = 0) { // the best moments for a picture, at least 4 s apart: a large angle at high speed, without a hit or a spin
+      const I = Object.fromEntries(CAR.map((n, k) => [n, HEAD + k])), worth = p => p[I.touch] > 0 || p[I.spun] || p[I.grass] ? 0 : (Math.abs(p[I.b]) > 0.2 ? sin(min(1.05, Math.abs(p[I.b]))) : 0.05) * Math.abs(p[I.v]), found = []; // without any drift: where it was fastest
+      while (found.length <= nth) { let best = null, most = -1; for (const p of list) { const v = worth(p); if (v > most && found.every(f => Math.abs(f - p[0]) > 4)) { most = v; best = p[0]; } } if (best === null) break; found.push(best); } return found.length ? found[nth % found.length] - begin() : 0; },
     at(time, c, e, k) { // sets the car, its engine and the keys to that moment. Returns what happened since the last call
       const s = time + begin(); let hard = 0, jump = false; while (i > 0 && list[i][0] > s) i--; while (i < list.length - 1 && list[i + 1][0] <= s) { i++; hard = max(hard, list[i][1]); jump ||= !!list[i][2]; }
       const p = list[i], q = list[i + 1] && !list[i + 1][2] ? list[i + 1] : p, f = q === p ? 0 : max(0, min(1, (s - p[0]) / (q[0] - p[0]))); put(k, KEYS, p, q, f, put(e, ENGINE, p, q, f, put(c, CAR, p, q, f, HEAD))); c.left = 0; return { hard, jump }; } };

@@ -1,12 +1,13 @@
 // Could this result be true? The game runs in the player's browser, so nobody can know for sure. But a result needs its whole run, and that run has to follow the road, at a speed a car can have, and slide enough for its points.
-import { unpackRun, N } from '../src/game/pack.js'; import { runScore, newScore } from '../src/drift/score.js'; import { CAR } from '../src/drift/cars.js'; import { boardOf, onTime, NAME, tidy } from '../src/rules/board.js'; import { RUNS, ROADS } from './roads.js'; import { rude, contact } from './words.js';
+import { unpackRun, N } from '../src/game/pack.js'; import { runScore, newScore } from '../src/drift/score.js'; import { CAR } from '../src/drift/cars.js'; import { boardOf, onTime, NAME, tidy } from '../src/rules/board.js'; import { RUNS, ROADS } from './roads.js'; import { daily, accepted } from '../src/rules/daily.js'; import { rude, contact } from './words.js';
 const { abs, hypot, atan2, sin, cos, floor, min, max } = Math, FAST = 95, WIDE = 48, own = Object.hasOwn; // FAST: m/s, no car reaches it. WIDE: m from the middle of the road, with the parking areas
 export const BOARDS = new Set(Object.keys(RUNS).flatMap(r => [0, 1].flatMap(s => [0, 1].map(g => boardOf(r, s, g)))));
 export const named = v => { const name = tidy(v); return NAME.test(name) && !rude(name) && !contact(name) ? name : null; };
 
-export function check(q) { // the row to save, or a text: why not
+export function check(q, now = Date.now()) { // the row to save, or a text: why not. q.day: it was also the run of that day
   if (!q || typeof q !== 'object' || typeof q.run !== 'string' || !own(RUNS, q.run) || typeof q.kind !== 'string' || !own(CAR, q.kind) || CAR[q.kind].out) return 'result';
   const race = q.race === true, snow = q.snow === true, name = named(q.name); if (!name) return 'name'; if (typeof q.ghost !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(q.ghost)) return 'result';
+  if (q.day !== undefined) { if (typeof q.day !== 'string' || !accepted(q.day, now)) return 'result'; const D = daily(q.day); if (D.run !== q.run || D.kind !== q.kind || D.snow !== snow || race) return 'result'; }
   const run = unpackRun(q.ghost), R = RUNS[q.run], road = ROADS[R.road]; if (!run) return 'result'; const { f, time, n } = run, dt = time / (n - 1), at = (i, k) => f[1 + i * N + k];
   if (abs(at(0, 2) - R.from) > 12 || abs(at(n - 1, 2) - R.to) > 12) return 'result'; // k: 0 x, 1 z, 2 metres along the road, 3 where the nose points, 5 speed
   let way = 0, jumps = 0; const score = newScore(), c = { b: 0, v: 0, spun: 0 };
@@ -18,5 +19,5 @@ export function check(q) { // the row to save, or a text: why not
   }
   if (jumps > 100 || way < (R.to - R.from) * 0.75) return 'result'; runScore(score, { b: 0, v: 0, spun: 0 }, 9);
   const points = race ? 0 : q.score, timed = onTime(q.run, race); if (!race && !(Number.isInteger(points) && points >= 0 && points <= score.total * 2.2 + 400)) return 'result'; if (!timed && !points) return 'result'; // close to the rail every point counts twice
-  return { board: boardOf(q.run, snow, race), name, kind: q.kind, time: Math.round(time * 1000) / 1000, score: points, value: timed ? -time : points, ghost: q.ghost, most: score.total };
+  return { board: boardOf(q.run, snow, race), name, kind: q.kind, time: Math.round(time * 1000) / 1000, score: points, value: timed ? -time : points, ghost: q.ghost, most: score.total, day: q.day };
 }

@@ -1,12 +1,12 @@
 # Run of the day, coins and the shop: plan
 
-Written on 2026-12-30. Nothing of it was built on that day before this file. Each step ends with something the owner can drive, and the next step waits for a yes.
+Written on 2026-12-30. Each step ends with something the owner can drive, and the next step waits for a yes.
 
 **In short:** players come back for a new run every day, earn coins by driving, and spend them in the garage on power parts and cosmetics. Real money buys only coins or a coin multiplier, never a part and never a better place on the leaderboard.
 
 | Step | What | State |
 |---|---|---|
-| 1 | Run of the day, share picture | to build now |
+| 1 | Run of the day, share picture | built on 2026-12-30 |
 | 2 | Coins, power system | after step 1 |
 | 3 | Cosmetics | after step 2 |
 | Later | Engines, new garages | noted, not planned in detail |
@@ -36,7 +36,7 @@ Written on 2026-12-30. Nothing of it was built on that day before this file. Eac
 - The day alone decides what it is (`src/rules/daily.js`), so nobody has to prepare anything, and the game and the server find the same answer without asking each other.
 - Roads: upper half, lower half and three laps. Not the whole road (five minutes) and not one lap (it is ranked by time).
 - A button in the main menu opens its screen: what is driven today, today's list, and Start. If the road is on the other map, the page loads that map first.
-- The player's own car, run, season and sky come back afterwards.
+- The player's own car, run, season and sky come back afterwards. The map stays.
 - The list is a normal board called `day-2026-12-30`. The server checks the run as always, and also that road, car and season are those of the day. For one hour after midnight the day before is still accepted, for a run that began in time. Lists older than a week are deleted.
 - A run of the day is also a normal run: it counts for own bests, medals and the normal leaderboard.
 

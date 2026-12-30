@@ -8,7 +8,7 @@ export const MAPS = { // the key is what the browser remembers and how the pictu
 };
 export const THEMES = [w('spring'), w('winter')].flatMap(season => ['sunset', 'night', 'rain'].map(sky => [season, sky]));
 export const chosen = key => Object.hasOwn(MAPS, key ?? '') ? key : 'haruna'; // which map a remembered key means
-const sayTheme = (season, sky) => `${t(season)}, ${t(season === 'winter' && sky === 'rain' ? 'snowfall' : sky)}`, picture = (map, season, sky) => el('img', { src: `./assets/maps/${map}-${season}-${sky}.webp`, alt: '', width: 320, height: 180 });
+export const sayTheme = (season, sky) => `${t(season)}, ${t(season === 'winter' && sky === 'rain' ? 'snowfall' : sky)}`; export const picture = (map, season, sky) => el('img', { src: `./assets/maps/${map}-${season}-${sky}.webp`, alt: '', width: 320, height: 180 });
 
 // In the main menu: what is chosen now, and the way to the screen
 export const mapCard = (season, sky, open) => { const map = chosen(kept('map')); return el('button', { className: 'card here', onclick: open }, picture(map, season, sky), el('span', {}, el('b', {}, t(MAPS[map].name)), sayTheme(season, sky), el('i', {}, t(w('Change map or theme'))))); };
