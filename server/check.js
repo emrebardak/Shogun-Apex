@@ -1,5 +1,5 @@
 // Could this result be true? The game runs in the player's browser, so nobody can know for sure. But a result needs its whole run, and that run has to follow the road, at a speed a car can have, and slide enough for its points.
-import { unpackRun, N } from '../src/game/pack.js'; import { runScore, newScore } from '../src/drift/score.js'; import { CAR } from '../src/drift/cars.js'; import { boardOf, onTime, NAME, tidy } from '../src/rules/board.js'; import { RUNS, ROADS } from './roads.js'; import { daily, accepted } from '../src/rules/daily.js'; import { rude, contact } from './words.js';
+import { unpackRun, N } from '../src/game/pack.js'; import { runScore, newScore } from '../src/drift/score.js'; import { CAR } from '../src/drift/cars.js'; import { boardOf, NAME, tidy } from '../src/rules/board.js'; import { RUNS, ROADS } from './roads.js'; import { daily, accepted } from '../src/rules/daily.js'; import { rude, contact } from './words.js';
 const { abs, hypot, atan2, sin, cos, floor, min, max } = Math, FAST = 95, WIDE = 48, own = Object.hasOwn; // FAST: m/s, no car reaches it. WIDE: m from the middle of the road, with the parking areas
 export const BOARDS = new Set(Object.keys(RUNS).flatMap(r => [0, 1].flatMap(s => [0, 1].map(g => boardOf(r, s, g)))));
 export const named = v => { const name = tidy(v); return NAME.test(name) && !rude(name) && !contact(name) ? name : null; };
@@ -18,6 +18,6 @@ export function check(q, now = Date.now()) { // the row to save, or a text: why 
     way += far; const turn = at(i, 3) - atan2(dx, dz); c.b = far > 0.3 ? atan2(sin(turn), cos(turn)) : 0; c.v = far / dt; if (abs(c.b) > 2.4) c.b = 0; runScore(score, c, dt);
   }
   if (jumps > 100 || way < (R.to - R.from) * 0.75) return 'result'; runScore(score, { b: 0, v: 0, spun: 0 }, 9);
-  const points = race ? 0 : q.score, timed = onTime(q.run, race); if (!race && !(Number.isInteger(points) && points >= 0 && points <= score.total * 2.2 + 400)) return 'result'; if (!timed && !points) return 'result'; // close to the rail every point counts twice
-  return { board: boardOf(q.run, snow, race), name, kind: q.kind, time: Math.round(time * 1000) / 1000, score: points, value: timed ? -time : points, ghost: q.ghost, most: score.total, day: q.day };
+  const points = race ? 0 : q.score; if (!race && !(Number.isInteger(points) && points >= 0 && points <= score.total * 2.2 + 400)) return 'result'; if (!race && !points) return 'result'; // close to the rail every point counts twice
+  return { board: boardOf(q.run, snow, race), name, kind: q.kind, time: Math.round(time * 1000) / 1000, score: points, value: race ? -time : points, ghost: q.ghost, most: score.total, day: q.day };
 }

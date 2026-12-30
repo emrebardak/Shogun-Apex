@@ -9,7 +9,8 @@
 import { check, named, BOARDS } from './check.js'; import { dayBoard, isDayBoard, today } from '../src/rules/daily.js';
 const TEN = 10, MOST = 340000, DAILY = 150, KEY = /^[0-9a-f]{32}$/; // MOST: letters of the largest message. DAILY: messages a day from one connection, phones of one company can share it
 const SETUP = [`CREATE TABLE IF NOT EXISTS scores (id INTEGER PRIMARY KEY, board TEXT NOT NULL, player TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, value REAL NOT NULL, time REAL NOT NULL, score INTEGER NOT NULL, ghost TEXT, at INTEGER NOT NULL, UNIQUE (board, player))`,
-  `CREATE INDEX IF NOT EXISTS best ON scores (board, value DESC, at)`, `CREATE INDEX IF NOT EXISTS whose ON scores (player)`, `CREATE TABLE IF NOT EXISTS tries (who TEXT PRIMARY KEY, day TEXT NOT NULL, n INTEGER NOT NULL)`];
+  `CREATE INDEX IF NOT EXISTS best ON scores (board, value DESC, at)`, `CREATE INDEX IF NOT EXISTS whose ON scores (player)`, `CREATE TABLE IF NOT EXISTS tries (who TEXT PRIMARY KEY, day TEXT NOT NULL, n INTEGER NOT NULL)`,
+  `UPDATE scores SET value = score WHERE board IN ('lap', 'lap-snow') AND value < 0`]; // until 2026-12-30 one lap with the drift tune was ranked by time. Its points were saved too, now they count
 let ready = null; const full = new Map(); // full: connections that used up their day, so they cost no more work
 const say = (data, status = 200) => new Response(typeof data === 'string' ? data : JSON.stringify(data), { status, headers: { 'content-type': typeof data === 'string' ? 'text/plain' : 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } }), no = (why, status = 400) => say({ error: why }, status);
 const hash = async s => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))), b => b.toString(16).padStart(2, '0')).join('');

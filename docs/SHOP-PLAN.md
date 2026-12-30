@@ -77,7 +77,7 @@ Five for each car, three steps each: **Street 300, Sport 900, Race 2,500** coins
 
 - They change the numbers that `tuned()` in `src/drift/drift.js` returns: power, grip, snap, spin. `TUNE` and the numbers of the cars stay as the owner approved them. A car without parts drives exactly as today, and a test proves it.
 - The garage shows power as a number, `320 PS`, and what the next part adds.
-- Each car has a switch **Original / Tuned**. Tuned has its own bests, ghosts and leaderboard, as the grip tune has now. Medals and the run of the day are for original cars only, so nobody has to buy parts for a gold medal.
+- Each car has a switch **Original / Tuned**. Tuned has its own bests, ghosts and leaderboard, as the grip tune has now. Decided later: tuned cars stand on the normal leaderboard and win medals. Only the run of the day is for original cars.
 - The pickup has no turbo by the owner's wish. It gets four parts, or a fifth of its own.
 - Louder exhausts need a listening page with sliders first: the car sounds are approved by ear.
 - The server allows 95 m/s. The fastest tuned car has to stay below that.
@@ -93,6 +93,8 @@ Five for each car, three steps each: **Street 300, Sport 900, Race 2,500** coins
 Everybody's own car is drawn with all of it. Ghosts of other players keep plain colours until the leaderboard also saves how a car looks.
 
 ## 5. Later
+
+- **A new point system for drifts.** The owner wants to change it (2026-12-30); how is still open. How it works now: `src/drift/score.js` and section 9 of [PLAN.md](PLAN.md). What hangs on it: medal goals (`GOALS`, `COLD` in `src/game/run.js`), coins (`earn` in `src/game/shop.js`), the check of the server and the points already on the leaderboard.
 
 - **Engines:** small high-revving, rotary, straight six turbo, V8. Different in sound, rev limit and character, not stronger.
 - **Garages:** neon rooftop above the city, mountain cabin in the snow, old harbour hall, underground car park. The Japanese garage stays free.

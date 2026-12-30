@@ -42,12 +42,13 @@ test('three laps give three times; one lap gives one', () => {
 test('practice: each lap a time, driving back over the line gives nothing', () => {
   const r = newRun('free'), c = { s: r.from, v: 9 }; let n = 0; const go = to => { while (Math.abs(c.s - to) > 0.1) { c.s += Math.sign(to - c.s) * 0.1; n += !!runRun(r, c, 1 / 60, R); } }; go(R.start + 5); go(R.start - 5); go(R.start + 5); assert.equal(n, 0); go(R.start + L + 1); assert.equal(n, 1); go(R.start + L - 9); go(R.start + L + 9); assert.equal(n, 1); go(R.start + 2 * L + 1); assert.equal(n, 2); assert.equal(lapAt(R, c.s), 2); assert.equal(RUNS.free[2], Infinity);
 });
-test('medals: drifting three laps wins, following the road wins none; one lap is for the clock', () => {
-  for (const kind of KINDS) { const a = drive('three', kind, true), one = drive('lap', kind, false); console.log(kind, 'drifting', a.p.total, 'hits', a.hits, 'grass', a.grass.toFixed(1), 's; laps', Object.values(a.r.splits).map(v => v.toFixed(1)).join(' '), '; calm lap', one.r.time.toFixed(1)); assert.ok(medalOf('three', kind, a.p.total) >= 0, `${a.p.total}`); assert.equal(medalOf('three', kind, drive('three', kind, false).p.total), -1); }
-  assert.equal(medalOf('lap', 'ae86', worth('lap', 1e4, 5e5)), -1); assert.equal(medalOf('lap', 'ae86', worth('lap', undefined, 5e5)), -1); assert.equal(medalOf('lap', 'ae86', worth('lap', 20, 0)), 2);
+test('medals: drifting one lap or three wins, following the road wins none', () => {
+  for (const kind of KINDS) { const a = drive('three', kind, true), one = drive('lap', kind, false); console.log(kind, 'drifting', a.p.total, 'hits', a.hits, 'grass', a.grass.toFixed(1), 's; laps', Object.values(a.r.splits).map(v => v.toFixed(1)).join(' '), '; calm lap', one.r.time.toFixed(1)); assert.ok(medalOf('three', kind, a.p.total) >= 0, `${a.p.total}`); assert.equal(medalOf('three', kind, drive('three', kind, false).p.total), -1); assert.ok(medalOf('lap', kind, drive('lap', kind, true).p.total) >= 0, kind); assert.equal(medalOf('lap', kind, one.p.total), -1); }
+  assert.equal(medalOf('lap', 'ae86', worth(1e4, 5e5)), 2, 'points count, not the time'); assert.equal(medalOf('lap', 'ae86', worth(20, 0)), -1); assert.equal(medalOf('lap', 'ae86', worth(20, undefined)), -1);
 });
-test('snow: the calm driver finishes without a hit, slower, and the lap medals are made for that', () => {
-  for (const kind of KINDS) { const dry = drive('lap', kind, false), cold = drive('lap', kind, false, true), T = cold.r.time; assert.equal(cold.hits, 0); assert.ok(T > dry.r.time * 1.15, `${T}`); assert.equal(medalOf('lap', kind, worth('lap', T, 0), true), 0, `${kind} ${T}`); assert.equal(medalOf('lap', kind, worth('lap', T, 0)), -1); }
+test('snow: the calm driver finishes without a hit, slower, and only drifting wins a medal', () => {
+  for (const kind of KINDS) { const dry = drive('lap', kind, false), cold = drive('lap', kind, false, true), T = cold.r.time; assert.equal(cold.hits, 0); assert.ok(T > dry.r.time * 1.15, `${T}`); assert.equal(medalOf('lap', kind, cold.p.total, true), -1); }
+  assert.ok(medalOf('lap', 'ae86', drive('lap', 'ae86', true, true).p.total, true) >= 0);
   assert.ok(medalOf('three', 'ae86', drive('three', 'ae86', true, true).p.total, true) >= 0); assert.equal(medalOf('three', 'ae86', drive('three', 'ae86', false, true).p.total, true), -1);
 });
 test('nothing grows on the track, and the ground lies below it', () => {
@@ -55,6 +56,6 @@ test('nothing grows on the track, and the ground lies below it', () => {
   for (let s = 0; s < L; s += 3.7) for (const e of [-1, 0, 1]) { const p = R.point(s, e * R.halfAt(s)); assert.ok(land.height(p[0], p[2], false) < p[1] - 0.05, `ground over the track at ${s}`); }
 });
 test('the grip tune on the circuit: the clock counts on every run, 60 % of the grip gives silver and 75 % gold', () => {
-  const go = (id, snow, use) => { const r = newRun(id), c = put(r.from), T = tuned('ae86', snow, true); Object.assign(c, { snow, race: true }); let hits = 0; for (let i = 0; i < 60 * 400 && !r.done; i++) { runDrift(c, follow(c, R, 75, { side: T.turn * use, stop: 9 * T.stop }), 1 / 60); hits += border(c, R, 1 / 60) > HARD; runRun(r, c, 1 / 60, R); } assert.ok(r.done && !hits, `${id} ${c.s} ${hits}`); return medalOf(id, 'ae86', worth(id, r.time, 0, true), snow, true); };
+  const go = (id, snow, use) => { const r = newRun(id), c = put(r.from), T = tuned('ae86', snow, true); Object.assign(c, { snow, race: true }); let hits = 0; for (let i = 0; i < 60 * 400 && !r.done; i++) { runDrift(c, follow(c, R, 75, { side: T.turn * use, stop: 9 * T.stop }), 1 / 60); hits += border(c, R, 1 / 60) > HARD; runRun(r, c, 1 / 60, R); } assert.ok(r.done && !hits, `${id} ${c.s} ${hits}`); return medalOf(id, 'ae86', worth(r.time, 0, true), snow, true); };
   for (const id of ['lap', 'three']) for (const snow of [false, true]) assert.deepEqual([0.6, 0.75].map(use => go(id, snow, use)), [1, 2], `${id} ${snow}`);
 });

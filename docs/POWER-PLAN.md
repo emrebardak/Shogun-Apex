@@ -85,7 +85,8 @@ Players who already have medals get their coins once at the start, so nobody who
 
 - **Tuned cars stand on the normal leaderboard**, together with original ones. The owner on 2026-12-30: "they should be included in leadboard so people should buy parts". Behind their name stands a +. The server gets the car as `ae86+`.
 - A tuned car has its own bests and own ghost in the browser.
-- Medals and the run of the day are for original cars. The run of the day puts the car to Original by itself.
+- Tuned cars win medals too, with the same goals (the owner, 2026-12-30). A medal counts once for each run and car, whether the car was original or tuned.
+- The run of the day is for original cars, because everybody drives the same car. It puts the car to Original by itself.
 - The server checks a tuned run as every other: it has to follow the road, below 95 m/s.
 - Coins and parts stand only in the browser, so whoever cheats there can drive a tuned car without paying.
 
@@ -104,6 +105,6 @@ Step A comes first because everything else is wasted when the parts do not feel 
 
 ## 8. Questions for the owner
 
-1. Answered: parts count on the leaderboard. **Should tuned cars also win medals?** For now no, the goals were made for original cars.
+1. Answered: parts count on the leaderboard and for medals.
 2. **Should all parts be for sale from the start, or only after a medal with that car?** Proposal: from the start, it is simpler.
 3. **Prices 300 / 900 / 2,500?** Proposal: start with these and change them after a week of playing.

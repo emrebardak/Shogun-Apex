@@ -10,7 +10,7 @@ export function choose(road) {
   if (road.city) { RUNS = { free: [w('Free drive'), 0, Infinity] }; SECTIONS = road.starts.map(([name, at], i) => [name, i, at]); GOALS = {}; return; } /* the city: nothing but driving. Its sections are the places to start at */
   if (!road.loop) return; const a = road.start, L = road.length; RUNS = { lap: [w('One lap'), a - 2.6, a + L], three: [w('Three laps'), a - 2.6, a + 3 * L], free: [w('Practice'), a - 2.6, Infinity] }; SECTIONS = [[w('Lap 1'), 0], [w('Lap 2'), a + L], [w('Lap 3'), a + 2 * L]];
   // a robot that only follows the track needs 57 s for one lap from standing; one that drifts every bend gets 20,000 to 25,000 points in three (tests/ring.test.mjs)
-  GOALS = { lap: [-62, -56, -52], three: [8000, 16000, 26000] }; COLD = { lap: [-80, -73, -68], three: [6000, 12000, 20000] }; CLOCK = [{ lap: [-56, -51, -47.5], three: [-162, -149, -139] }, { lap: [-73, -67, -62.5], three: [-212, -197, -184] }]; } // COLD: on snow, where the robot needs 72 to 76 s for a lap
+  GOALS = { lap: [2500, 5000, 8500], three: [8000, 16000, 26000] }; COLD = { lap: [2000, 4000, 6500], three: [6000, 12000, 20000] }; CLOCK = [{ lap: [-56, -51, -47.5], three: [-162, -149, -139] }, { lap: [-73, -67, -62.5], three: [-212, -197, -184] }]; } // COLD: on snow. One lap is a third of three: the robot that drifts gets 5,000 to 9,000 points in it
 export const lapAt = (road, s) => Math.max(0, Math.floor((s - road.start) / road.length));
 export const sectionAt = s => SECTIONS.findLastIndex(([, from]) => s >= from);
 
@@ -83,8 +83,8 @@ export function better(old, r, total) {
 export const MEDALS = [w('Bronze'), w('Silver'), w('Gold')]; export let GOALS = { upper: [8000, 16000, 26000], lower: [8000, 16000, 26000], full: [17000, 34000, 54000] }, COLD = null;
 // The grip tune is for the clock on every run, dry and on snow. A robot that uses 60 % of the grip gets silver, with 75 % gold (tests/run.test.mjs, tests/ring.test.mjs)
 export let CLOCK = [{ upper: [-166, -153, -144], lower: [-182, -168, -158], full: [-346, -320, -300] }, { upper: [-218, -202, -190], lower: [-240, -223, -210], full: [-456, -423, -397] }];
-// One lap of the circuit is for the clock: there less is better, so its goals and its worth are seconds below zero
-export const worth = (id, time, score, race = false) => id !== 'lap' && !race ? score : time > 0 ? -time : NaN;
+// For the clock less is better, so those goals and what a time is worth are seconds below zero
+export const worth = (time, score, race = false) => !race ? score : time > 0 ? -time : NaN;
 // On snow the slides are longer: the robot gets 1.5 to 2 times the points there
 export const goalsOf = (id, kind, snow = false, race = false) => race ? CLOCK[+snow][id] || [] : ((snow && COLD || GOALS)[id] || []).map(v => (kind === 'brz' ? v * 0.8 : v) * (snow && !COLD ? 1.7 : 1)), medalOf = (id, kind, score, snow, race) => goalsOf(id, kind, snow, race).findLastIndex(v => score >= v); // -1: none
 
