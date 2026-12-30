@@ -34,7 +34,7 @@ Written on 2026-12-30. Each step ends with something the owner can drive, and th
 
 - Everybody gets the same road, car, season and sky, always with the drift tune and for points. It changes at 00:00 UTC, 03:00 in Turkey.
 - The day alone decides what it is (`src/rules/daily.js`), so nobody has to prepare anything, and the game and the server find the same answer without asking each other.
-- Roads: upper half, lower half and three laps. Not the whole road (five minutes) and not one lap (it is ranked by time).
+- Roads: upper half, lower half and three laps. Not the whole road (five minutes) and not one lap (it is short).
 - A button in the main menu opens its screen: what is driven today, today's list, and Start. If the road is on the other map, the page loads that map first.
 - The player's own car, run, season and sky come back afterwards. The map stays.
 - The list is a normal board called `day-2026-12-30`. The server checks the run as always, and also that road, car and season are those of the day. For one hour after midnight the day before is still accepted, for a run that began in time. Lists older than a week are deleted.
