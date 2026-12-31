@@ -181,7 +181,7 @@ A robot drove every run with all six cars, with the old and the new rules at the
 | One lap | 5,300 to 8,600 | 2,600 to 6,900 | 14,300 to 16,700 | 8,500 to 11,500 | 2,500 / 5,000 / 8,500 |
 | Three laps | 16,100 to 25,800 | 7,900 to 20,400 | 42,700 to 50,800 | 23,000 to 36,100 | 8,000 / 16,000 / 26,000 |
 
-- **15 seconds make x5 rare.** The careful robot reached between x2.4 and x4.4, never x5. Only long chains over several corners get there. All points are about a third lower than today.
+- **15 seconds make x5 rare.** The careful robot reached between x2.1 and x4.4, never x5. Only long chains over several corners get there. All points are about a third lower than today.
 - **So the medal goals go down with them.** With these start values the robots win almost the same medals as today, dry and on snow:
 
 | Run | Bronze | Silver | Gold |
