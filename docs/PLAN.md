@@ -150,7 +150,7 @@ This is not legal advice.
 
 ## 9. Runs and points
 
-The rules agreed in the first plan, as they are built now in `src/game/run.js` and `src/drift/score.js`.
+The rules agreed in the first plan, as they are built now in `src/game/run.js` and `src/drift/score.js`. New rules are planned in [DRIFT-SCORE-PLAN.md](DRIFT-SCORE-PLAN.md).
 
 - Runs: upper half (0.09 to 3.8 km), lower half (3.8 to 7.7 km), whole road, and free drive without a clock. The clock starts when the car moves. Each section has its own time.
 - Points each second: `100 x speed (0.5 to 2) x angle (0.5 to 1.7)`, from 10 degrees and 29 km/h. Multiplier: plus 1 for every 2 seconds of drift, up to x5. 1.5 seconds to connect the next drift.

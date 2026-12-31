@@ -94,7 +94,7 @@ Everybody's own car is drawn with all of it. Ghosts of other players keep plain 
 
 ## 5. Later
 
-- **A new point system for drifts.** The owner wants to change it (2026-12-30); how is still open. How it works now: `src/drift/score.js` and section 9 of [PLAN.md](PLAN.md). What hangs on it: medal goals (`GOALS`, `COLD` in `src/game/run.js`), coins (`earn` in `src/game/shop.js`), the check of the server and the points already on the leaderboard.
+- **A new point system for drifts.** Planned in [DRIFT-SCORE-PLAN.md](DRIFT-SCORE-PLAN.md) since 2026-12-31, not built yet. How it works now: `src/drift/score.js` and section 9 of [PLAN.md](PLAN.md). What hangs on it: medal goals (`GOALS`, `COLD` in `src/game/run.js`), coins (`earn` in `src/game/shop.js`), the check of the server and the points already on the leaderboard.
 
 - **Engines:** small high-revving, rotary, straight six turbo, V8. Different in sound, rev limit and character, not stronger.
 - **Garages:** neon rooftop above the city, mountain cabin in the snow, old harbour hall, underground car park. The Japanese garage stays free.

@@ -1,0 +1,190 @@
+# New drift points: plan
+
+Written on 2026-12-31 from the owner's notes and answers. Nothing of it is built yet. Each step ends with something the owner can try, and the next step waits for a yes.
+
+**In short:** points come from speed, angle and how close the **rear** is to the wall. A multiplier climbs smoothly from 1.00 to 5.00 while the drift goes on. Small extras reward direction changes, a quick angle, a light wall touch and speed. A light hit is a bonus, a medium hit costs multiplier, a hard crash or a spin costs the open points. Every event has its own small pixel animation, most have a sound, and the owner sees and hears all of them on a review page before anything goes into the game.
+
+| Step | What | The owner gets |
+|---|---|---|
+| A | The rules, with tests | The city test page with the new points and sliders |
+| B | Animations | The review page, without new sounds |
+| C | Sounds | The review page with two or three choices for each new sound |
+| D | Into the game | The whole game on this computer, to drive and to set the medal goals |
+| E | New lists, online | Online, only after a yes |
+
+## 1. Decisions
+
+| Question | Decision | From |
+|---|---|---|
+| Multiplier after the points are safe | Back to 1.00 | owner |
+| Sounds | Made by the ElevenLabs chat, chosen by ear, never made by code | owner |
+| Old points | New points lists and new bests. Time lists stay | owner |
+| Medal goals and coins | Set again. Today's numbers are the start, see section 7 | owner |
+| Animations | A bit fun, in pixel art | owner; the ones in section 4 are Claude's choice |
+| Medals won before | See section 8 | **open** |
+
+Not touched: how the cars drive (`TUNE`, `drift.js`), the camera, the engine sounds, the grip tune and its lists.
+
+Changed from the owner's file: no sounds made by code; no "strict types", the project is plain JavaScript; soft glows and faint labels became clear pixel animations; `update(dt, inputs)` and events are one small file and one list instead of controllers.
+
+## 2. The rules
+
+All numbers are **starting values**. Each one is a slider in step A.
+
+### Points each second
+
+`100 x speed x angle x rear`, only while drifting: 10 degrees or more and 29 km/h or more.
+
+| Part | From | To |
+|---|---|---|
+| Speed | x0.5 up to 30 km/h | x2 at 120 km/h |
+| Angle | x0.5 at 10 degrees | x1.7 at 50 degrees, more angle gives no more |
+| Rear to the wall | x1 at 1.5 m | x2 at 0.2 m, smooth between |
+
+- The rear counts only when it points to that side. The nose or the flank near a wall gives nothing.
+- On the circuit the kerb is the line instead of a wall, and it gives up to x1.6: a mistake there costs less than on Haruna.
+- While the car touches the wall, the rear part is x1. On grass there are no points at all.
+
+### Multiplier
+
+- Starts at 1.00, climbs 0.05 every 0.1 s of drifting, stops at 5.00. That takes 8 seconds, as now.
+- **Off the track or scraping along the wall** (longer than 0.35 s): it does not climb, and falls faster and faster: by `0.5 x seconds off the line` each second. One second costs 0.25, two seconds 1.00, three seconds 2.25. Back on the asphalt it climbs on from where it is.
+- Never below 1.00.
+
+### Extras, straight into the open points
+
+| Extra | When | Points | Again after |
+|---|---|---|---|
+| Switch | The drift changes side, at least 15 degrees on both sides, without the chain ending | 150 | 1.5 s |
+| Snap | 15 degrees more within 0.35 s, in a drift that is already 0.5 s old. Not within 1 s after a switch | 100 | 3 s |
+| Kiss | A light touch of the wall, shorter than 0.35 s, and the drift goes on | 100 | 2 s |
+| Flow | Every 2 s of drifting above 80 km/h | 50 | |
+
+**The same extra again in one chain is worth 20 % less each time, never less than 20 %.** Without this rule, swinging left and right on open ground paid nearly twice as much as a normal drift (measured). With it, 12 % more.
+
+### The chain
+
+- When the drift ends, 1.5 s are left to start the next one. Then the points are safe: `open points x the multiplier at that moment`, rounded. The multiplier goes back to 1.00.
+- A chain worth less than 100 points is never shown and never counted.
+- The finish line makes the open points safe at once.
+
+### Hits
+
+The strength is the speed straight into the wall, as `strike` in `run.js` already measures it. Snow banks and tyre walls soften it, as now.
+
+| Hit | Speed into the wall | What happens |
+|---|---|---|
+| Light | up to 2.5 m/s | A kiss, if it is short |
+| Medium | 2.5 to 5 m/s | The multiplier loses half of what is above 1.00 (x4.00 becomes x2.50). The open points stay |
+| Hard, or a spin, or R | over 5 m/s | The open points are lost, multiplier 1.00, no points for 1 s. Safe points always stay |
+
+### Order in one step
+
+Timers, crash or spin, medium hit, wall contact and kiss, falling multiplier, points and extras, climbing multiplier, end of the chain. Windows are measured in seconds, never in pictures, so a phone with 30 pictures a second gets the same points.
+
+## 3. How it is built
+
+- **`src/drift/score.js`** holds all rules. No graphics, no sound, no map. The field names stay (`chain`, `times`, `link`, `total`, `best`, `won`), so everything that reads them goes on working. `SCORE` holds the numbers of section 2.
+- **`p.news`** is a list of what just happened: `switch`, `snap`, `kiss`, `flow`, `step` (a whole multiplier), `fall`, `back`, `medium`, `bank`, `lost`, each with its points and its side. The display and the sounds read it and empty it. The display draws only every second or third picture, so events have to wait in a list and not be a flag.
+- **`border()` and `walls()` in `src/game/run.js`** add `c.near`, 0 to 1: how close the rear is. In the city the direction comes from the foot point that `city.wall` returns. `points()` there gets smaller, because grass, touch and hits move into `score.js`.
+- **`server/check.js`** uses the same file, see section 8.
+
+## 4. Animations
+
+Pixel art like the gauges: hard edges, whole pixels, the seven colours of `hud.js`, movement in 3 to 6 visible steps. The points, the multiplier and the bar **never move from their place**; everything that flies does so around them, in its own lane, and never over the road ahead of the car.
+
+| Event | What you see | ms |
+|---|---|---|
+| Points climb | The number rolls, every digit has the same width | |
+| Multiplier climbs | The number counts. At each whole step the badge jumps 6 pixels, flashes, and gets hotter: cream, yellow, orange, red | 200 |
+| x4.00 and more | Small pixel flames burn on top of the badge | stays |
+| Switch | "Switch!" slides in from the side the car swings to, brakes, and leaves two short tyre marks | 260, then fades |
+| Snap | "Snap!" stands at an angle like the car and snaps straight in three steps | 220, then fades |
+| Kiss | "Kiss!" with a pixel heart that pops out on the side of the wall, and four sparks | 260, then fades |
+| Flow | Speed lines run through the panel. The word "Fast!" only the first time in a chain | 260 |
+| Rear close to the wall | The edge of the panel on that side glows in steps, with "x1.6" | stays |
+| Time to the next drift | The thin bar runs out, blinks in the last 0.5 s, and fills up with a flash when the drift goes on | |
+| Off the line | The bar turns red and the badge melts: pixels drip from it, faster the longer it lasts | stays |
+| Points safe | The number is squeezed, flies in an arc to the total with a tail of five pixels, and the total jumps | 400 |
+| Points safe, 5,000 or more | The same, with cherry petals bursting out of the total | 700 |
+| Medium hit | The badge shakes 5 pixels sideways, a crack runs through it, and two crumbs fall | 220 |
+| Points lost | The number breaks into its pixels, they fall and turn grey. Then "Hit!" or "Spin!" with the points, as now | 400 |
+
+- At most two words at the same time. A third one pushes the oldest out.
+- Players whose computer asks for less movement get the words and colours without jumping, flying and shaking.
+- **Cost:** the words move with CSS, only position and visibility. The flying pixels share one small canvas, at most 60 of them, and it is never read back, because that can stop a phone. Limit: 0.3 ms a picture on this computer, measured in step B.
+- Phone: the panel stands at the top right there. Words appear under it, never over the buttons.
+
+Words, English and Turkish: Switch! Yön değişti!, Snap! Ani açı!, Kiss! Öpücük!, Fast! Hızlı!. The owner reads the Turkish on the review page.
+
+## 5. Sounds
+
+| Event | Sound |
+|---|---|
+| Whole multiplier step | The recorded note the game has, higher with each step |
+| Switch, snap, medium hit, large bank | New, two or three choices each |
+| Points safe, points lost | The present ones, with new choices beside them |
+| Kiss, scraping, grass, falling multiplier | None: the wall, tyre and grass sounds are there already |
+
+- The ElevenLabs chat makes them, short and dry, 0.1 to 0.4 s. They come packed in `clicks.bin`, never as single files.
+- Two at the same moment: the more important one plays. Lost and safe before medium hit, then switch, then snap. At least 0.12 s between two.
+- The engine and tyres stay louder. How loud the new ones are is a slider on the review page, heard over a running engine.
+- The announcer goes on as now at whole steps and after a spin.
+
+## 6. The review page
+
+`tools/score.html`, in English, only on this computer, never part of the game.
+
+1. **A button for each row of section 4**, with its sound. Speed: normal, half, quarter. Repeat on or off.
+2. **"Whole run":** 25 seconds in which everything happens as in a real run, to see if it is too much together.
+3. **Sounds:** the choices of each sound side by side over a running engine, one click to choose, and a volume slider. The choice can be copied as text and pasted into the chat.
+4. **Computer or phone size**, English or Turkish, over pictures of the game at sunset, night and snow, so it is clear that everything can be read.
+
+For driving with sliders for all numbers of section 2: the city test page `tools/city.html`, which has walls everywhere.
+
+## 7. What was measured
+
+A robot drove every run with all six cars, with the old and the new rules at the same time. "Crashes" is the robot of the tests; "careful" is the same drive with its medium and hard hits left out, as a stand-in for a good driver.
+
+| Run | Crashes, old | Crashes, new | Careful, old | Careful, new | Goals now |
+|---|---|---|---|---|---|
+| Upper half | 14,100 to 23,500 | 14,300 to 26,100 | 28,100 to 33,100 | 29,700 to 36,300 | 8,000 / 16,000 / 26,000 |
+| Lower half | 9,900 to 11,900 | 9,100 to 11,800 | 23,500 to 32,200 | 20,100 to 27,300 | the same |
+| Whole road | 24,500 to 34,000 | 23,700 to 37,300 | 55,800 to 65,500 | 51,600 to 64,200 | 17,000 / 34,000 / 54,000 |
+| One lap | 5,300 to 8,600 | 3,500 to 10,300 | 14,300 to 16,700 | 12,500 to 17,400 | 2,500 / 5,000 / 8,500 |
+| Three laps | 16,100 to 25,800 | 10,500 to 30,800 | 42,700 to 50,800 | 33,900 to 55,200 | 8,000 / 16,000 / 26,000 |
+
+- **Haruna:** close to today. The lower half pays careful drivers about 20 % less.
+- **Snow:** about the same on the upper half. The careful robot gets 10 to 30 % less on the lower half and up to 20 % less on the whole road. On the circuit it is up to half less for some cars.
+- **The cars are further apart on the circuit.** Best against worst car, careful, one lap: 1.39 now against 1.17 before, three laps 1.63 against 1.19. The reason is the grass: some cars run wide for longer, and their multiplier falls. A first version that fell faster made it 1.88, so the fall now starts at zero.
+- **Medal goals and coins:** today's numbers are a usable start. They are set for good in step D, after the owner has driven. The tests with fixed goals are the medal tests in `tests/run.test.mjs` and `tests/ring.test.mjs`. If a goal changes, those lines change with the owner's yes, and are never loosened just to pass.
+- **What the robot cannot tell:** it never made a snap on a road and hardly any kisses, and it runs onto the grass far more than a person. Whether these feel right can only be judged by driving.
+
+## 8. New lists and old results
+
+- **Leaderboard:** the points lists get new names (`upper-v2`, `day2-2026-12-31`), so they start empty. The old rows stay in the database, unseen; only the lists of the day go after a week, as now, and that clean-up has to know both names. Nothing else is deleted: the set-up lines of the server run again and again, and a delete there would wipe new results too.
+- **Old pages:** a page that is still open with the old rules must not send its points to the new lists. The game sends `rules: 2`, and the server refuses points without it. Times are accepted as before.
+- **Is a result possible?** The server follows the saved run with the same `score.js`, ten times a second. It cannot see walls, hits or grass, so it counts the best case: rear always at the wall, a kiss whenever one is allowed, no hits. Plus 5 % and 400 points for the coarser steps. An honest result can never be above that; the most seen without the wall in the count was 93 %.
+- **In the browser:** best time, section times and ghosts stay. The best points start at zero; the old number is kept beside it as `was`. The best single drift starts again too.
+- **Medals won before, open:** *Recommended: players keep them, and a medal that was already won pays no coins a second time.* The other way is to start medals from zero, then everybody can earn the coins again.
+
+## 9. Tests
+
+New rules are tested in `tests/score.test.mjs`, without graphics:
+
+1. Multiplier: 1.00 to 5.00 in 8 s, never above 5.00, never below 1.00, 1.00 again after a bank.
+2. Off the line it falls faster in the second second than in the first, and climbs on from there.
+3. Each extra comes once, not before its time is over, and the fifth in one chain is worth 20 %.
+4. Rear near the wall pays, the nose near the wall does not, on both sides of the road.
+5. Light, medium and hard hit do exactly what the table says. Safe points never get less.
+6. A new drift after 1.4 s goes on with the chain, after 1.6 s it does not.
+7. A chain under 100 points leaves no event and no points.
+8. 30, 60 and 120 steps a second give the same points within 2 %.
+9. Farming: a minute of swinging left and right on open ground earns at most 20 % more than a minute of steady drift.
+10. Fair cars: careful robot, one lap, best car at most 1.5 times the worst.
+11. Server: every run of the robots is accepted; the same run with three times the best case is refused; old rules are refused; times still work.
+12. Saved bests of today are read, times stay, points start again, nothing breaks on damaged data.
+
+The present tests stay. The ones about points near the rail (`tests/run.test.mjs`) and the bound of the server (`tests/board.test.mjs`) describe the old rules; they get the new numbers, each named in the commit.
+
+By eye and by hand: every animation at sunset, night, rain and snow, computer and phone size; the time per picture before and after. Only the owner can check: how it sounds, a real phone, whether it is fun.
