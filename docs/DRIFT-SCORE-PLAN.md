@@ -22,6 +22,7 @@ Written on 2026-12-31 from the owner's notes and answers, changed the same day a
 | Medal goals and coins | Set again, start values in section 7 | owner |
 | Animations | A bit fun, in pixel art | owner; the ones in section 4 are Claude's choice |
 | Multiplier | x5 after 10 seconds, then more slowly up to x10 after "30 or 40". Today it ends at x5 after 8 seconds | owner; 35 is the middle |
+| Multiplier steps | 0.1 each time, never 0.01 | owner |
 | Voice | More lines: a kiss, lost points, extras, and one to cheer at every 0.5 of the multiplier | owner |
 | Medals won before | Players keep them | owner |
 | The player chosen on the leaderboard | Stays until another one or "Myself" is chosen | owner |
@@ -50,7 +51,7 @@ All numbers are **starting values**. Each one is a slider in step B.
 
 ### Multiplier
 
-- Starts at 1.00 and climbs in steps of 0.05. Up to 5.00 it gains 0.4 each second, so x5 comes after 10 seconds of drifting. From there it gains 0.2 each second, and x10 comes after 35 seconds. It stops at 10.00.
+- Starts at 1.00 and climbs in steps of 0.1, and is always shown with one digit after the point: x1.0, x1.1, x1.2. The points are paid with the number that is shown. Up to 5.00 it gains 0.4 each second, so x5 comes after 10 seconds of drifting. From there it gains 0.2 each second, and x10 comes after 35 seconds. It stops at 10.00.
 - The short time between two drifts of a chain does not count as drifting, but nothing is lost in it.
 - **Off the track or scraping along the wall** (longer than 0.35 s): it does not climb, and falls faster and faster: by `0.4 x seconds off the line` each second. One second costs 0.2, two seconds 0.8, three seconds 1.8. Back on the asphalt it climbs on from where it is.
 - Never below 1.00.
@@ -82,6 +83,8 @@ The strength is the speed straight into the wall, as `strike` in `run.js` alread
 | Light | up to 2.5 m/s | A kiss, if it is short |
 | Medium | 2.5 to 5 m/s | The multiplier loses half of what is above 1.00 (x4.00 becomes x2.50, x9.00 becomes x5.00). The open points stay |
 | Hard, or a spin, or R | over 5 m/s | The open points are lost, multiplier 1.00, no points for 1 s. Safe points always stay |
+
+When half of the multiplier is no whole step, it is rounded down: x4.1 becomes x2.5.
 
 ### Order in one step
 
@@ -126,18 +129,24 @@ Words, English and Turkish: Switch! Yön değişti!, Snap! Ani açı!, Kiss! Öp
 
 ## 5. Sounds
 
+Chosen by the owner by ear on 2026-12-31: these sounds, and all 92 voice files as they are. On the listening page the sliders stood at short sounds 0.55, voice 0.65, car 0.3. The files are in `incoming/drift-sounds` on the owner's computer, outside git.
+
 | Event | Sound |
 |---|---|
 | Whole multiplier step | The recorded note the game has, higher with each step |
-| Switch, snap, medium hit, large bank | New, three choices each |
-| x10 reached | New, two choices |
-| Points safe, points lost | The present ones, with new choices beside them |
+| Switch | No sound, only the word and now and then a voice line |
+| Snap | `snap-b` |
+| Medium hit | `medium-b` |
+| Large bank | `big-a` |
+| x10 reached | `ten-a` |
+| Points safe | No sound. The present one goes |
+| Points lost | `lost-b` instead of the present one |
 | Kiss | The wall sound that is there already, and a spoken line |
 | Scraping, grass, falling multiplier | None: the wall, tyre and grass sounds are there already |
 
 - The ElevenLabs chat makes them, short and dry, 0.1 to 0.4 s. They come packed in `clicks.bin`, never as single files.
-- Two at the same moment: the more important one plays. Lost and safe before medium hit, then switch, then snap. At least 0.12 s between two.
-- The engine and tyres stay louder. How loud the new ones are is a slider on the review page, heard over a running engine.
+- Two at the same moment: the more important one plays. Lost before large bank, then x10, then medium hit, then snap. At least 0.12 s between two.
+- The engine and tyres stay louder. The loudness the owner chose stands above.
 
 ### Voice lines
 
@@ -234,7 +243,7 @@ From the owner's first note: "When i select someone at leaderboard it should sta
 
 New rules are tested in `tests/score.test.mjs`, without graphics:
 
-1. Multiplier: 5.00 after 10 s, 10.00 after 35 s, never above 10.00, never below 1.00, 1.00 again after a bank.
+1. Multiplier: only steps of 0.1, 5.00 after 10 s, 10.00 after 35 s, never above 10.00, never below 1.00, 1.00 again after a bank.
 2. Off the line it falls faster in the second second than in the first, and climbs on from there.
 3. Each extra comes once, not before its time is over, and the fifth in one chain is worth 20 %.
 4. Rear near the wall pays, the nose near the wall does not, on both sides of the road.

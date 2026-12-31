@@ -65,7 +65,7 @@ function go(lang) {
   play = setInterval(() => { const t = ctx.currentTime - start, dt = t - then; then = t; if (t < 37) m = Math.min(10, m + (m < 5 ? 0.4 : 0.2) * dt); const step = Math.floor(m * 2 + 1e-6) / 2; if (wish && (t > till || said(wish))) wish = '';
     if (step > last && last) { if (step === 10) shot(fxOf('ten')); else if (Number.isInteger(step)) shot('note', 2 ** ([0, 2, 5, 7, 9, 12, 14, 17][step - 2] / 12)); note = `x${step}`; said('up' + step * 10); } last = Math.max(last, step);
     while (EXTRA[at] && EXTRA[at][0] <= t) { const what = EXTRA[at++][1]; note = SHOTS.find(([k]) => k === what)?.[1] || { kiss: 'Wall kiss', flow: 'Fast drift' }[what]; shot(fxOf(what)); if (what === 'medium') { m = 1 + (m - 1) / 2; last = 10; wish = 'bump'; till = t + 1.2; } else if (what === 'lost') { m = 1; wish = ''; talk?.stop(); said('crash', true); } else if (what === 'big') { m = 1; wish = 'big'; till = t + 1.2; } else if (what === 'kiss') { wish = what; till = t + 1.2; } else if (turn % 3) turn++; else if (said(what)) turn++; }
-    $('#now').replaceChildren(el('b', {}, `x${m.toFixed(2)} `), note); if (t > 45) { stop(); $('#now').textContent = 'Finished'; } }, 40);
+    $('#now').replaceChildren(el('b', {}, `x${(Math.floor(m * 10 + 1e-6) / 10).toFixed(1)} `), note); if (t > 45) { stop(); $('#now').textContent = 'Finished'; } }, 40);
 }
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => go(b.dataset.go);
 $('#copy').onclick = async e => { try { await navigator.clipboard.writeText($('#out').value); e.target.textContent = 'Copied'; } catch { $('#out').select(); e.target.textContent = 'Marked, press Ctrl C'; } setTimeout(() => { e.target.textContent = 'Copy my choices'; }, 1500); };
