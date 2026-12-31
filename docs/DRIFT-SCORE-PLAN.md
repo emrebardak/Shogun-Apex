@@ -1,14 +1,14 @@
 # New drift points: plan
 
-Written on 2026-12-31 from the owner's notes and answers, changed the same day after their first reading. Nothing of it is built yet. Each step ends with something the owner can try, and the next step waits for a yes.
+Written on 2026-12-31 from the owner's notes and answers, changed the same day after their first reading. Nothing of it is built yet. The owner wants the sounds and voices first. Each step ends with something the owner can try, and the next step waits for a yes.
 
 **In short:** points come from speed, angle and how close the **rear** is to the wall. A multiplier climbs smoothly while the drift goes on: x5 after 10 seconds, x10 after 35. Small extras reward direction changes, a quick angle, a light wall touch and speed. A light hit is a bonus, a medium hit costs multiplier, a hard crash or a spin costs the open points. Every event has its own small pixel animation, most have a sound or a spoken line, and the owner sees and hears all of them on a review page before anything goes into the game.
 
 | Step | What | The owner gets |
 |---|---|---|
-| A | The rules, with tests | The city test page with the new points and sliders |
-| B | Animations | The review page, without new sounds |
-| C | Sounds and voice lines | The review page with two or three choices for each new sound, and all lines |
+| A | Sounds and voice lines | The listening part of the review page: two or three choices for each new sound, and all lines |
+| B | The rules, with tests | The city test page with the new points and sliders |
+| C | Animations | The whole review page, animations together with the chosen sounds |
 | D | Into the game, and the chosen rival stays (section 9) | The whole game on this computer, to drive and to set the medal goals |
 | E | New lists, online | Online, only after a yes |
 
@@ -32,7 +32,7 @@ Changed from the owner's file: no sounds made by code; no "strict types", the pr
 
 ## 2. The rules
 
-All numbers are **starting values**. Each one is a slider in step A.
+All numbers are **starting values**. Each one is a slider in step B.
 
 ### Points each second
 
@@ -119,7 +119,7 @@ Pixel art like the gauges: hard edges, whole pixels, the seven colours of `hud.j
 
 - At most two words at the same time. A third one pushes the oldest out.
 - Players whose computer asks for less movement get the words and colours without jumping, flying and shaking.
-- **Cost:** the words move with CSS, only position and visibility. The flying pixels share one small canvas, at most 60 of them, and it is never read back, because that can stop a phone. Limit: 0.3 ms a picture on this computer, measured in step B.
+- **Cost:** the words move with CSS, only position and visibility. The flying pixels share one small canvas, at most 60 of them, and it is never read back, because that can stop a phone. Limit: 0.3 ms a picture on this computer, measured in step C.
 - Phone: the panel stands at the top right there. Words appear under it, never over the buttons.
 
 Words, English and Turkish: Switch! Yön değişti!, Snap! Ani açı!, Kiss! Öpücük!, Fast! Hızlı!. The owner reads the Turkish on the review page.
@@ -129,7 +129,8 @@ Words, English and Turkish: Switch! Yön değişti!, Snap! Ani açı!, Kiss! Öp
 | Event | Sound |
 |---|---|
 | Whole multiplier step | The recorded note the game has, higher with each step |
-| Switch, snap, medium hit, large bank | New, two or three choices each |
+| Switch, snap, medium hit, large bank | New, three choices each |
+| x10 reached | New, two choices |
 | Points safe, points lost | The present ones, with new choices beside them |
 | Kiss | The wall sound that is there already, and a spoken line |
 | Scraping, grass, falling multiplier | None: the wall, tyre and grass sounds are there already |
@@ -153,7 +154,7 @@ The same announcer as now, in Japanese and English, with the present choice of l
 | Medium hit | 2 | "Careful!" |
 | Points lost | 3 for a crash, and the 3 for a spin that are there | "Oh no, the points!" |
 
-46 new lines for each language; they take the place of the three present lines for the multiplier. The final words are written together with the ElevenLabs chat, and the owner hears every one on the review page. Nothing quoted from films or series.
+46 new lines for each language; they take the place of the three present lines for the multiplier. All of them stand in section 11, and the owner hears every one on the review page. Nothing quoted from films or series.
 
 So that she does not talk all the time:
 
@@ -251,3 +252,68 @@ New rules are tested in `tests/score.test.mjs`, without graphics:
 The present tests stay. The ones about points near the rail (`tests/run.test.mjs`) and the bound of the server (`tests/board.test.mjs`) describe the old rules; they get the new numbers, each named in the commit.
 
 By eye and by hand: every animation at sunset, night, rain and snow, computer and phone size; the time per picture before and after. Only the owner can check: how it sounds, a real phone, whether it is fun.
+
+## 11. The list for step A
+
+**Sounds**, short and dry, without reverb or melody, clearly different from each other, and still pleasant after a hundred times. File names end in a, b, c for the choices.
+
+| File | What it should sound like | Seconds |
+|---|---|---|
+| `switch` a b c | The car swings to the other side: a quick rising whoosh of air | 0.15 to 0.25 |
+| `snap` a b c | The angle grows at once: one dry, low, wooden or leather snap | under 0.1 to 0.15 |
+| `medium` a b c | A medium hit costs multiplier: a short dull fall in pitch, no crash, that sound is there already | 0.15 to 0.25 |
+| `big` a b c | A large bank: a bright rising lock of three notes with a little sparkle, not a slot machine | 0.4 to 0.7 |
+| `ten` a b | x10: a proud, short, glowing hit with sparkle | 0.7 to 1 |
+| `saved` b c | The points are safe: beside the present `saved`, two quick rising notes that lock | 0.2 to 0.3 |
+| `lost` b c | The points are lost: beside the present `lost`, a short power-down and a soft thud | 0.3 to 0.4 |
+
+**Voice lines**, for each language as `en-...` and `ja-...`. Each one at most about 1.2 s, the steps up to x5 at most about 0.9 s. The number is the multiplier times ten.
+
+| File | English | Japanese | What the Japanese means |
+|---|---|---|---|
+| `up15a` | Nice start! | いい感じ! | Feels good! |
+| `up15b` | Here we go! | 行くよ! | Here we go! |
+| `up20a` | Keep it going! | その調子! | Keep it like that! |
+| `up20b` | Smooth! | スムーズ! | Smooth! |
+| `up25a` | Looking good! | いいね、いいね! | Nice, nice! |
+| `up25b` | More, more! | もっと、もっと! | More, more! |
+| `up30a` | You're on fire! | 燃えてる! | You're on fire! |
+| `up30b` | Hold it! | そのままキープ! | Hold it like that! |
+| `up35a` | So cool! | かっこいい! | So cool! |
+| `up35b` | Don't let go! | 離さないで! | Don't let go! |
+| `up40a` | Amazing! | すごい! | Amazing! |
+| `up40b` | Look at that angle! | 見て、この角度! | Look at this angle! |
+| `up45a` | Almost five! | もうすぐ五倍! | Almost times five! |
+| `up45b` | I can't believe it! | 信じられない! | I can't believe it! |
+| `up50a` | Times five! | 五倍だ! | Times five! |
+| `up50b` | You're incredible! | 天才! | Genius! |
+| `up55` | Still going! | まだ続く! | Still going! |
+| `up60` | This is crazy! | やばい、やばい! | Crazy, crazy! |
+| `up65` | Don't stop now! | 止まらないで! | Don't stop! |
+| `up70` | Is this even real? | これ、夢じゃないよね? | This isn't a dream, is it? |
+| `up75` | My heart! | ドキドキする! | My heart is pounding! |
+| `up80` | Master of drift! | ドリフトの達人! | Master of drift! |
+| `up85` | I'm speechless! | 言葉が出ない! | I'm speechless! |
+| `up90` | Just a little more! | あと少し! | Just a little more! |
+| `up95` | So close to ten! | もうすぐ十倍! | Almost times ten! |
+| `up100a` | Maximum! Legendary! | 最大! 伝説だ! | Maximum! A legend! |
+| `up100b` | Times ten! You did it! | 十倍! やったね! | Times ten! You did it! |
+| `kiss1` | Ooh, a kiss! | わあ、キスした! | Wow, a kiss! |
+| `kiss2` | So close! | ギリギリ! | Only just! |
+| `kiss3` | The wall loves you! | 壁にちゅっ! | A little kiss for the wall! |
+| `switch1` | Beautiful switch! | きれいな切り返し! | Beautiful switch! |
+| `switch2` | Other side! | 反対側! | Other side! |
+| `switch3` | Like a dance! | ダンスみたい! | Like a dance! |
+| `snap1` | Snap! | パッと決まった! | Set in a snap! |
+| `snap2` | Sharp! | キレキレ! | Razor sharp! |
+| `snap3` | What an angle! | すごい角度! | What an angle! |
+| `flow1` | So fast! | 速い! | Fast! |
+| `flow2` | Like the wind! | 風みたい! | Like the wind! |
+| `big1` | What a drift! | 最高のドリフト! | The best drift! |
+| `big2` | That was beautiful! | きれいだった! | That was beautiful! |
+| `big3` | Look at those points! | 見て、このポイント! | Look at these points! |
+| `bump1` | Careful! | 気をつけて! | Careful! |
+| `bump2` | Ouch! | いたっ! | Ouch! |
+| `crash1` | Oh no, the points! | ああ、ポイントが! | Oh no, the points! |
+| `crash2` | That hurt! | 痛そう! | That looks painful! |
+| `crash3` | Next time! | 次があるよ! | There is a next time! |
