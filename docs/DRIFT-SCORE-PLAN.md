@@ -1,15 +1,15 @@
 # New drift points: plan
 
-Written on 2026-12-31 from the owner's notes and answers. Nothing of it is built yet. Each step ends with something the owner can try, and the next step waits for a yes.
+Written on 2026-12-31 from the owner's notes and answers, changed the same day after their first reading. Nothing of it is built yet. Each step ends with something the owner can try, and the next step waits for a yes.
 
-**In short:** points come from speed, angle and how close the **rear** is to the wall. A multiplier climbs smoothly from 1.00 to 5.00 while the drift goes on. Small extras reward direction changes, a quick angle, a light wall touch and speed. A light hit is a bonus, a medium hit costs multiplier, a hard crash or a spin costs the open points. Every event has its own small pixel animation, most have a sound, and the owner sees and hears all of them on a review page before anything goes into the game.
+**In short:** points come from speed, angle and how close the **rear** is to the wall. A multiplier climbs smoothly from 1.00 to 5.00 while the drift goes on. Small extras reward direction changes, a quick angle, a light wall touch and speed. A light hit is a bonus, a medium hit costs multiplier, a hard crash or a spin costs the open points. Every event has its own small pixel animation, most have a sound or a spoken line, and the owner sees and hears all of them on a review page before anything goes into the game.
 
 | Step | What | The owner gets |
 |---|---|---|
 | A | The rules, with tests | The city test page with the new points and sliders |
 | B | Animations | The review page, without new sounds |
-| C | Sounds | The review page with two or three choices for each new sound |
-| D | Into the game | The whole game on this computer, to drive and to set the medal goals |
+| C | Sounds and voice lines | The review page with two or three choices for each new sound, and all lines |
+| D | Into the game, and the chosen rival stays (section 9) | The whole game on this computer, to drive and to set the medal goals |
 | E | New lists, online | Online, only after a yes |
 
 ## 1. Decisions
@@ -19,9 +19,12 @@ Written on 2026-12-31 from the owner's notes and answers. Nothing of it is built
 | Multiplier after the points are safe | Back to 1.00 | owner |
 | Sounds | Made by the ElevenLabs chat, chosen by ear, never made by code | owner |
 | Old points | New points lists and new bests. Time lists stay | owner |
-| Medal goals and coins | Set again. Today's numbers are the start, see section 7 | owner |
+| Medal goals and coins | Set again, start values in section 7 | owner |
 | Animations | A bit fun, in pixel art | owner; the ones in section 4 are Claude's choice |
-| Medals won before | See section 8 | **open** |
+| Time to the full multiplier | 15 seconds instead of 8 | owner |
+| Voice | More lines: a kiss, lost points, extras, and one to cheer at every 0.5 of the multiplier | owner |
+| Medals won before | Players keep them | owner |
+| The player chosen on the leaderboard | Stays until another one or "Myself" is chosen | owner |
 
 Not touched: how the cars drive (`TUNE`, `drift.js`), the camera, the engine sounds, the grip tune and its lists.
 
@@ -47,8 +50,8 @@ All numbers are **starting values**. Each one is a slider in step A.
 
 ### Multiplier
 
-- Starts at 1.00, climbs 0.05 every 0.1 s of drifting, stops at 5.00. That takes 8 seconds, as now.
-- **Off the track or scraping along the wall** (longer than 0.35 s): it does not climb, and falls faster and faster: by `0.5 x seconds off the line` each second. One second costs 0.25, two seconds 1.00, three seconds 2.25. Back on the asphalt it climbs on from where it is.
+- Starts at 1.00, climbs 0.05 about every 0.2 s of drifting, stops at 5.00. That takes 15 seconds without a break; today it takes 8.
+- **Off the track or scraping along the wall** (longer than 0.35 s): it does not climb, and falls faster and faster: by `0.27 x seconds off the line` each second. One second costs 0.14, two seconds 0.54, three seconds 1.2. Back on the asphalt it climbs on from where it is.
 - Never below 1.00.
 
 ### Extras, straight into the open points
@@ -85,7 +88,7 @@ Timers, crash or spin, medium hit, wall contact and kiss, falling multiplier, po
 ## 3. How it is built
 
 - **`src/drift/score.js`** holds all rules. No graphics, no sound, no map. The field names stay (`chain`, `times`, `link`, `total`, `best`, `won`), so everything that reads them goes on working. `SCORE` holds the numbers of section 2.
-- **`p.news`** is a list of what just happened: `switch`, `snap`, `kiss`, `flow`, `step` (a whole multiplier), `fall`, `back`, `medium`, `bank`, `lost`, each with its points and its side. The display and the sounds read it and empty it. The display draws only every second or third picture, so events have to wait in a list and not be a flag.
+- **`p.news`** is a list of what just happened: `switch`, `snap`, `kiss`, `flow`, `step` (every 0.5 of the multiplier), `fall`, `back`, `medium`, `bank`, `lost`, each with its points and its side. The display and the sounds read it and empty it. The display draws only every second or third picture, so events have to wait in a list and not be a flag.
 - **`border()` and `walls()` in `src/game/run.js`** add `c.near`, 0 to 1: how close the rear is. In the city the direction comes from the foot point that `city.wall` returns. `points()` there gets smaller, because grass, touch and hits move into `score.js`.
 - **`server/check.js`** uses the same file, see section 8.
 
@@ -96,8 +99,8 @@ Pixel art like the gauges: hard edges, whole pixels, the seven colours of `hud.j
 | Event | What you see | ms |
 |---|---|---|
 | Points climb | The number rolls, every digit has the same width | |
-| Multiplier climbs | The number counts. At each whole step the badge jumps 6 pixels, flashes, and gets hotter: cream, yellow, orange, red | 200 |
-| x4.00 and more | Small pixel flames burn on top of the badge | stays |
+| Multiplier climbs | The number counts. At every 0.5 the badge flashes, at every whole step it also jumps 6 pixels and gets hotter: cream, yellow, orange, red | 200 |
+| x3.00 and more | Small pixel flames burn on top of the badge, larger at x4 and x5 | stays |
 | Switch | "Switch!" slides in from the side the car swings to, brakes, and leaves two short tyre marks | 260, then fades |
 | Snap | "Snap!" stands at an angle like the car and snaps straight in three steps | 220, then fades |
 | Kiss | "Kiss!" with a pixel heart that pops out on the side of the wall, and four sparks | 260, then fades |
@@ -124,20 +127,44 @@ Words, English and Turkish: Switch! Yön değişti!, Snap! Ani açı!, Kiss! Öp
 | Whole multiplier step | The recorded note the game has, higher with each step |
 | Switch, snap, medium hit, large bank | New, two or three choices each |
 | Points safe, points lost | The present ones, with new choices beside them |
-| Kiss, scraping, grass, falling multiplier | None: the wall, tyre and grass sounds are there already |
+| Kiss | The wall sound that is there already, and a spoken line |
+| Scraping, grass, falling multiplier | None: the wall, tyre and grass sounds are there already |
 
 - The ElevenLabs chat makes them, short and dry, 0.1 to 0.4 s. They come packed in `clicks.bin`, never as single files.
 - Two at the same moment: the more important one plays. Lost and safe before medium hit, then switch, then snap. At least 0.12 s between two.
 - The engine and tyres stay louder. How loud the new ones are is a slider on the review page, heard over a running engine.
-- The announcer goes on as now at whole steps and after a spin.
+
+### Voice lines
+
+The same announcer as now, in Japanese and English, with the present choice of language, the switch to turn her off and her volume.
+
+| When | How many | For example |
+|---|---|---|
+| Multiplier x1.5, x2, x2.5 ... x5 | 2 for each of the 8 steps, more excited with each step | x1.5 "Nice start!", x3 "You're on fire!", x5 "Maximum! Legendary!" |
+| Kiss | 3 | "Ooh, a kiss!", "So close!" |
+| Switch, snap, flow | 3, 3 and 2 | "Beautiful switch!", "Snap!", "So fast!" |
+| Large bank, 5,000 or more | 3 | "What a drift!" |
+| Medium hit | 2 | "Careful!" |
+| Points lost | 3 for a crash, and the 3 for a spin that are there | "Oh no, the points!" |
+
+35 new lines for each language; they take the place of the three present lines for the multiplier. The final words are written together with the ElevenLabs chat, and the owner hears every one on the review page. Nothing quoted from films or series.
+
+So that she does not talk all the time:
+
+- One line at a time, never one waiting behind another: a cheer that comes late is worse than none.
+- Lost points stop whatever she is saying. Otherwise: step, then kiss, then large bank, then the extras.
+- At least 0.6 s of silence between two lines. Today it is 3 s, too long for steps that come every 2 s.
+- Steps and kisses speak whenever she is free. Switch, snap and flow only about every third time.
+- Never the same line twice in a row.
+- **Size:** about 0.4 MB more for the one language a player has chosen. Only that one is loaded.
 
 ## 6. The review page
 
 `tools/score.html`, in English, only on this computer, never part of the game.
 
 1. **A button for each row of section 4**, with its sound. Speed: normal, half, quarter. Repeat on or off.
-2. **"Whole run":** 25 seconds in which everything happens as in a real run, to see if it is too much together.
-3. **Sounds:** the choices of each sound side by side over a running engine, one click to choose, and a volume slider. The choice can be copied as text and pasted into the chat.
+2. **"Whole run":** 25 seconds in which everything happens as in a real run, to see and hear if it is too much together, above all the voice.
+3. **Sounds:** the choices of each sound side by side over a running engine, one click to choose, and a volume slider. All voice lines with a button each, in both languages, with what the Japanese means. The choice can be copied as text and pasted into the chat.
 4. **Computer or phone size**, English or Turkish, over pictures of the game at sunset, night and snow, so it is clear that everything can be read.
 
 For driving with sliders for all numbers of section 2: the city test page `tools/city.html`, which has walls everywhere.
@@ -148,31 +175,59 @@ A robot drove every run with all six cars, with the old and the new rules at the
 
 | Run | Crashes, old | Crashes, new | Careful, old | Careful, new | Goals now |
 |---|---|---|---|---|---|
-| Upper half | 14,100 to 23,500 | 14,300 to 26,100 | 28,100 to 33,100 | 29,700 to 36,300 | 8,000 / 16,000 / 26,000 |
-| Lower half | 9,900 to 11,900 | 9,100 to 11,800 | 23,500 to 32,200 | 20,100 to 27,300 | the same |
-| Whole road | 24,500 to 34,000 | 23,700 to 37,300 | 55,800 to 65,500 | 51,600 to 64,200 | 17,000 / 34,000 / 54,000 |
-| One lap | 5,300 to 8,600 | 3,500 to 10,300 | 14,300 to 16,700 | 12,500 to 17,400 | 2,500 / 5,000 / 8,500 |
-| Three laps | 16,100 to 25,800 | 10,500 to 30,800 | 42,700 to 50,800 | 33,900 to 55,200 | 8,000 / 16,000 / 26,000 |
+| Upper half | 14,100 to 23,500 | 10,100 to 17,600 | 28,100 to 33,100 | 20,400 to 25,200 | 8,000 / 16,000 / 26,000 |
+| Lower half | 9,900 to 11,900 | 7,000 to 8,900 | 23,500 to 32,200 | 15,100 to 20,000 | the same |
+| Whole road | 24,500 to 34,000 | 17,400 to 26,200 | 55,800 to 65,500 | 36,900 to 45,600 | 17,000 / 34,000 / 54,000 |
+| One lap | 5,300 to 8,600 | 2,600 to 6,900 | 14,300 to 16,700 | 8,500 to 11,500 | 2,500 / 5,000 / 8,500 |
+| Three laps | 16,100 to 25,800 | 7,900 to 20,400 | 42,700 to 50,800 | 23,000 to 36,100 | 8,000 / 16,000 / 26,000 |
 
-- **Haruna:** close to today. The lower half pays careful drivers about 20 % less.
-- **Snow:** about the same on the upper half. The careful robot gets 10 to 30 % less on the lower half and up to 20 % less on the whole road. On the circuit it is up to half less for some cars.
-- **The cars are further apart on the circuit.** Best against worst car, careful, one lap: 1.39 now against 1.17 before, three laps 1.63 against 1.19. The reason is the grass: some cars run wide for longer, and their multiplier falls. A first version that fell faster made it 1.88, so the fall now starts at zero.
-- **Medal goals and coins:** today's numbers are a usable start. They are set for good in step D, after the owner has driven. The tests with fixed goals are the medal tests in `tests/run.test.mjs` and `tests/ring.test.mjs`. If a goal changes, those lines change with the owner's yes, and are never loosened just to pass.
+- **15 seconds make x5 rare.** The careful robot reached between x2.4 and x4.4, never x5. Only long chains over several corners get there. All points are about a third lower than today.
+- **So the medal goals go down with them.** With these start values the robots win almost the same medals as today, dry and on snow:
+
+| Run | Bronze | Silver | Gold |
+|---|---|---|---|
+| Upper half | 5,500 | 11,000 | 18,000 |
+| Lower half | 5,000 | 10,000 | 15,000 |
+| Whole road | 11,000 | 22,500 | 35,000 |
+| One lap | 1,500 | 3,000 | 6,500 |
+| Three laps | 5,000 | 10,000 | 17,500 |
+| One lap, snow | 1,200 | 2,500 | 4,200 |
+| Three laps, snow | 3,600 | 7,500 | 13,000 |
+
+  Snow on Haruna stays at 1.7 times the dry goals.
+- **Coins:** one for every 45 points instead of 60, in free drive for every 75 instead of 100. A run then pays about what it pays today.
+- All of these are set for good in step D, after the owner has driven. The tests with fixed goals are the medal tests in `tests/run.test.mjs` and `tests/ring.test.mjs`. Those lines change together with the goals, with the owner's yes, and are never loosened just to pass.
+- **The cars are further apart on the circuit.** Best against worst car, careful, one lap: 1.36 now against 1.17 before, three laps 1.57 against 1.19. The reason is the grass: some cars run wide for longer, and their multiplier falls. A first version that fell faster made it 1.88, so the fall now starts at zero.
 - **What the robot cannot tell:** it never made a snap on a road and hardly any kisses, and it runs onto the grass far more than a person. Whether these feel right can only be judged by driving.
 
 ## 8. New lists and old results
 
 - **Leaderboard:** the points lists get new names (`upper-v2`, `day2-2026-12-31`), so they start empty. The old rows stay in the database, unseen; only the lists of the day go after a week, as now, and that clean-up has to know both names. Nothing else is deleted: the set-up lines of the server run again and again, and a delete there would wipe new results too.
 - **Old pages:** a page that is still open with the old rules must not send its points to the new lists. The game sends `rules: 2`, and the server refuses points without it. Times are accepted as before.
-- **Is a result possible?** The server follows the saved run with the same `score.js`, ten times a second. It cannot see walls, hits or grass, so it counts the best case: rear always at the wall, a kiss whenever one is allowed, no hits. Plus 5 % and 400 points for the coarser steps. An honest result can never be above that; the most seen without the wall in the count was 93 %.
+- **Is a result possible?** The server follows the saved run with the same `score.js`, ten times a second. It cannot see walls, hits or grass, so it counts the best case: rear always at the wall, a kiss whenever one is allowed, no hits. Plus 5 % and 400 points for the coarser steps. An honest result can never be above that; the most seen without the wall in the count was 84 %.
 - **In the browser:** best time, section times and ghosts stay. The best points start at zero; the old number is kept beside it as `was`. The best single drift starts again too.
-- **Medals won before, open:** *Recommended: players keep them, and a medal that was already won pays no coins a second time.* The other way is to start medals from zero, then everybody can earn the coins again.
+- **Medals won before stay.** They are saved as medals before the old points are set to zero. A medal that was already won pays no coins a second time.
 
-## 9. Tests
+## 9. The player you race stays
+
+From the owner's first note: "When i select someone at leaderboard it should stay unless i change it to someone else or myself." Built in step D.
+
+**Today:** "Race" on the leaderboard loads that player's ghost. "Start again" keeps it, but going back to the menu forgets it.
+
+**Then:**
+
+- The chosen player stays, also after the menu, another map and a new visit.
+- Each list remembers its own, because a ghost fits only its road, season and tune. The run of the day forgets it when the day is over.
+- The menu shows "Racing: Emo" with a button "Myself". On the leaderboard the chosen player is marked, and "Myself" stands above the list.
+- The browser saves only the number and the name (`rival-<list>`). The ghost is fetched before the start, so it is always that player's best run. It is not saved, it would take too much room.
+- Only the ten best keep their ghost on the server. If the player has fallen out of them, or there is no internet, the game says so in one line and you race your own ghost. Without internet the choice stays saved for next time.
+- Choosing somebody for a points list starts again with the new lists of section 8.
+
+## 10. Tests
 
 New rules are tested in `tests/score.test.mjs`, without graphics:
 
-1. Multiplier: 1.00 to 5.00 in 8 s, never above 5.00, never below 1.00, 1.00 again after a bank.
+1. Multiplier: 1.00 to 5.00 in 15 s, never above 5.00, never below 1.00, 1.00 again after a bank.
 2. Off the line it falls faster in the second second than in the first, and climbs on from there.
 3. Each extra comes once, not before its time is over, and the fifth in one chain is worth 20 %.
 4. Rear near the wall pays, the nose near the wall does not, on both sides of the road.
@@ -183,7 +238,9 @@ New rules are tested in `tests/score.test.mjs`, without graphics:
 9. Farming: a minute of swinging left and right on open ground earns at most 20 % more than a minute of steady drift.
 10. Fair cars: careful robot, one lap, best car at most 1.5 times the worst.
 11. Server: every run of the robots is accepted; the same run with three times the best case is refused; old rules are refused; times still work.
-12. Saved bests of today are read, times stay, points start again, nothing breaks on damaged data.
+12. Saved bests of today are read, times and medals stay, points start again, no medal pays coins twice, nothing breaks on damaged data.
+13. Voice: never two lines at once, lost points cut in, no line twice in a row.
+14. Rival: stays after the menu and a new start of the page, each list its own, "Myself" clears it, a missing ghost falls back to your own.
 
 The present tests stay. The ones about points near the rail (`tests/run.test.mjs`) and the bound of the server (`tests/board.test.mjs`) describe the old rules; they get the new numbers, each named in the commit.
 
