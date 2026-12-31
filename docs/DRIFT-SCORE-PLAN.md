@@ -158,10 +158,10 @@ The same announcer as now, in Japanese and English, with the present choice of l
 
 So that she does not talk all the time:
 
-- One line at a time, never one waiting behind another: a cheer that comes late is worse than none.
+- One line at a time. A cheer never waits: late is worse than none. A kiss, a medium hit and a large bank may wait up to 1.2 s for their turn, or the cheers above x5 would leave them no room.
 - Lost points stop whatever she is saying. Otherwise: step, then kiss, then large bank, then the extras.
 - At least 0.6 s of silence between two lines. Today it is 3 s, too long for steps that come every 1.3 s up to x5 and every 2.5 s after it.
-- Steps and kisses speak whenever she is free. Up to x5 the steps come faster than a line and its silence, so about every second one is heard. Switch, snap and flow only about every third time.
+- Steps speak whenever she is free. Up to x5 the steps come faster than a line and its silence, so about every second one is heard. Switch, snap and flow only about every third time.
 - Never the same line twice in a row.
 - **Size:** about 0.5 MB more for the one language a player has chosen. Only that one is loaded.
 
