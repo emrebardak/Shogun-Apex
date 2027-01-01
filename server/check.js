@@ -12,12 +12,12 @@ export function check(q, now = Date.now()) { // the row to save, or a text: why 
   if (abs(at(0, 2) - R.from) > 12 || abs(at(n - 1, 2) - R.to) > 12) return 'result'; // k: 0 x, 1 z, 2 metres along the road, 3 where the nose points, 5 speed
   let way = 0, jumps = 0;
   // The most points this run can give. Walls, hits and grass are not in it, so everything unknown counts for the player: the rear is always at the wall, the best extra comes whenever one is allowed, nothing is ever lost, and a chain holds a little longer than in the game, because ten moments a second do not show exactly when a slide ends
-  const score = newScore(), c = { b: 0, v: 0, spun: 0, touch: 0, grass: 0, tail: 0, kerb: road.loop }, EXTRA = max(SCORE.switch, SCORE.snap, SCORE.kiss, SCORE.flow); let wait = 0; score.pause = Infinity; /* its own extras are off */ const wrap = a => atan2(sin(a), cos(a));
+  const score = newScore(), c = { b: 0, v: 0, spun: 0, touch: 0, grass: 0, tail: 0, kerb: road.loop }, EXTRA = max(SCORE.switch, SCORE.snap, SCORE.kiss, SCORE.flow); let wait = 0; score.pause = Infinity; /* its own extras are off */ const slide = a => { const b = abs(atan2(sin(a), cos(a))); return b < 2.4 ? b : 0; };
   for (let i = 0; i < n; i++) {
     const x = at(i, 0), z = at(i, 1), s = at(i, 2), v = at(i, 5), m = road.line.length, u = s / road.step, k = floor(u), g = u - k, p = road.line[road.loop ? (k % m + m) % m : max(0, min(m - 1, k))], o = road.line[road.loop ? ((k + 1) % m + m) % m : max(0, min(m - 1, k + 1))];
     if (abs(v) > FAST || hypot(x - p[0] - (o[0] - p[0]) * g, z - p[1] - (o[1] - p[1]) * g) > WIDE) return 'result'; if (!i) continue;
     const dx = x - at(i - 1, 0), dz = z - at(i - 1, 1), far = hypot(dx, dz), ds = s - at(i - 1, 2); if (far > FAST * dt + 0.5) { if (far > WIDE || abs(ds) > FAST * dt + 5) return 'result'; jumps++; finish(score); continue; } // R puts the car back on the road
-    way += far; const to = atan2(dx, dz); c.b = far > 0.3 ? max(...[i - 1, i].map(j => abs(wrap(at(j, 3) - to))).filter(b => b < 2.4), 0) : 0; if (c.b) c.b += 0.03; c.v = far / dt * 1.03; runScore(score, c, dt, 0, s);
+    way += far; if (race) continue; const to = atan2(dx, dz); c.b = far > 0.3 ? max(slide(at(i - 1, 3) - to), slide(at(i, 3) - to)) : 0; if (c.b) c.b += 0.03; c.v = far / dt * 1.03; runScore(score, c, dt, 0, s);
     wait -= dt; if (score.chain) { if (score.link < SCORE.link) score.link += dt / 4; if (wait <= 1e-6) { score.chain += EXTRA; wait = SCORE.pause; } }
   }
   if (jumps > 100 || way < (R.to - R.from) * 0.75) return 'result'; finish(score);
