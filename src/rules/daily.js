@@ -6,6 +6,7 @@ export const until = (now = Date.now()) => new Date((Math.floor(now / 864e5) + 1
 export const accepted = (day, now = Date.now()) => day === today(now) || day === today(now - 36e5); // a run may begin before midnight and end after it
 export const dayBoard = day => HEAD + day, isDayBoard = v => typeof v === 'string' && v.startsWith(HEAD) && NAME.test(v.slice(HEAD.length));
 export function daily(day) {
+  const cars = CARS.filter(k => !(CAR[k].from > day)); // a new car joins on its day (from), so it does not change the car of a running one
   const n = Math.floor(Date.parse(day) / 864e5), [map, run, name] = ROADS[n % 3], theme = (Math.imul(n, 2654435761) >>> 0) % 6; // the car moves on by one or two each day, so it is never the same twice in a row
-  return { day, map, run, name, kind: CARS[(n + Math.floor(n / 3)) % CARS.length], snow: theme > 2, sky: SKIES[theme % 3] };
+  return { day, map, run, name, kind: cars[(n + Math.floor(n / 3)) % cars.length], snow: theme > 2, sky: SKIES[theme % 3] };
 }
