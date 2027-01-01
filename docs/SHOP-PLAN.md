@@ -121,11 +121,11 @@ The owner's rules, 2027-01-01. A try is used up at the start.
 | 1 to 3 | free |
 | 4 | 100 coins |
 | 5 | 200 coins |
-| 6 and every one after it | one ad |
+| 6 and every one after it | one ad. Until there are ads: no sixth try |
 
 - For real money: tries without a limit, for a week, for a month, or paid once and for ever.
 - The reward stays as it is today, 200 coins once a day, until the owner says something else. A bonus for the three best of the day was proposed and not answered.
-- Still open: the prices in real money, and what stands in place of the ad until there are ads (proposal: no sixth try).
+- Still open: the prices in real money. Building waits until the owner says so.
 - The limit has to be counted on the server. In the browser alone it is gone after clearing the data, and a new browser is a new player without accounts, so it can be made harder to get around, not impossible.
 - Ads need a provider, the consent of players in many countries, and the licences of section 6. So first the three tries and coins, the ad later. An ad before the start fits the rule "no ads during a drive".
 
