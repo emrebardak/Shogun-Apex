@@ -8,7 +8,7 @@ Written on 2026-12-30. Each step ends with something the owner can drive, and th
 |---|---|---|
 | 1 | Run of the day, share picture | built on 2026-12-30 |
 | 2 | Coins, power system | after step 1 |
-| 3 | Cosmetics | after step 2 |
+| 3 | Cosmetics | planned in [COSMETICS-PLAN.md](COSMETICS-PLAN.md) |
 | Later | Engines, new garages | engines: online since 2027-01-01. Garages: noted |
 | Last | Real money | needs the phone app or player accounts |
 
@@ -83,6 +83,8 @@ Five for each car, three steps each: **Street 300, Sport 900, Race 2,500** coins
 - The server allows 95 m/s. The fastest tuned car has to stay below that.
 
 ## 4. Step 3: cosmetics, for coins
+
+In detail: [COSMETICS-PLAN.md](COSMETICS-PLAN.md). Every cosmetic fits every car, by the owner's wish. Where the two differ, that one is right.
 
 1. Colours of the smoke and of the flames
 2. Paint: matte, metallic, two colours

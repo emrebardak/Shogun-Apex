@@ -28,7 +28,7 @@ In `CAR` in `src/drift/cars.js`, before `brz`. The comments at the top of the fi
 - `pipes`: where the exhaust ends, x, y, z. Flames come out there.
 - `spec`: guess first, step 3 prints the measured values.
 - `feel`: start near 1 (`max` near 0) and stay between the values of the other cars. The car should differ from them in one clear way.
-- `without`: parts that make no sense on it. A pickup has `['wheels', 'spoiler', 'front', 'brakes']`.
+- `without`: parts that make no sense on it. A pickup has `['wheels', 'spoiler', 'brakes']`.
 
 In `FIT` in `tools/car-kit.mjs`, where added parts sit:
 
