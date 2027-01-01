@@ -1,6 +1,6 @@
 // The drift, driven by a script that only has on/off keys like a keyboard. Run: node --test tests/drift.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs'; import { newDrift, runDrift, tuned, TUNE, gearsOf, wheelKmh } from '../src/drift/drift.js'; import { newEngine, turnEngine } from '../src/drift/sound.js'; import { EngineVoice, CARS } from '../src/drift/engine-voice.js'; import { CAR } from '../src/drift/cars.js'; import { newScore, runScore, LINK } from '../src/drift/score.js';  
+import { readFileSync } from 'node:fs'; import { newDrift, runDrift, tuned, TUNE, gearsOf, wheelKmh } from '../src/drift/drift.js'; import { newEngine, turnEngine } from '../src/drift/sound.js'; import { EngineVoice, CARS } from '../src/drift/engine-voice.js'; import { CAR } from '../src/drift/cars.js';  
 
 const DEG = 180 / Math.PI, OFF = { gas: 0, brake: 0, steer: 0, hand: false };
 // Drives for some seconds. plan(t) gives the keys, see(car, t) looks at every picture
@@ -133,13 +133,6 @@ test('the sound: clean, louder on gas, a limiter that beats, a turbo that blows 
 });
 test('the boost gauge rises on gas and drops when the gas is lifted', () => {
   const e = newEngine(), c = drive(at(0), 4, () => ({ gas: 1 }), c => turnEngine(e, c, 1, 1 / 60)); assert.ok(e.boost > 0.5 && e.boost <= 1, `${e.boost}`); drive(c, 0.5, () => ({}), c => turnEngine(e, c, 0, 1 / 60)); assert.ok(e.boost < 0.05, `${e.boost}`);
-});
-test('points: more for angle and speed, times up to 5, a short break keeps the chain and a long one banks it', () => {
-  const run = (p, deg, kmh, seconds) => { let banked = 0; for (let i = 0; i < Math.round(seconds * 60); i++) banked += runScore(p, { b: deg / DEG, v: kmh / 3.6 }, 1 / 60); return banked; }, one = (deg, kmh) => { const p = newScore(); run(p, deg, kmh, 1); return p.chain; };
-  assert.equal(one(9, 80), 0); assert.equal(one(40, 28), 0); assert.ok(one(40, 80) > one(20, 80) && one(40, 80) > one(40, 50)); assert.equal(one(30, 80), one(-30, 80)); assert.ok(Math.abs(one(55, 150) - 340) < 0.01);
-  const p = newScore(1e9); run(p, 30, 60, 3); assert.equal(p.times, 2); const open = p.chain; assert.equal(run(p, 0, 60, LINK - 0.2), 0); assert.equal(p.chain, open); run(p, -30, 60, 9); assert.equal(p.times, 5); const all = Math.round(p.chain) * 5;
-  assert.equal(run(p, 0, 60, LINK + 1), 1); assert.deepEqual([p.total, p.won, p.chain, p.times, p.best], [all, all, 0, 1, 1e9]);
-  run(p, 40, 60, 2); assert.equal(runScore(p, { b: 1, v: 15, spun: 1 }, 1 / 60), -1); assert.deepEqual([p.total, p.chain], [all, 0]); assert.equal(runScore(p, { b: 1, v: 15, spun: 1 }, 1 / 60), 0);
 });
 test('all cars drift: they start, hold, end and never break, and the Suzume is exactly what the sliders say', () => {
   const plain = tuned('ae86'); for (const k in TUNE) assert.equal(plain[k], TUNE[k]);

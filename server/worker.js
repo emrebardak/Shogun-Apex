@@ -1,10 +1,11 @@
 // The leaderboard, on Cloudflare Workers with a D1 database (env.DB). Everything else of the site is a plain file and never comes here.
 //   GET  /api/top?board=full-snow-grip   the ten best, and with the header x-player the player's own place
-//        ?board=day-2026-12-30          the same for the run of that day
+//        ?board=day2-2026-12-30         the same for the run of that day
 //   GET  /api/ghost?id=12                the run of one of the ten
-//   POST /api/score                      { key, name, run, snow, race, kind, score, ghost, day } day: only for the run of the day, it is saved on both boards
+//   POST /api/score                      { key, name, run, snow, race, kind, score, rules, ghost, day } rules: RULES in src/rules/board.js, points are refused without it. day: only for the run of the day, it is saved on both boards
 //   POST /api/me                         { key, name } a new name, or { key, gone: true } takes all results of the player away
 //   POST /api/owner                      { owner } lists the newest, { owner, gone: id } takes everything of that player away
+// Lists of points from before 2027 (upper, day-2026-12-30) are still in the database, but nobody can ask for them: the points were counted in another way.
 // key: a random text that only the player's browser knows. OWNER_KEY: a secret of the site; without it nothing can be saved.
 import { check, named, BOARDS } from './check.js'; import { dayBoard, isDayBoard, today } from '../src/rules/daily.js';
 const TEN = 10, MOST = 340000, DAILY = 150, KEY = /^[0-9a-f]{32}$/; // MOST: letters of the largest message. DAILY: messages a day from one connection, phones of one company can share it
@@ -40,7 +41,7 @@ const DO = {
     if (typeof q.key !== 'string' || !KEY.test(q.key)) return no('key'); const r = check(q); if (typeof r === 'string') return no(r); if (!await allowed(req, env)) return no('often', 429); const player = await hash(q.key);
     const boards = r.day ? [r.board, dayBoard(r.day)] : [r.board]; for (const board of boards) await env.DB.prepare('INSERT INTO scores (board, player, name, kind, value, time, score, ghost, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) ON CONFLICT (board, player) DO UPDATE SET kind = excluded.kind, value = excluded.value, time = excluded.time, score = excluded.score, ghost = excluded.ghost, at = excluded.at WHERE excluded.value > scores.value').bind(board, player, r.name, r.kind, r.value, r.time, r.score, r.ghost, Date.now()).run();
     await env.DB.prepare('UPDATE scores SET name = ?1 WHERE player = ?2 AND name <> ?1').bind(r.name, player).run(); for (const board of boards) await trim(env, board);
-    if (r.day) await env.DB.prepare("DELETE FROM scores WHERE board >= 'day-' AND board < ?1").bind(dayBoard(today(Date.now() - 7 * 864e5))).run(); /* lists of the day are kept for a week */ return say({ me: await mine(env, boards.at(-1), player) });
+    if (r.day) await env.DB.prepare("DELETE FROM scores WHERE board >= 'day-' AND board < 'day-' || ?1 OR board >= 'day2-' AND board < 'day2-' || ?1").bind(today(Date.now() - 7 * 864e5)).run(); /* lists of the day are kept for a week, also those from before 2027 */ return say({ me: await mine(env, boards.at(-1), player) });
   },
   async 'POST me'(req, env, url, q) {
     if (typeof q.key !== 'string' || !KEY.test(q.key)) return no('key'); const name = named(q.name); if (q.gone !== true && !name) return no('name'); if (!await allowed(req, env)) return no('often', 429); const player = await hash(q.key);

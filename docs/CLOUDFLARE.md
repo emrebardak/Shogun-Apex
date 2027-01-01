@@ -21,6 +21,7 @@ Names of menus can change a little. Passwords and keys are typed by the owner on
 
 - `/owner.html` on the site shows the 200 newest results and deletes a player with all results. It asks for the owner key.
 - A new owner key works at once. It also makes the counters of the day start again.
+- After a change of the points that makes old results unfair: one more for `RULES` in `src/rules/board.js`. All lists of points start empty under a new name, the old rows stay in the database.
 - After a change of a road or of the runs: `node tools/bake-board.mjs`, or the server refuses real results. `tests/board.test.mjs` notices.
 
 ## Free limits, read on 2026-12-29

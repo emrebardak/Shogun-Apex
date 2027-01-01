@@ -208,7 +208,7 @@ export async function makeGame({ view, road, world, air, look, fps }) { // fps: 
     noteFor -= dt; const words = noteFor > 0 ? note : hint < HINTS.length && state === 'drive' && !c.race ? touch.say(HINTS[hint][0]) : ''; say.hidden = !words || state !== 'drive'; put(say, words);
     view.focus(spot); world.update(camera, dt); air.update(camera.position, state === 'menu' ? atan2(aim.x - camera.position.x, aim.z - camera.position.z) : c.h, 0, max(dt, 1e-4)); view.render(time);
   }
-  try { for (const k of Object.keys(localStorage)) if (k.startsWith('touge-rival-day-') && !k.endsWith(today())) localStorage.removeItem(k); } catch {} // the list of that day is over
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('touge-rival-day') && !k.endsWith(today())) localStorage.removeItem(k); } catch {} // the list of that day is over
   // Points from before the new rules: their medals stay, the points start again. Once for each map, and before the coins below look at the medals
   if (!city && !kept('renewed' + MAP)) { for (const [k] of CARS) for (const r of Object.keys(GOALS)) for (const snow of [false, true]) for (const up of ['', '-tuned']) { const name = `run-${r}-${k}${snow ? '-snow' : ''}${up}`, b = renew(saved(name), r, snow); if (b) keep(name, JSON.stringify(b)); } keep('renewed' + MAP, 'yes'); }
   // Medals from before there were coins are paid once for each map

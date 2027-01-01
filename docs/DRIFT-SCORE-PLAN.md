@@ -1,6 +1,6 @@
 # New drift points: plan
 
-Written on 2026-12-31 from the owner's notes and answers, changed the same day after their first reading. Step A is done: the sounds are chosen. Step B is built since 2027-01-01, to try on the city test page. Step C is built the same day and waits for the owner's eyes and ears: the display is `src/drift/points-hud.js`, who speaks when is `src/drift/cheer.js`, first only on `tools/score.html`. Step D is in the game since the same day, on the owner's computer, with the start goals of section 7; they are set for good after the owner has driven. **D and E go online together:** until E the leaderboard (`server/check.js`) still checks with the old rules and would mix old and new points in one list. Each step ends with something the owner can try, and the next step waits for a yes.
+Written on 2026-12-31 from the owner's notes and answers, changed the same day after their first reading. Step A is done: the sounds are chosen. Step B is built since 2027-01-01, to try on the city test page. Step C is built the same day and waits for the owner's eyes and ears: the display is `src/drift/points-hud.js`, who speaks when is `src/drift/cheer.js`, first only on `tools/score.html`. Step D is in the game since the same day, on the owner's computer, with the start goals of section 7; they are set for good after the owner has driven. Step E is built since 2027-01-01 too, and D and E go online together. Each step ends with something the owner can try, and the next step waits for a yes.
 
 **In short:** points come from speed, angle and how close the **rear** is to the wall. A multiplier climbs smoothly while the drift goes on: x5 after 10 seconds, x10 after 35. Small extras reward direction changes, a quick angle, a light wall touch and speed. A light hit is a bonus, a medium hit costs multiplier, a hard crash or a spin costs the open points. Every event has its own small pixel animation, most have a sound or a spoken line, and the owner sees and hears all of them on a review page before anything goes into the game.
 
@@ -94,9 +94,9 @@ Timers, crash or spin, medium hit, wall contact and kiss, falling multiplier, po
 
 ## 3. How it is built
 
-- **`src/drift/points.js`** holds all rules. Until step D only the city test page uses it, so the game could be put online at any time; then it takes the place of `score.js`. No graphics, no sound, no map. The field names stay (`chain`, `times`, `link`, `total`, `best`, `won`), so everything that reads them goes on working. `SCORE` holds the numbers of section 2.
+- **`src/drift/points.js`** holds all rules. It took the place of `score.js`, which is gone since step E. No graphics, no sound, no map. The field names stay (`chain`, `times`, `link`, `total`, `best`, `won`), so everything that reads them goes on working. `SCORE` holds the numbers of section 2.
 - **`p.news`** is a list of what just happened: `switch`, `snap`, `kiss`, `flow`, `step` (every 0.5 of the multiplier), `fall`, `back`, `medium`, `bank`, `lost`, each with its points and its side. The display and the sounds read it and empty it. The display draws only every second or third picture, so events have to wait in a list and not be a flag.
-- **`border()` and `walls()` in `src/game/run.js`** add `c.tail`: metres between the rear and the wall, 9 when it does not point there. In the city the direction comes from the foot point that `city.wall` returns. `points()` there gets smaller, because grass, touch and hits move into `score.js`.
+- **`border()` and `walls()` in `src/game/run.js`** add `c.tail`: metres between the rear and the wall, 9 when it does not point there. In the city the direction comes from the foot point that `city.wall` returns. `points()` there gets smaller, because grass, touch and hits moved into `points.js`.
 - **`server/check.js`** uses the same file, see section 8.
 
 ## 4. Animations
@@ -220,9 +220,9 @@ A robot drove every run with all six cars, with the old and the new rules at the
 
 ## 8. New lists and old results
 
-- **Leaderboard:** the points lists get new names (`upper-v2`, `day2-2026-12-31`), so they start empty. The old rows stay in the database, unseen; only the lists of the day go after a week, as now, and that clean-up has to know both names. Nothing else is deleted: the set-up lines of the server run again and again, and a delete there would wipe new results too.
+- **Leaderboard:** the points lists get new names (`upper-v2`, `day2-2026-12-31`), so they start empty. The 2 is `RULES` in `src/rules/board.js`: one more there, and all lists of points start again. The old rows stay in the database, unseen; only the lists of the day go after a week, as now, and that clean-up has to know both names. Nothing else is deleted: the set-up lines of the server run again and again, and a delete there would wipe new results too.
 - **Old pages:** a page that is still open with the old rules must not send its points to the new lists. The game sends `rules: 2`, and the server refuses points without it. Times are accepted as before.
-- **Is a result possible?** The server follows the saved run with the same `score.js`, ten times a second. It cannot see walls, hits or grass, so it counts the best case: rear always at the wall, a kiss whenever one is allowed, no hits. Plus 5 % and 400 points for the coarser steps. An honest result can never be above that; the most seen without the wall in the count was 80 %.
+- **Is a result possible?** The server follows the saved run with the same `points.js`, ten times a second. It cannot see walls, hits or grass, so it counts the best case: rear always at the wall, 150 points every 6 s for the best extra, no hits, and chains that hold half a second longer. Plus 5 % and 400 points for the coarser steps. Checked with 139 robot runs that were counted as perfect, always at the wall and never a hit: the highest reached 83 % of it. An honest result can never be above that; the most seen without the wall in the count was 80 %.
 - **In the browser:** best time, section times and ghosts stay. The best points start at zero; the old number is kept beside it as `was`. The best single drift starts again too.
 - **Medals won before stay.** They are saved as medals before the old points are set to zero. A medal that was already won pays no coins a second time.
 

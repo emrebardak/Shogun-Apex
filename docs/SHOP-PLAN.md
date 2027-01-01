@@ -37,7 +37,7 @@ Written on 2026-12-30. Each step ends with something the owner can drive, and th
 - Roads: upper half, lower half and three laps. Not the whole road (five minutes) and not one lap (it is short).
 - A button in the main menu opens its screen: what is driven today, today's list, and Start. If the road is on the other map, the page loads that map first.
 - The player's own car, run, season and sky come back afterwards. The map stays.
-- The list is a normal board called `day-2026-12-30`. The server checks the run as always, and also that road, car and season are those of the day. For one hour after midnight the day before is still accepted, for a run that began in time. Lists older than a week are deleted.
+- The list is a normal board called `day2-2026-12-30` (`day-` until the new drift points). The server checks the run as always, and also that road, car and season are those of the day. For one hour after midnight the day before is still accepted, for a run that began in time. Lists older than a week are deleted.
 - A run of the day is also a normal run: it counts for own bests, medals and the normal leaderboard.
 
 ### Share picture
@@ -94,7 +94,7 @@ Everybody's own car is drawn with all of it. Ghosts of other players keep plain 
 
 ## 5. Later
 
-- **A new point system for drifts.** Planned in [DRIFT-SCORE-PLAN.md](DRIFT-SCORE-PLAN.md) since 2026-12-31, not built yet. How it works now: `src/drift/score.js` and section 9 of [PLAN.md](PLAN.md). What hangs on it: medal goals (`GOALS`, `COLD` in `src/game/run.js`), coins (`earn` in `src/game/shop.js`), the check of the server and the points already on the leaderboard.
+- **A new point system for drifts.** Built on 2027-01-01, see [DRIFT-SCORE-PLAN.md](DRIFT-SCORE-PLAN.md) and `src/drift/points.js`. What hangs on it: medal goals (`GOALS`, `COLD` in `src/game/run.js`), coins (`earn` in `src/game/shop.js`), the check of the server and the points already on the leaderboard.
 
 - **Engines:** small high-revving, rotary, straight six turbo, V8. Different in sound, rev limit and character, not stronger.
 - **Garages:** neon rooftop above the city, mountain cabin in the snow, old harbour hall, underground car park. The Japanese garage stays free.

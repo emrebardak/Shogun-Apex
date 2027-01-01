@@ -1,4 +1,4 @@
-// The new drift points, as in section 2 of docs/DRIFT-SCORE-PLAN.md. No graphics, no sound and no map in here. They took the place of score.js, which only the server still uses, until step E
+// The new drift points, as in section 2 of docs/DRIFT-SCORE-PLAN.md. No graphics, no sound and no map in here. The server checks results with the same file (server/check.js)
 const { min, max, abs, sign, floor, round } = Math, clamp = (v, a, b) => max(a, min(b, v)), DEG = 57.2958;
 export const SCORE = { // the city test page has a slider for each
   base: 100, slow: 29, least: 10, full: 120, wide: 50, // points each second, km/h and degrees where a drift begins, km/h and degrees that give the most
