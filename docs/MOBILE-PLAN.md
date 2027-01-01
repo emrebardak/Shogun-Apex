@@ -88,7 +88,7 @@ First measure on a real phone in M2, then change, then measure again.
 
 ## 7. Open questions for the owner
 
-1. Is Capacitor what was meant?
+1. Is Capacitor what was meant by "connector", or a game controller (gamepad)? A controller would be a small job of its own in `src/drift/keys.js`.
 2. Android first? It is free to try and works on the present computer.
 3. Is there a Mac somewhere?
 
