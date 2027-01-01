@@ -112,6 +112,14 @@ Everybody's own car is drawn with all of it. Ghosts of other players keep plain 
   The owner saw names, power and prices on 2027-01-01 and had them put online. It multiplies with the parts: a Suzume with the Suzaku and all parts has 227 PS in place of 130. That car drifts much wider, a circle of 72 m radius in place of 32 m. With the grip tune no car goes faster than 322 km/h (`FASTEST`), because the leaderboard refuses more. A car with an engine counts as tuned: a + on the leaderboard, and not in the run of the day.
 - **Garages:** neon rooftop above the city, mountain cabin in the snow, old harbour hall, underground car park. The Japanese garage stays free.
 
+### Run of the day with a limit (the owner's idea of 2027-01-01, only noted, not built)
+
+- Three tries a day for each player. Who wants more pays with coins or watches an ad before the start.
+- It should pay extra coins. Today it pays 200, once a day, on top of the coins for driving.
+- To decide before building: the price of another try; whether the 200 get more, or a good place pays too; whether a try counts from the start or only when it is finished (proposal: from the start, or everybody starts again before the finish line).
+- The limit has to be counted on the server. In the browser alone it is gone after clearing the data, and a new browser is a new player without accounts, so it can be made harder to get around, not impossible.
+- Ads need a provider, the consent of players in many countries, and the licences of section 6. So first the three tries and coins, the ad later. An ad before the start fits the rule "no ads during a drive".
+
 ## 6. Last: real money
 
 - Two things for sale: **coin packs** and the **coin multiplier**.
