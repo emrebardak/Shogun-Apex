@@ -1,7 +1,7 @@
 // The run on the real road: the car never leaves it, every run can be finished, points and bests follow the plan.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { makeRoad } from '../src/rules/road.js'; import { newDrift, runDrift, tuned } from '../src/drift/drift.js'; import { CAR } from '../src/drift/cars.js'; import { newScore } from '../src/drift/score.js';
-import { RUNS, HARD, allowed, border, points, newRun, runRun, better, follow, medalOf, worth } from '../src/game/run.js';
+import { makeRoad } from '../src/rules/road.js'; import { newDrift, runDrift, tuned } from '../src/drift/drift.js'; import { CAR } from '../src/drift/cars.js'; import { newScore, runScore } from '../src/drift/points.js';
+import { RUNS, HARD, allowed, border, newRun, runRun, better, renew, follow, medalOf, worth } from '../src/game/run.js';
 import { turned } from '../src/ui/map.js';
 const json = f => JSON.parse(fs.readFileSync(new URL('../data/' + f, import.meta.url))), road = makeRoad(json('road.json'), json('heights.json'));
 const put = (s, d = 0, turn = 0, v = 0, kind = 'ae86') => { const p = road.point(s, d), t = road.dir(s), c = newDrift(p[0], p[2], Math.atan2(t[0], t[1]) + turn, v, kind); c.s = s; c.d = d; return c; };
@@ -27,20 +27,19 @@ test('a brush along the rail in every bend is never a crash', () => {
   for (let s = 100; s < 7690; s += 7) for (const side of [1, -1]) { const h = road.halfAt(s) - 0.92, c = put(s, side * (h - 0.02), side * 0.05, 24); let hard = 0; for (let i = 0; i < 4; i++) { runDrift(c, { gas: 1, brake: 0, steer: 0, hand: false }, 1 / 60); hard = Math.max(hard, border(c, road, 1 / 60)); } assert.ok(hard < HARD, `${hard} at ${s}, ${side}`); }
 });
 test('the row of parked cars is solid', () => { for (const [s, d] of [[46, 9], [40, 7.5], [53, 11]]) { const q = allowed(road, s, d, 1); assert.ok(q.s <= 38 || q.s >= 55 || q.d <= 5.9 || q.d >= 12.6, `${q.s} ${q.d}`); } assert.deepEqual(allowed(road, 46, 20, 1), { s: 46, d: 20 }); });
-test('points: more beside the rail, a hard hit loses only the open chain', () => {
-  const c = { b: 0.6, v: 20, spun: 0, touch: 0, gap: 3 }, run = gap => { const p = newScore(); for (let i = 0; i < 60; i++) points(p, { ...c, gap }, 0, 1 / 60); return p; };
-  const far = run(3).chain; assert.ok(Math.abs(run(0.8).chain / far - 1.5) < 1e-6); assert.ok(Math.abs(run(0.2).chain / far - 2) < 1e-6);
-  const p = run(3); p.total = 500; assert.equal(points(p, c, HARD + 1, 1 / 60), -1); assert.equal(p.chain, 0); assert.equal(p.total, 500); const q = run(3); assert.equal(points(q, c, 2, 1 / 60), 0); assert.ok(q.chain > 0);
+test('bests from before the new points: the medal and the time stay, the points start again, and no medal pays twice', () => {
+  const old = { time: 200, score: 16500, splits: { 0: 90 } }, b = renew(old, 'upper', false); assert.deepEqual(b, { time: 200, score: 0, was: 16500, medal: 1, splits: { 0: 90 } }); assert.equal(renew(old, 'upper', true).medal, 0, 'snow asked for 1.7 times as much'); assert.equal(renew(old, 'lap', true).medal, 2); assert.ok(!('medal' in renew({ time: 200, score: 7500 }, 'upper', false)), 'the lower new goals give nothing for old points');
+  const next = better(b, { time: 210, splits: {} }, 900).best; assert.equal(next.medal, 1); assert.equal(next.was, 16500); assert.equal(next.score, 900); assert.equal(next.time, 200); assert.ok(!('medal' in better({ medal: 7, was: 'x' }, { time: 1, splits: {} }, 5).best)); for (const bad of [null, 5, 'x', {}, { score: 'a' }, { score: NaN }, { time: 9 }]) assert.equal(renew(bad, 'upper', false), null);
 });
 test('bests: only better values replace old ones, broken saved data is ignored', () => {
   const r = { time: 100, splits: { 0: 60, 1: 40 } }; for (const bad of [null, 5, 'x', {}, { time: 'a', splits: 3 }, { time: -1, score: NaN }]) { const b = better(bad, r, 900); assert.ok(b.time && b.score && b.best.time === 100 && b.best.score === 900); }
   const b = better({ time: 90, score: 2000, splits: { 0: 65, 1: 25 } }, r, 900); assert.ok(!b.time && !b.score); assert.deepEqual(b.best, { time: 90, score: 2000, splits: { 0: 60, 1: 25 } }); assert.equal(RUNS.full[2], 7700);
 });
 test('medals: a robot that drifts every bend wins silver or more, one that only follows the road wins none', () => {
-  assert.equal(medalOf('upper', 'ae86', 7999), -1); assert.equal(medalOf('upper', 'ae86', 16000), 1); assert.equal(medalOf('full', 'r34', 54000), 2); assert.equal(medalOf('free', 'r34', 1e6), -1); assert.equal(medalOf('lower', 'brz', 20800), 2); assert.equal(medalOf('upper', 'ae86', undefined), -1);
+  assert.equal(medalOf('upper', 'ae86', 6999), -1); assert.equal(medalOf('upper', 'ae86', 14000), 1); assert.equal(medalOf('lower', 'ae86', 12000), 1); assert.equal(medalOf('full', 'r34', 45000), 2); assert.equal(medalOf('free', 'r34', 1e6), -1); assert.equal(medalOf('lower', 'brz', 14400), 2); assert.equal(medalOf('upper', 'ae86', undefined), -1);
   const TOP = 35 * Math.PI / 180, go = (kind, drifts) => { const r = newRun('upper'), c = put(r.from, 0, 0, 0, kind), p = newScore(); for (let i = 0; i < 60 * 400 && !r.done; i++) { let k = follow(c, road, 26); if (drifts) { const v = Math.max(c.v, 1), q = road.point(c.s + 5 + v * 0.55, 0), rate = Math.atan2(Math.sin(Math.atan2(q[0] - c.x, q[2] - c.z) - c.h), Math.cos(Math.atan2(q[0] - c.x, q[2] - c.z) - c.h)) * 2.2; let bend = 0; for (let a = 4; a < 8 + v * 0.8; a += 4) { const b = road.bendAt(c.s + a); if (Math.abs(b) > Math.abs(bend)) bend = b; }
       if (c.side) { const need = rate * (v * v + 9) / (9.5 * v) * c.side, want = TOP * (1 - Math.sqrt(1 - Math.max(0, Math.min(0.97, need)))), g = c.goal * c.side; k = { gas: 1, brake: +(c.v > 24), hand: false, steer: need < -0.25 || g > want + 0.06 ? -c.side : g < want - 0.05 ? c.side : 0 }; } else if (Math.abs(bend) > 0.012 && c.v > 11 && rate * bend > 0) k = { gas: 1, brake: 0, steer: Math.sign(bend), hand: Math.abs(bend) > 0.02 }; }
-    runDrift(c, k, 1 / 60); points(p, c, border(c, road, 1 / 60), 1 / 60); runRun(r, c, 1 / 60); } assert.ok(r.done); return p.total; };
+    runDrift(c, k, 1 / 60); runScore(p, c, 1 / 60, border(c, road, 1 / 60), c.s); runRun(r, c, 1 / 60); } assert.ok(r.done); return p.total; };
   for (const kind of ['ae86', 'rx7']) { const much = go(kind, true), none = go(kind, false); console.log(kind, 'robot', much, 'calm', none); assert.ok(medalOf('upper', kind, much) >= 1, `${much}`); assert.equal(medalOf('upper', kind, none), -1, `${none}`); }
 });
 test('the small map: ahead is up, and the left side of the road is on the left', () => {

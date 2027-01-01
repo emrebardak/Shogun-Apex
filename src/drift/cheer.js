@@ -1,4 +1,4 @@
-// Which sound and which spoken line an event of the drift points gets, and when she is quiet: section 5 of docs/DRIFT-SCORE-PLAN.md. No sound in here, so tests can use it. Until step D only tools/score.html uses it
+// Which sound and which spoken line an event of the drift points gets, and when she is quiet: section 5 of docs/DRIFT-SCORE-PLAN.md. No sound in here, so tests can use it.
 const LETTERS = ['a', 'b'], UP = Object.fromEntries(Array.from({ length: 18 }, (_, i) => 15 + i * 5).map(k => [`up${k}`, k <= 50 || k === 100 ? LETTERS.map(x => `up${k}${x}`) : [`up${k}`]])), many = (what, n) => [what, Array.from({ length: n }, (_, i) => what + (i + 1))];
 export const LINES = { ...UP, ...Object.fromEntries([many('kiss', 3), many('switch', 3), many('snap', 3), many('flow', 2), many('big', 3), many('bump', 2), many('crash', 3), many('spin', 3)]) };
 export const BIG = 5000, QUIET = 0.6, WAIT = 1.2, APART = 0.12; // points of a large bank; s between two lines, that a kiss, a medium hit or a large bank may wait for its turn, and between two sounds

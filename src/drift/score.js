@@ -1,4 +1,4 @@
-// Drift points, as in section 9 of docs/PLAN.md. No graphics in here. Points near walls and losing them on a hit come with the real road. A spin loses the open chain
+// The old drift points. Only the leaderboard (server/check.js) still counts with them, until step E of docs/DRIFT-SCORE-PLAN.md; the game counts with points.js. No graphics in here. Points near walls and losing them on a hit come with the real road. A spin loses the open chain
 const { min, max, abs, floor } = Math, clamp = (v, a, b) => max(a, min(b, v));
 export const LINK = 1.5; // s to start the next drift of a chain
 const LEAST = 10, SLOWEST = 29, MOST = 5; // degrees, km/h, times

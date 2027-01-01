@@ -1,5 +1,5 @@
 // A run as numbers: the borders of the road, points beside the rail, the clock and the sections. No graphics in here.
-import { KERB } from '../rules/road.js'; import { runScore } from '../drift/score.js'; import { SNOW } from '../drift/drift.js';
+import { KERB } from '../rules/road.js'; import { SNOW } from '../drift/drift.js';
 const { min, max, abs, sin, cos, exp, sqrt, hypot, atan2, PI } = Math, clamp = (v, a, b) => max(a, min(b, v)), wrap = a => atan2(sin(a), cos(a));
 
 const w = s => s; // marks a text for the language test
@@ -9,8 +9,8 @@ export let SECTIONS = [[w('The pass'), 0], [w('The view'), 2600], [w('The hairpi
 export function choose(road) {
   if (road.city) { RUNS = { free: [w('Free drive'), 0, Infinity] }; SECTIONS = road.starts.map(([name, at], i) => [name, i, at]); GOALS = {}; return; } /* the city: nothing but driving. Its sections are the places to start at */
   if (!road.loop) return; const a = road.start, L = road.length; RUNS = { lap: [w('One lap'), a - 2.6, a + L], three: [w('Three laps'), a - 2.6, a + 3 * L], free: [w('Practice'), a - 2.6, Infinity] }; SECTIONS = [[w('Lap 1'), 0], [w('Lap 2'), a + L], [w('Lap 3'), a + 2 * L]];
-  // a robot that only follows the track needs 57 s for one lap from standing; one that drifts every bend gets 20,000 to 25,000 points in three (tests/ring.test.mjs)
-  GOALS = { lap: [2500, 5000, 8500], three: [8000, 16000, 26000] }; COLD = { lap: [2000, 4000, 6500], three: [6000, 12000, 20000] }; CLOCK = [{ lap: [-56, -51, -47.5], three: [-162, -149, -139] }, { lap: [-73, -67, -62.5], three: [-212, -197, -184] }]; } // COLD: on snow. One lap is a third of three: the robot that drifts gets 5,000 to 9,000 points in it
+  // a robot that only follows the track needs 57 s for one lap from standing; one that drifts every bend gets 9,000 to 27,000 points in three (section 7 of docs/DRIFT-SCORE-PLAN.md)
+  GOALS = { lap: [2000, 4000, 8000], three: [6500, 13000, 22000] }; COLD = { lap: [1500, 3000, 5500], three: [4500, 9000, 16500] }; CLOCK = [{ lap: [-56, -51, -47.5], three: [-162, -149, -139] }, { lap: [-73, -67, -62.5], three: [-212, -197, -184] }]; } // COLD: on snow. One lap is a third of three: the robot that drifts gets 3,000 to 9,000 points in it
 export const lapAt = (road, s) => Math.max(0, Math.floor((s - road.start) / road.length));
 export const sectionAt = s => SECTIONS.findLastIndex(([, from]) => s >= from);
 
@@ -58,13 +58,7 @@ export function border(c, road, dt) {
   if (road.loop) { c.gap += KERB; c.grass = road.paved(at.s, at.d) ? 0 : clamp((abs(at.d) - road.trackAt(at.s) - KERB) / 1.2, 0, 1); if (c.grass) c.v -= Math.sign(c.v) * min(max(0, abs(c.v) - 6), c.grass * 7 * dt); if (c.gap < -1.3) c.gap = 9; } c.kerb = !!road.loop; c.tail = (sin(c.a) * t[1] - cos(c.a) * t[0]) * at.d < 0 ? max(0, c.gap) : 9; // on a circuit the kerb is the rail that counts for points; beyond it lies grass, which slows down to walking pace, never to a stop
   return hard;
 }
-export const HARD = 5; // m/s into the border that costs the open chain
-
-// The points of score.js, more of them close to the rail, and none left of the open chain after a hard hit
-export function points(p, c, hard, dt) {
-  if (hard > HARD) return p.chain ? runScore(p, { ...c, spun: 1 }, 0) : 0;
-  const was = p.chain, banked = runScore(p, c, dt), won = p.chain - was; if (c.grass > 0.5 && !banked && won > 0) { p.chain = was; p.near = 1; return banked; } /* beside the track nothing is won, but nothing is lost either */ if (!banked && won > 0 && !c.touch) p.chain += won * ((p.near = c.gap < 0.4 ? 2 : c.gap < 1 ? 1.5 : 1) - 1); else p.near = 1; return banked;
-}
+export const HARD = 5; // m/s into the border that takes the drift away
 
 // The clock: starts when the car moves, and keeps a time for each section
 export const newRun = id => ({ id, from: RUNS[id][1], to: RUNS[id][2], time: 0, on: false, done: false, at: sectionAt(RUNS[id][1]), since: 0, splits: {} });
@@ -78,11 +72,12 @@ export function runRun(r, c, dt, road) { // returns the name of a section that w
 // What is saved for each run and car. old may be anything that was found in the browser
 export function better(old, r, total) {
   const ok = v => Number.isFinite(v) && v > 0, o = old && typeof old === 'object' ? old : {}, s = o.splits && typeof o.splits === 'object' ? o.splits : {}, time = !(ok(o.time) && o.time <= r.time), score = total > (ok(o.score) ? o.score : 0);
-  return { time, score, best: { time: time ? r.time : o.time, score: score ? total : ok(o.score) ? o.score : 0, splits: Object.fromEntries(Object.entries(r.splits).map(([k, v]) => [k, ok(s[k]) ? min(s[k], v) : v]).concat(Object.entries(s).filter(([k, v]) => !(k in r.splits) && ok(v)))) } };
+  const medal = [0, 1, 2].includes(o.medal) && { medal: o.medal }, was = ok(o.was) && { was: o.was }; // from before the new points, see renew
+  return { time, score, best: { ...medal, ...was, time: time ? r.time : o.time, score: score ? total : ok(o.score) ? o.score : 0, splits: Object.fromEntries(Object.entries(r.splits).map(([k, v]) => [k, ok(s[k]) ? min(s[k], v) : v]).concat(Object.entries(s).filter(([k, v]) => !(k in r.splits) && ok(v)))) } };
 }
 
-// Medals, for the points of a finished run. A robot that drifts every bend gets about 30,000 on one half, one that drifts only the sharp ones 16,000 (tests/run.test.mjs). The BRZ type slides less
-export const MEDALS = [w('Bronze'), w('Silver'), w('Gold')]; export let GOALS = { upper: [8000, 16000, 26000], lower: [8000, 16000, 26000], full: [17000, 34000, 54000] }, COLD = null;
+// Medals, for the points of a finished run. What the robots get stands in section 7 of docs/DRIFT-SCORE-PLAN.md. The BRZ type slides less
+export const MEDALS = [w('Bronze'), w('Silver'), w('Gold')]; export let GOALS = { upper: [7000, 14000, 22500], lower: [6000, 12000, 18000], full: [14000, 28000, 45000] }, COLD = null;
 // The grip tune is for the clock on every run, dry and on snow. A robot that uses 60 % of the grip gets silver, with 75 % gold (tests/run.test.mjs, tests/ring.test.mjs)
 export let CLOCK = [{ upper: [-166, -153, -144], lower: [-182, -168, -158], full: [-346, -320, -300] }, { upper: [-218, -202, -190], lower: [-240, -223, -210], full: [-456, -423, -397] }];
 // For the clock less is better, so those goals and what a time is worth are seconds below zero
@@ -94,4 +89,11 @@ export const goalsOf = (id, kind, snow = false, race = false) => race ? CLOCK[+s
 export function follow(c, road, top = 30, race = null) { // race: how it uses the grip tune, m/s2 to the side and for braking
   const p = road.point(min(road.end, c.s + 5 + abs(c.v) * 0.5)), steer = clamp(wrap(atan2(p[0] - c.x, p[2] - c.z) - c.h) * (race ? 4 : 2.4), race ? -1 : -0.68, race ? 1 : 0.68); let v = top; const g = c.snow ? SNOW.snowGrip / 100 : 1, b = c.snow ? SNOW.snowStop / 100 : 1; // below 0.7: never starts a drift
   for (let a = 0; a < (race ? 160 : 70); a += 4) v = min(v, sqrt((race?.side ?? 6.5 * g) / max(1e-4, abs(road.bendAt(min(road.end, c.s + a)))) + 2 * (race?.stop ?? 6 * b) * a)); return { gas: +(c.v < v), brake: +(c.v > v + 1), steer, hand: false };
+}
+
+// The points count in a new way since 2027-01-01, so an old best cannot be compared. The medal it was worth stays, its points start again at zero. old: what was saved for a run with the drift tune
+const OLD = { upper: [8000, 16000, 26000], lower: [8000, 16000, 26000], full: [17000, 34000, 54000], lap: [2500, 5000, 8500], three: [8000, 16000, 26000] }, OLDSNOW = { lap: [2000, 4000, 6500], three: [6000, 12000, 20000] };
+export function renew(old, id, snow) {
+  if (!old || typeof old !== 'object' || !(old.score > 0)) return null; const goals = snow && OLDSNOW[id] || (OLD[id] || []).map(v => v * (snow ? 1.7 : 1)), medal = goals.findLastIndex(v => old.score >= v);
+  return { ...old, score: 0, was: old.score, ...(medal >= 0 && { medal }) };
 }

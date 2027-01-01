@@ -1,6 +1,6 @@
 # New drift points: plan
 
-Written on 2026-12-31 from the owner's notes and answers, changed the same day after their first reading. Step A is done: the sounds are chosen. Step B is built since 2027-01-01, to try on the city test page. Step C is built the same day and waits for the owner's eyes and ears: the display is `src/drift/points-hud.js`, who speaks when is `src/drift/cheer.js`, both only on `tools/score.html`. The game itself still counts the old way. Each step ends with something the owner can try, and the next step waits for a yes.
+Written on 2026-12-31 from the owner's notes and answers, changed the same day after their first reading. Step A is done: the sounds are chosen. Step B is built since 2027-01-01, to try on the city test page. Step C is built the same day and waits for the owner's eyes and ears: the display is `src/drift/points-hud.js`, who speaks when is `src/drift/cheer.js`, first only on `tools/score.html`. Step D is in the game since the same day, on the owner's computer, with the start goals of section 7; they are set for good after the owner has driven. **D and E go online together:** until E the leaderboard (`server/check.js`) still checks with the old rules and would mix old and new points in one list. Each step ends with something the owner can try, and the next step waits for a yes.
 
 **In short:** points come from speed, angle and how close the **rear** is to the wall. A multiplier climbs smoothly while the drift goes on: x5 after 10 seconds, x10 after 35. Small extras reward direction changes, a quick angle, a light wall touch and speed. A light hit is a bonus, a medium hit costs multiplier, a hard crash or a spin costs the open points. Every event has its own small pixel animation, most have a sound or a spoken line, and the owner sees and hears all of them on a review page before anything goes into the game.
 
@@ -148,7 +148,7 @@ Chosen by the owner by ear on 2026-12-31: these sounds, and all 92 voice files a
 
 - The ElevenLabs chat makes them, short and dry, 0.1 to 0.4 s. They come packed in `clicks.bin`, never as single files.
 - Two at the same moment: the more important one plays. Lost before large bank, then x10, then medium hit, then snap. At least 0.12 s between two.
-- The engine and tyres stay louder. The loudness the owner chose stands above.
+- The engine and tyres stay louder. The loudness the owner chose stands above. In the game these sounds follow the slider of the car: at 0.3 they are exactly as loud as the owner chose, and above 0.45 they grow no more.
 
 ### Voice lines
 

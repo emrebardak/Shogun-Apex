@@ -150,12 +150,12 @@ This is not legal advice.
 
 ## 9. Runs and points
 
-The rules agreed in the first plan, as they are built now in `src/game/run.js` and `src/drift/score.js`. New rules are planned in [DRIFT-SCORE-PLAN.md](DRIFT-SCORE-PLAN.md).
+The rules agreed in the first plan, with the new drift points since 2027-01-01: `src/drift/points.js` (rules), `points-hud.js` (display), `cheer.js` (who speaks when), and the whole plan in [DRIFT-SCORE-PLAN.md](DRIFT-SCORE-PLAN.md). The clock, the border and the medals are in `src/game/run.js`.
 
 - Runs: upper half (0.09 to 3.8 km), lower half (3.8 to 7.7 km), whole road, and free drive without a clock. The clock starts when the car moves. Each section has its own time.
-- Points each second: `100 x speed (0.5 to 2) x angle (0.5 to 1.7)`, from 10 degrees and 29 km/h. Multiplier: plus 1 for every 2 seconds of drift, up to x5. 1.5 seconds to connect the next drift.
-- Close to the border: x1.5 under 1 m, x2 under 40 cm, nothing extra while touching it.
-- A hard hit (5 m/s into the border) or a spin loses the open chain, never the banked points. A hit costs up to half of the speed.
+- Points each second: `100 x speed (0.5 to 2) x angle (0.5 to 1.7)`, from 10 degrees and 29 km/h, up to x2 with the **rear** close to the wall (x1.6 at the kerb of the circuit). The multiplier climbs in steps of 0.1: x5 after 10 s of drifting, x10 after 35 s. 1.5 seconds to connect the next drift.
+- Extras for a change of side, a quick angle, a light touch of the wall and speed, with one pause of 6 s for all of them.
+- A hit over 2.5 m/s halves the multiplier. A hard hit (5 m/s) or a spin loses the open points, never the safe ones. A hit costs up to half of the speed.
 - Saved in the browser for each car and run: best time, best points, best time of each section.
 
 Cars: those of `src/drift/cars.js` without `out: true`. The Tsubame BX is out of the game since 2026-12-27; its files stay, and it still drives in the test world. Settings: smoke (light, medium, dense), camera shake (off, low, full), sound on or off, and three volumes: car (with crashes), environment, music.
@@ -184,7 +184,7 @@ Snow does change the grip: `SNOW` in `src/drift/drift.js`, in percent of the asp
 
 Sounds of a hit and of scraping: `hit` and `rub` in `src/sound.js`. Music: `src/music.js`, four songs by DOS-88.
 
-Medals: bronze, silver and gold for the points of each run with each car, 12 in all (`GOALS` in `src/game/run.js`). The targets come from a robot driver, not from people yet: change them when real scores are known. Nothing extra is saved, a medal follows from the best score.
+Medals: bronze, silver and gold for the points of each run with each car, 12 in all (`GOALS` in `src/game/run.js`). The targets come from a robot driver, not from people yet: change them when real scores are known. A medal follows from the best score; only those from before the new points are saved as `medal` (`renew` in `src/game/run.js`).
 
 Sparks, petals and spray from the car: `src/look/bits.js`. When a picture is drawn: `src/look/pace.js`, always the same number of beats of the screen, one more when many pictures come late. The beat is measured over four calls together: until 2026-12-30 it was one gap, a 239 Hz screen was taken for 370 Hz and the game held itself at 49 pictures a second for ever. Then it fell to 60 for most of a drive because one picture in eight was one beat (4 ms) late; now 12% of the time may be lost before it slows down, not 12% of the pictures. `tools/record.html` writes down a real drive, `node tools/record.mjs` shows it.
 
