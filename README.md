@@ -4,6 +4,7 @@ A drift game in 3D pixel art, in the browser, on three maps: a real mountain roa
 
 ```
 npm run dev     # then open http://localhost:8125   (needs Node 22 or newer, nothing to install)
+                # here every start gives you 999,999 coins, so you can try the whole shop. Players never get them
                 # for checking only: http://localhost:8125/tools/debug.html has a mouse camera and a switch for the smoke
                 # the test city: http://localhost:8125/tools/city.html
 npm run bake    # only after changing where things grow: writes data/world.bin

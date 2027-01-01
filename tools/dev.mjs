@@ -11,7 +11,7 @@ createServer(async (q, r) => {
   try {
     if (q.url.startsWith('/record?')) return await note(q, r); if (q.url.startsWith('/api/')) return await api(q, r); const path = decodeURIComponent(new URL(q.url, 'http://x').pathname);
     if (path.includes('..') || !/^\/($|(index|owner)\.html$|(src|assets|lib|data|tools|incoming)\/[\w/.-]+$)/.test(path)) return r.writeHead(404).end(); // only the game itself
-    const data = await readFile(join(root, path === '/' ? 'index.html' : path));
+    const start = /^\/(index\.html)?$/.test(path); let data = await readFile(join(root, start ? 'index.html' : path)); if (start && process.env.COINS !== 'off') data = data.toString().replace('<head>', '<head><script src="/tools/rich.js"></script>'); // plenty of coins, only here. COINS=off: as a real player has them
     r.writeHead(200, { 'content-type': TYPE[extname(path || '.html')] || (path === '/' ? TYPE['.html'] : 'application/octet-stream'), 'cache-control': 'no-cache', ...(path.startsWith('/tools/') ? {} : RULES) /* the same rules as online */ }).end(data);
   } catch (e) { r.writeHead(e.code === 'ENOENT' || e.code === 'EISDIR' ? 404 : 400).end(); }
 }).listen(port, '127.0.0.1', () => console.log(`Shōgun Apex: http://localhost:${port}`));

@@ -9,7 +9,7 @@ Written on 2026-12-30. Each step ends with something the owner can drive, and th
 | 1 | Run of the day, share picture | built on 2026-12-30 |
 | 2 | Coins, power system | after step 1 |
 | 3 | Cosmetics | after step 2 |
-| Later | Engines, new garages | engines: built, not online yet. Garages: noted |
+| Later | Engines, new garages | engines: online since 2027-01-01. Garages: noted |
 | Last | Real money | needs the phone app or player accounts |
 
 ## 1. Decisions
@@ -107,7 +107,7 @@ Everybody's own car is drawn with all of it. Ghosts of other players keep plain 
   | Tengu 40 | flat six, 9,000 | ×1.25 | 6,000 |
   | Suzaku 48 | V10, 9,000 | ×1.30 | 8,000 |
 
-  Power and prices are first values, not driven yet. It multiplies with the parts: a Suzume with the Suzaku and all parts has 227 PS in place of 130. That car drifts much wider, a circle of 72 m radius in place of 32 m. With the grip tune no car goes faster than 322 km/h (`FASTEST`), because the leaderboard refuses more. A car with an engine counts as tuned: a + on the leaderboard, and not in the run of the day.
+  The owner saw names, power and prices on 2027-01-01 and had them put online. It multiplies with the parts: a Suzume with the Suzaku and all parts has 227 PS in place of 130. That car drifts much wider, a circle of 72 m radius in place of 32 m. With the grip tune no car goes faster than 322 km/h (`FASTEST`), because the leaderboard refuses more. A car with an engine counts as tuned: a + on the leaderboard, and not in the run of the day.
 - **Garages:** neon rooftop above the city, mountain cabin in the snow, old harbour hall, underground car park. The Japanese garage stays free.
 
 ## 6. Last: real money
