@@ -40,6 +40,6 @@ export function enginesSheet({ kind, name, shop, look, whole, btn, on, back, lis
   const ear = btn(heard ? t('Stop') : t('Listen'), false, listen); ear.dataset.sound = 'none';
   return [el('div', { className: 'till' }, el('h1', {}, t('Engines')), el('strong', {}, el('i', { className: 'coin' }), whole(shop.coins))),
     el('div', { className: 'show' }, art(n, 'large'), el('div', {}, el('b', {}, t(about(n).name)), el('p', {}, `${t(about(n).what)}.`), el('p', {}, `${name}: ${psOf(kind, now)} PS`, ...(psOf(kind, then) === psOf(kind, now) ? [] : [' > ', el('em', {}, `${psOf(kind, then)} PS`)])))),
-    el('div', { className: 'stats' }, bar(0, kind, now, then), bar(1, kind, now, then)), el('div', { className: 'motors' }, ...ALL.map(line)), el('div', { className: 'big' }, ...(has(n) ? [] : [buy]), ear, btn(t('Garage'), has(n), back))];
+    el('div', { className: 'stats' }, bar(0, kind, now, then), bar(1, kind, now, then)), el('div', { className: 'motors' }, ...ALL.map(line)), el('div', { className: 'big' }, ...(has(n) ? [] : [buy]), ...(listen ? [ear] : []), btn(t('Garage'), has(n), back))];
 }
 export const first = (shop, kind, k) => ({ k, n: [1, 2, 3].find(n => !shop.owns(kind, k, n)) ?? shop.on(kind, k) }); // a tile opens on the next step to buy
