@@ -114,16 +114,24 @@ Everybody's own car is drawn with all of it. Ghosts of other players keep plain 
 
 ### Run of the day with a limit (the owner's idea of 2027-01-01, only noted, not built)
 
-- Three tries a day for each player. Who wants more pays with coins or watches an ad before the start.
-- It should pay extra coins. Today it pays 200, once a day, on top of the coins for driving.
-- Decided by the owner on 2027-01-01: another try costs 100 coins, the run of the day pays 200 coins, and a try is used up at the start.
-- Still open: the owner also said "300 for lap". It is not clear yet what pays or costs 300: ask before building. A bonus for the three best of the day was proposed and not answered.
+The owner's rules, 2027-01-01. A try is used up at the start.
+
+| Try of the day | Price |
+|---|---|
+| 1 to 3 | free |
+| 4 | 100 coins |
+| 5 | 200 coins |
+| 6 and every one after it | one ad |
+
+- For real money: tries without a limit, for a week, for a month, or paid once and for ever.
+- The reward stays as it is today, 200 coins once a day, until the owner says something else. A bonus for the three best of the day was proposed and not answered.
+- Still open: the prices in real money, and what stands in place of the ad until there are ads (proposal: no sixth try).
 - The limit has to be counted on the server. In the browser alone it is gone after clearing the data, and a new browser is a new player without accounts, so it can be made harder to get around, not impossible.
 - Ads need a provider, the consent of players in many countries, and the licences of section 6. So first the three tries and coins, the ad later. An ad before the start fits the rule "no ads during a drive".
 
 ## 6. Last: real money
 
-- Two things for sale: **coin packs** and the **coin multiplier**.
+- Three things for sale: **coin packs**, the **coin multiplier** and, since 2027-01-01, **tries without a limit** for the run of the day (section 5).
 - Never: parts for money directly, random boxes, ads during a drive.
 - It needs a place that remembers purchases when somebody changes phones: the app stores in a phone app, or accounts on the website.
 - Before the first sale: the licences of all models, sounds and data have to allow it, and an accountant should look at the taxes. The owner has set this aside for now.
