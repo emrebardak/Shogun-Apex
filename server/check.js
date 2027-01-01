@@ -1,7 +1,8 @@
 // Could this result be true? The game runs in the player's browser, so nobody can know for sure. But a result needs its whole run, and that run has to follow the road, at a speed a car can have, and slide enough for its points.
-import { unpackRun, N } from '../src/game/pack.js'; import { SCORE, runScore, newScore, finish } from '../src/drift/points.js'; import { CAR } from '../src/drift/cars.js'; import { boardOf, NAME, tidy, RULES } from '../src/rules/board.js'; import { RUNS, ROADS } from './roads.js'; import { daily, accepted } from '../src/rules/daily.js'; import { rude, contact } from './words.js';
+import { unpackRun, N } from '../src/game/pack.js'; import { SCORE, runScore, newScore, finish } from '../src/drift/points.js'; import { CAR } from '../src/drift/cars.js'; import { boardOf, oldBoardOf, NAME, tidy, RULES } from '../src/rules/board.js'; import { RUNS, ROADS } from './roads.js'; import { daily, accepted } from '../src/rules/daily.js'; import { rude, contact } from './words.js';
 const { abs, hypot, atan2, sin, cos, floor, min, max } = Math, FAST = 95, WIDE = 48, own = Object.hasOwn; // FAST: m/s, no car reaches it. WIDE: m from the middle of the road, with the parking areas
 export const BOARDS = new Set(Object.keys(RUNS).flatMap(r => [0, 1].flatMap(s => [0, 1].map(g => boardOf(r, s, g)))));
+export const OLD = new Set(Object.keys(RUNS).flatMap(r => [0, 1].map(s => oldBoardOf(r, s))));
 export const named = v => { const name = tidy(v); return NAME.test(name) && !rude(name) && !contact(name) ? name : null; };
 
 export function check(q, now = Date.now()) { // the row to save, or a text: why not. q.day: it was also the run of that day
