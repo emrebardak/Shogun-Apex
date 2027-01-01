@@ -9,7 +9,7 @@ Written on 2026-12-30. Each step ends with something the owner can drive, and th
 | 1 | Run of the day, share picture | built on 2026-12-30 |
 | 2 | Coins, power system | after step 1 |
 | 3 | Cosmetics | after step 2 |
-| Later | Engines, new garages | noted, not planned in detail |
+| Later | Engines, new garages | engines: built, not online yet. Garages: noted |
 | Last | Real money | needs the phone app or player accounts |
 
 ## 1. Decisions
@@ -20,7 +20,7 @@ Written on 2026-12-30. Each step ends with something the owner can drive, and th
 | How are parts and cosmetics bought? | Only with coins | owner |
 | Power system with parts in three steps | Yes | owner |
 | Cosmetics | Yes | owner |
-| Engine swaps | Later | owner |
+| Engine swaps | Yes, for every car, only power and sound change | owner |
 | New garages | Later | owner |
 | Short phone run, automatic gas, loading one car only, "so close" finish | No | owner |
 | Do things that are free today stay free? | Yes, all cars, parts and colours | proposal |
@@ -96,7 +96,18 @@ Everybody's own car is drawn with all of it. Ghosts of other players keep plain 
 
 - **A new point system for drifts.** Built on 2027-01-01, see [DRIFT-SCORE-PLAN.md](DRIFT-SCORE-PLAN.md) and `src/drift/points.js`. What hangs on it: medal goals (`GOALS`, `COLD` in `src/game/run.js`), coins (`earn` in `src/game/shop.js`), the check of the server and the points already on the leaderboard.
 
-- **Engines:** small high-revving, rotary, straight six turbo, V8. Different in sound, rev limit and character, not stronger.
+- **Engines.** The rules and the screen are built since 2027-01-01. The owner chose an own screen with a list (`enginesSheet` in `src/ui/parts.js`): a picture, the bars for power and pulling away, all engines, one button to buy and one to listen. Listening revs the engine for five seconds in the garage (`listen`, `rev` in `src/game/game.js`). The pictures were made with ElevenLabs (Muse Image 2), `tools/bake-engines.mjs` turns them into the two strips in `assets/engines/`; a new engine needs its picture there, in the same order as `ENGINES`. Six engines, each can be bought for every car, with coins. An engine changes only the power and the sound, by the owner's wish. `ENGINES` in `src/drift/power.js` has names, power and prices, `src/game/shop.js` sells them (`shop.buy(kind, 'engine', 'v10')`, `shop.fit`, `priceOf`), `CARS` in `src/drift/engine-voice.js` and `assets/sound/engines.json` are the sound. `tools/drift.html` has all of them to try.
+
+  | Engine | What | Power | Coins |
+  |---|---|---|---|
+  | Hayate 20 | four cylinders, 9,000 revs | ×1.06 | 1,200 |
+  | Ginga 32 | straight six, 8,000 | ×1.10 | 2,000 |
+  | Ryujin 30T | straight six with a turbo, 7,000 | ×1.15 | 3,000 |
+  | Arashi 25T | five cylinders with a turbo, 7,000 | ×1.20 | 4,000 |
+  | Tengu 40 | flat six, 9,000 | ×1.25 | 6,000 |
+  | Suzaku 48 | V10, 9,000 | ×1.30 | 8,000 |
+
+  Power and prices are first values, not driven yet. It multiplies with the parts: a Suzume with the Suzaku and all parts has 227 PS in place of 130. That car drifts much wider, a circle of 72 m radius in place of 32 m. With the grip tune no car goes faster than 322 km/h (`FASTEST`), because the leaderboard refuses more. A car with an engine counts as tuned: a + on the leaderboard, and not in the run of the day.
 - **Garages:** neon rooftop above the city, mountain cabin in the snow, old harbour hall, underground car park. The Japanese garage stays free.
 
 ## 6. Last: real money

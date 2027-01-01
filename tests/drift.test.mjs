@@ -1,6 +1,6 @@
 // The drift, driven by a script that only has on/off keys like a keyboard. Run: node --test tests/drift.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs'; import { newDrift, runDrift, tuned, TUNE, gearsOf, wheelKmh } from '../src/drift/drift.js'; import { newEngine, turnEngine } from '../src/drift/sound.js'; import { EngineVoice, CARS } from '../src/drift/engine-voice.js'; import { CAR } from '../src/drift/cars.js';  
+import { readFileSync } from 'node:fs'; import { newDrift, runDrift, tuned, TUNE, gearsOf, wheelKmh } from '../src/drift/drift.js'; import { newEngine, turnEngine } from '../src/drift/sound.js'; import { EngineVoice, CARS } from '../src/drift/engine-voice.js'; import { CAR } from '../src/drift/cars.js'; import { ENGINES } from '../src/drift/power.js';  
 
 const DEG = 180 / Math.PI, OFF = { gas: 0, brake: 0, steer: 0, hand: false };
 // Drives for some seconds. plan(t) gives the keys, see(car, t) looks at every picture
@@ -123,9 +123,9 @@ test('the engine changes up through the gears without hunting, and a big drift a
   const d = drifting(), f = newEngine(), seen = []; let top = 0; drive(d, 5, () => ({ gas: 1, steer: 1 }), c => { turnEngine(f, c, 1, 1 / 60); top = Math.max(top, f.rpm); if (seen.at(-1) !== f.gear) seen.push(f.gear); }); assert.ok(top > RED * 0.98 && seen.length < 5, `${top} ${seen}`);
 });
 test('the sound: clean, louder on gas, a limiter that beats, a turbo that blows off and bangs after lifting', () => {
-  const wav = f => { const b = readFileSync(new URL(`../assets/sound/${f}.wav`, import.meta.url)); return Float32Array.from(new Int16Array(b.buffer.slice(b.byteOffset + 44, b.byteOffset + b.length)), v => v / 32768); }, book = JSON.parse(readFileSync(new URL('../assets/sound/sound.json', import.meta.url))), sounds = Object.fromEntries([...Object.keys(CAR), 'extras'].map(k => [k, wav(k)])), rate = 24000;
+  const wav = f => { const b = readFileSync(new URL(`../assets/sound/${f}.wav`, import.meta.url)); return Float32Array.from(new Int16Array(b.buffer.slice(b.byteOffset + 44, b.byteOffset + b.length)), v => v / 32768); }, json = f => JSON.parse(readFileSync(new URL('../assets/sound/' + f, import.meta.url))), book = { ...json('engines.json'), ...json('sound.json') }, sounds = Object.fromEntries([...Object.keys(CAR), ...Object.keys(ENGINES), 'extras'].map(k => [k, wav(k)])), rate = 24000;
   const loud = d => Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length), play = (kind, mix, now, seconds, v = new EngineVoice(rate, book, sounds, kind)) => { Object.assign(v.mix, mix); v.set(now); const d = new Float32Array(rate * seconds); for (let i = 0; i < d.length; i += 128) v.render(d.subarray(i, i + 128)); assert.ok(d.every(x => Math.abs(x) <= 1)); return [d, v]; };
-  for (const kind of Object.keys(CAR)) {
+  for (const kind of [...Object.keys(CAR), ...Object.keys(ENGINES)]) {
     const red = CARS[kind].red, high = Math.min(6000, red * 0.92) /* below the limiter */, [on, v] = play(kind, { bangs: 0, turbo: 0 }, { rpm: high, gas: 1, slip: 0 }, 1.5); assert.ok(v.boost > 0.7, kind); const [off] = play(kind, {}, { rpm: high - 500, gas: 0 }, 1, v); assert.ok(loud(on.subarray(rate)) > 1.5 * loud(off.subarray(rate / 2)));
     const [, w] = play(kind, { engine: 0, tyres: 0 }, { rpm: high, gas: 1 }, 1.5); w.set({ rpm: high - 200, gas: 0 }); w.render(new Float32Array(128)); assert.ok(w.shots.length === (CARS[kind].belt || !CARS[kind].boost ? 0 : 1) && w.fire > 0.4, 'blow-off and anti-lag start'); const [bangs] = play(kind, { turbo: 0 }, {}, 0.6, w); assert.ok(loud(bangs) > 0.02);
     const [lim] = play(kind, { bangs: 0, turbo: 0, tyres: 0 }, { rpm: red, gas: 1 }, 2), steps = Array.from({ length: 200 }, (_, i) => loud(lim.subarray(rate + i * 120, rate + i * 120 + 240))).sort((a, b) => a - b); assert.ok(steps[180] > 1.6 * steps[20], `${steps[20]} ${steps[180]}`);

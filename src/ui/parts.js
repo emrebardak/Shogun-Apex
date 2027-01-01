@@ -1,5 +1,5 @@
-// The parts shop of the garage: bars of the car, one tile for each part, its four steps, and one button to buy. The rules are in src/game/shop.js
-import { t } from './lang.js'; import { CAR } from '../drift/cars.js'; import { KITS, STEPS, psOf, gain, gives, withParts } from '../drift/power.js'; import { PRICE, does } from '../game/shop.js';
+// The two shops of the garage, for parts and for engines. Parts: bars of the car, one tile for each part, its four steps, and one button to buy. The rules are in src/game/shop.js
+import { t } from './lang.js'; import { CAR } from '../drift/cars.js'; import { KITS, STEPS, ENGINES, psOf, gain, gives, withParts } from '../drift/power.js'; import { PRICE, priceOf, does } from '../game/shop.js';
 const w = s => s, el = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
 
 // The pictures of the parts, 20 x 20 points. at: is this point of the picture part of it, and in which colour
@@ -15,7 +15,7 @@ const pictures = {}, icon = k => { const src = pictures[k] ??= (() => { const c 
 
 // The bars: from the weakest original car to the best with all parts
 const BARS = [[w('Power'), (k, p) => psOf(k, p)], [w('Pull away'), (k, p) => CAR[k].feel.power * gain(k, p) * (1 + gives(k, p, 'gearbox', 'boxPull'))], [w('Hold on the road'), (k, p) => withParts(k, p).grip], [w('Turning in'), (k, p) => withParts(k, p).snap], [w('Safe from spins'), (k, p) => withParts(k, p).spin]];
-const FULL = { exhaust: 3, turbo: 3, tyres: 3, gearbox: 3, weight: 3 }, kinds = Object.keys(CAR).filter(k => !CAR[k].out), ENDS = BARS.map(([, f]) => { const all = kinds.flatMap(k => [f(k, null), f(k, FULL)]); return [Math.min(...all), Math.max(...all)]; });
+const FULL = { exhaust: 3, turbo: 3, tyres: 3, gearbox: 3, weight: 3, engine: 'v10' }, kinds = Object.keys(CAR).filter(k => !CAR[k].out), ENDS = BARS.map(([, f]) => { const all = kinds.flatMap(k => [f(k, null), f(k, FULL)]); return [Math.min(...all), Math.max(...all)]; });
 const bar = (i, kind, now, then) => { const [name, f] = BARS[i], [a, b] = ENDS[i], part = p => 12 + 88 * (f(kind, p) - a) / (b - a), x = part(now), y = part(then), more = y - x; return el('div', { className: 'stat' }, el('span', {}, t(name)), el('u', {}, ...[[0, Math.min(x, y), 'var(--sun)'], [Math.min(x, y), abs(more), more > 0 ? '#7fe0a0' : '#e0566a']].map(([left, wide, colour]) => { const e = el('i'); e.style.cssText = `left:${left}%;width:${wide}%;background:${colour}`; return e; })), el('em', {}, i ? '' : `${f(kind, then)} PS`)); };
 
 // look: { k, n } the tile and the step that is shown. on(what): 'look' a tile, 'fit', 'buy', 'poor'
@@ -28,5 +28,18 @@ export function partsSheet({ kind, name, shop, look, whole, btn, on, back }) {
     el('div', { className: 'row' }, el('b', {}, name), ...(any ? [[false, w('Original')], [true, w('Tuned')]].map(([v, x]) => btn(t(x), v === !!now, () => { shop.setup(kind, v); on('fit', k); })) : [])),
     el('div', { className: 'stats' }, ...BARS.map((_, i) => bar(i, kind, now, then))), el('div', { className: 'tiles' }, ...Object.keys(KITS).filter(q => shop.has(kind, q)).map(tile)), el('div', { className: 'steps' }, ...[0, 1, 2, 3].map(step)),
     el('div', { className: 'big' }, ...(mine ? [] : [buy]), btn(t('Garage'), mine, back), el('p', { className: 'does' }, `${t(s).replace('{a}', a).replace('{b}', b)}.`))];
+}
+
+// The engine shop: a picture and the bars of the engine on show, and a list of all. look: { n } the engine on show, 0 is the car's own. on(what): 'look', 'fit', 'buy', 'poor'
+const OWN = { name: w('Own engine'), what: w('As it left the factory') }, ALL = [0, ...Object.keys(ENGINES)], about = n => n ? ENGINES[n] : OWN, art = (n, file) => { const e = el('i', { className: `art ${file}` }); e.style.setProperty('--n', ALL.indexOf(n)); return e; }; // the strips have the same order, see tools/bake-engines.mjs
+export const engineOf = (shop, kind) => shop.fitted(kind)?.engine || 0, engineName = n => t(about(n).name), engineArt = art;
+export function enginesSheet({ kind, name, shop, look, whole, btn, on, back, listen, heard }) {
+  const { n } = look, now = shop.fitted(kind), inside = engineOf(shop, kind), has = i => !i || shop.owns(kind, 'engine', i), then = has(n) ? now : { ...shop.parts(kind), engine: n }, price = priceOf('engine', n), less = price - shop.coins;
+  const line = i => { const mine = has(i), fitted = i === inside, e = el('button', { className: `motor${i === n ? ' on' : ''}${!mine && priceOf('engine', i) > shop.coins ? ' dear' : ''}`, ariaPressed: String(i === n), onclick: () => { look.n = i; if (mine && !fitted) shop.fit(kind, 'engine', i); on(mine && !fitted ? 'fit' : 'look'); } }, art(i, 'small'), el('span', {}, t(about(i).name), el('small', {}, t(about(i).what))), el('em', {}, fitted ? t('Fitted') : mine ? t('Yours') : whole(priceOf('engine', i)), ...(mine ? [] : [el('i', { className: 'coin' })]))); e.dataset.sound = 'part'; return e; };
+  const buy = el('button', { className: less > 0 ? 'poor' : 'on', onclick: () => { if (less > 0) return on('poor'); if (shop.buy(kind, 'engine', n)) on('buy'); } }, less > 0 ? `${t('Coins missing')}: ${whole(less)}` : `${t('Buy')} ${whole(price)}`, ...(less > 0 ? [] : [el('i', { className: 'coin' })])); buy.dataset.sound = 'none';
+  const ear = btn(heard ? t('Stop') : t('Listen'), false, listen); ear.dataset.sound = 'none';
+  return [el('div', { className: 'till' }, el('h1', {}, t('Engines')), el('strong', {}, el('i', { className: 'coin' }), whole(shop.coins))),
+    el('div', { className: 'show' }, art(n, 'large'), el('div', {}, el('b', {}, t(about(n).name)), el('p', {}, `${t(about(n).what)}.`), el('p', {}, `${name}: ${psOf(kind, now)} PS`, ...(psOf(kind, then) === psOf(kind, now) ? [] : [' > ', el('em', {}, `${psOf(kind, then)} PS`)])))),
+    el('div', { className: 'stats' }, bar(0, kind, now, then), bar(1, kind, now, then)), el('div', { className: 'motors' }, ...ALL.map(line)), el('div', { className: 'big' }, ...(has(n) ? [] : [buy]), ear, btn(t('Garage'), has(n), back))];
 }
 export const first = (shop, kind, k) => ({ k, n: [1, 2, 3].find(n => !shop.owns(kind, k, n)) ?? shop.on(kind, k) }); // a tile opens on the next step to buy

@@ -14,6 +14,8 @@ The engines of the Suzume, Raijin, Kitsune, Kabuto and Kuma, the idles of these 
 | Bangs of the Suzume, Raijin, Kabuto and Tsubame | [Audi R8 Idling Reving Backfire](https://freesound.org/s/457733/) | Jonas_Jocys | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed |
 | Two of the bangs | [car pass by - afterfire crackle-tune crackle map anti-lag street](https://freesound.org/s/873008/) | klankbeeld | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed |
 
+The six engines to buy (`i4`, `i6`, `i6t`, `i5t`, `f6`, `v10`, with `engines.json`) were made with the engine simulator [Firing Order](https://github.com/Meenic/firing-order) by Meenic, MIT licence, and shaped and approved by ear by the owner of this game.
+
 Clicks, chimes, night insects, winter wind, thunder and the spoken lines (voice: Kurumin) were made with [ElevenLabs](https://elevenlabs.io), cut by `tools/bake-voice.mjs`.
 
 The CC BY and Sampling Plus recordings must stay credited wherever the game is published. The Sampling Plus one (rotary engine.wav) may not be used in advertising.

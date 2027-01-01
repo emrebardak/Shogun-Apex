@@ -1,6 +1,6 @@
 // What the driver reads: revs, gear, speed and boost at the bottom right, the drift angle at the bottom. The points at the top are points-hud.js.
 // The gauges are drawn small, brought to a few fixed colours and shown larger (--size), so they are pixel art like the game
-import { CARS } from './engine-voice.js';
+import { CARS } from './engine-voice.js'; import { voiceOf } from './power.js';
 import { tuned } from './drift.js';
 import { touch } from '../ui/touch.js';
 const { PI, sin, cos, min, max, abs, round } = Math, RAD = PI / 180, INK = '#1b1424', PLUM = '#43335c', LILAC = '#8f7bab', CREAM = '#ffeccb', SUN = '#ff9a4a', WINE = '#7a2338', HOT = '#ff4238';
@@ -36,5 +36,5 @@ function drawAngle(d, deg, on, hot, top) { // deg: nose left is positive, and go
 export function makeHud(page = document.body) {
   const box = document.createElement('div'), style = document.createElement('style'), dial = small('dial', 206, 145), angle = small('angle', 140, 62); style.textContent = CSS; box.id = 'hud'; box.append(style, angle.el, dial.el); page.append(box);
   return { box, update(c, e, gas, kind) { // the car, its engine, the gas key and which car it is
-    const deg = c.b / RAD, T = tuned(kind, c.snow, false, c.parts), red = CARS[kind].red; drawDial(dial, { red, rpm: e.rpm, gear: c.gear < 0 ? 'R' : e.gear + 1, kmh: round(abs(c.v) * 3.6), turbo: CARS[kind].boost > 0, boost: e.boost * CARS[kind].boost * BAR, hot: gas > 0 && e.rpm >= red * 0.985 }); drawAngle(angle, abs(deg) < 1 ? 0 : deg, abs(deg) >= 10, !!c.spun || c.over > 0.3 * T.spin, T.max); } };
+    const deg = c.b / RAD, T = tuned(kind, c.snow, false, c.parts), car = CARS[voiceOf(kind, c.parts)], red = car.red; drawDial(dial, { red, rpm: e.rpm, gear: c.gear < 0 ? 'R' : e.gear + 1, kmh: round(abs(c.v) * 3.6), turbo: car.boost > 0.2, /* less is only a hiss in the sound */ boost: e.boost * car.boost * BAR, hot: gas > 0 && e.rpm >= red * 0.985 }); drawAngle(angle, abs(deg) < 1 ? 0 : deg, abs(deg) >= 10, !!c.spun || c.over > 0.3 * T.spin, T.max); } };
 }

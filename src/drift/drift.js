@@ -32,7 +32,8 @@ const GRIP = 11, POWER = 130, PULL = 9, DRAG = 0.0022;
 
 // The settings as one kind of car feels them
 // On snow it also starts and keeps a drift at lower speeds (low), because every bend is slower there
-export const topOf = (kind, parts = null) => RACE.raceTop * Math.cbrt(CAR[kind].feel.power * gainOf(kind, parts)); // km/h in the grip tune
+const FASTEST = 322; // km/h. The strongest engine with all parts would be faster than the leaderboard believes (FAST in server/check.js)
+export const topOf = (kind, parts = null) => min(FASTEST, RACE.raceTop * Math.cbrt(CAR[kind].feel.power * gainOf(kind, parts))); // km/h in the grip tune
 // The gears: km/h that each one reaches at the red line. The automatic only changes the sound with them, the manual gearbox (c.manual, c.cog from 0) also the pull
 const TOPS = [52, 88, 128, 175], RATIOS = [0.27, 0.41, 0.56, 0.71, 0.87, 1.05]; // RATIOS: six gears for the grip tune, as parts of the top speed
 export const gearsOf = c => c.race ? RATIOS.map(r => r * topOf(c.kind, c.parts)) : TOPS;
@@ -100,7 +101,7 @@ function step(c, k, dt, T) {
   // Donut: steering in a standing burnout swings the tail around the front wheels, which stay where they are (whirl: radians a second)
   c.whirl += (c.steer * c.burn * DONUT * max(0, 1 - v / 3) - c.whirl) * soft(4); const front = c.spec.base - c.spec.rear, was = c.a; c.h += c.whirl * dt; c.a = c.h + c.b; c.x -= front * (sin(c.a) - sin(was)); c.z -= front * (cos(c.a) - cos(was));
   if (T.turbo) c.spool = clamp(c.spool + (k.gas ? dt / T.lag : -dt / 0.35), 0, 1); // a turbo from the shop needs a moment
-  let push = k.gas * T.power * (1 + T.turbo * c.spool) * min(T.pull, T.engine / max(v, 1)); if (T.race && k.brake) push = 0; let drag = 0; if (c.manual) { c.cut = max(0, c.cut - dt); if (v < 0.3) c.cog = 0; /* standing: first gear by itself */ const x = wheelKmh(c, k.gas) / T.tops[c.cog]; if (c.v >= 0) push *= geared(c, x); drag = k.gas ? 0 : 2.5 * min(x, 1.2) ** 2 * (1 - c.mix); /* a low gear brakes when the gas is lifted */ } if (c.v < 0 && k.gas) push = 14;
+  let push = k.gas * T.power * (1 + T.turbo * c.spool) * min(T.pull, T.engine / max(v, 1)); if (T.race && k.brake || v > FASTEST / 3.6) push = 0; let drag = 0; if (c.manual) { c.cut = max(0, c.cut - dt); if (v < 0.3) c.cog = 0; /* standing: first gear by itself */ const x = wheelKmh(c, k.gas) / T.tops[c.cog]; if (c.v >= 0) push *= geared(c, x); drag = k.gas ? 0 : 2.5 * min(x, 1.2) ** 2 * (1 - c.mix); /* a low gear brakes when the gas is lifted */ } if (c.v < 0 && k.gas) push = 14;
   c.still = k.hand && !c.side ? c.still + dt : 0; const bitten = k.hand ? min(clamp((v - SLOWEST) / (HAND_FROM - SLOWEST), 0, 1), clamp((0.45 - c.still) / 0.2, 0, 1)) : 1; c.free = !!c.spun || bitten < 0.5 || c.burn > 0.5; // slow, or held without drifting: the handbrake wins and the gas only revs the engine
   const back = k.brake && !k.gas && c.v <= 0.3; if (back) push -= c.v > -7 ? 5 * k.brake : 0; push *= c.spun ? 0 : bitten * (1 - c.burn);
   const slow = c.spun ? SPUN * T.stop : ((back ? 0 : k.brake * 13) * air + (k.hand ? 5 : 0)) * T.stop + T.scrub * sin(abs(c.b)) + T.drag * v * v + drag + (k.gas || back ? 0 : 1.2);

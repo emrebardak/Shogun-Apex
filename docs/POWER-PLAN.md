@@ -37,6 +37,7 @@ What this shows:
 
 - A player feels the difference at once when accelerating, but on the mountain it is only about 3 seconds. Skill stays more important than parts.
 - A Suzume with all parts is about as quick as an original Raijin. No car becomes useless.
+- **Since the engines to buy (2027-01-01) a fixed top speed of 322 km/h in the grip tune (`FASTEST` in `drift.js`) keeps every car below that limit.** What follows is from before.
 - **The limit is 35 % more power.** With 45 % the Raijin reaches 91 m/s, more than the test for the leaderboard allows (90 m/s). Exhaust and turbo together give 34 %.
 - **Drifts get faster and wider.** Held in a circle at about 40 degrees, the Suzume goes 51 km/h on a radius of 32 m as original, and 68 km/h on 47 m with all parts. That gives more points a second, but needs more room: on the mountain a tuned car comes to the rail sooner. If that is too wide when driven, more grip in the tyres is the number to change.
 - Heavy cars that hold a large angle for long spin more easily with the Race weight part. That is meant, but it may be too much.
