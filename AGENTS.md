@@ -19,7 +19,7 @@ You help somebody who is not the owner? Then this file is not for you: [CONTRIBU
 | Driving | [Driving](#driving) | How a car drives, drift and grip tune, driving camera | Opus, high |
 | Sound, ElevenLabs | [Sound](#sound) | Announcer, short sounds, pictures from ElevenLabs | Sonnet, low |
 
-**Models.** The owner chooses the model when opening the chat, you cannot change it yourself. Always the newest of its family. By the price list of December 2026 Opus costs twice as much as Sonnet, and Fable twice as much as Opus. So: Opus where a mistake is hard to see or to repair, Sonnet where the steps are written down. Fable only when Opus tried the same thing twice and failed. Haiku for a small note, not for this code. These are start values, nobody measured them in this project: if the work of a model is not good enough, tell the owner and change the table.
+**Models.** The owner chooses the model when opening the chat, you cannot change it yourself. Always the newest of its family. By the price list of December 2026 Opus costs twice as much as Sonnet. So: Opus where a mistake is hard to see or to repair, Sonnet where the steps are written down. **Never Fable,** also not for agents that you start yourself (the owner, 2027-01-01). Haiku for a small note, not for this code. These are start values, nobody measured them in this project: if the work of a model is not good enough, tell the owner and change the table.
 
 ## For everybody
 
