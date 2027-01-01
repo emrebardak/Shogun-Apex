@@ -80,6 +80,8 @@ export function better(old, r, total) {
 export const MEDALS = [w('Bronze'), w('Silver'), w('Gold')]; export let GOALS = { upper: [7000, 14000, 22500], lower: [6000, 12000, 18000], full: [14000, 28000, 45000] }, COLD = null;
 // The grip tune is for the clock on every run, dry and on snow. A robot that uses 60 % of the grip gets silver, with 75 % gold (tests/run.test.mjs, tests/ring.test.mjs)
 export let CLOCK = [{ upper: [-166, -153, -144], lower: [-182, -168, -158], full: [-346, -320, -300] }, { upper: [-218, -202, -190], lower: [-240, -223, -210], full: [-456, -423, -397] }];
+// A run with the drift tune that is as fast as bronze for the clock gets more points (swift in src/drift/points.js). s, or NaN when the run has no clock
+export const limitOf = (id, snow = false) => -CLOCK[+snow][id]?.[0];
 // For the clock less is better, so those goals and what a time is worth are seconds below zero
 export const worth = (time, score, race = false) => !race ? score : time > 0 ? -time : NaN;
 // On snow the slides are longer: the robot gets 1.5 to 2 times the points there

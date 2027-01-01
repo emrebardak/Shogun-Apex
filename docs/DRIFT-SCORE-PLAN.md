@@ -171,8 +171,9 @@ So that she does not talk all the time:
 
 - One line at a time. A cheer never waits: late is worse than none. A kiss, a medium hit and a large bank may wait up to 1.2 s for their turn, or the cheers above x5 would leave them no room.
 - Lost points stop whatever she is saying. Otherwise: step, then kiss, then large bank, then the extras.
-- At least 0.6 s of silence between two lines. Today it is 3 s, too long for steps that come every 1.3 s up to x5 and every 2.5 s after it.
-- Steps speak whenever she is free. Up to x5 the steps come faster than a line and its silence, so about every second one is heard. Switch, snap and flow only about every third time.
+- At least 10 s of silence between two lines (`QUIET` in `src/drift/cheer.js`). It was 0.6 s until 2027-01-01, when the owner found that there was always a voice. Rarer, not less loud. Only x10 and a large bank may come sooner, they are too good to miss.
+- Lost points under 1,000 (`MUCH`) only stop her, without a line. The short sound stays.
+- Steps speak whenever she is free, so what is heard is the step at that moment. Switch, snap and flow only about every third time.
 - Never the same line twice in a row.
 - **Size:** about 0.5 MB more for the one language a player has chosen. Only that one is loaded.
 
@@ -220,7 +221,7 @@ A robot drove every run with all six cars, with the old and the new rules at the
 
 ## 8. New lists and old results
 
-- **Leaderboard:** the points lists get new names (`upper-v2`, `day2-2026-12-31`), so they start empty. The 2 is `RULES` in `src/rules/board.js`: one more there, and all lists of points start again. The old rows stay in the database. Since 2027-01-01 they can be looked at with "Old" on the leaderboard, by the owner's wish, as a closed list without "Race"; only the lists of the day go after a week, as now, and that clean-up has to know both names. Nothing else is deleted: the set-up lines of the server run again and again, and a delete there would wipe new results too.
+- **Leaderboard:** the points lists get new names (`upper-v2`, `day2-2026-12-31`), so they start empty. The 2 is `RULES` in `src/rules/board.js`: one more there, and all lists of points start again. The old rows stay in the database. Since 2027-01-01 old and new stand on one list, by the owner's wish: the server reads both names and shows the best result of each player. Nothing is copied or changed, so it can be undone; only the lists of the day go after a week, as now, and that clean-up has to know both names. Nothing else is deleted: the set-up lines of the server run again and again, and a delete there would wipe new results too.
 - **Old pages:** a page that is still open with the old rules must not send its points to the new lists. The game sends `rules: 2`, and the server refuses points without it. Times are accepted as before.
 - **Is a result possible?** The server follows the saved run with the same `points.js`, ten times a second. It cannot see walls, hits or grass, so it counts the best case: rear always at the wall, 150 points every 6 s for the best extra, no hits, and chains that hold half a second longer. Plus 5 % and 400 points for the coarser steps. Checked with 139 robot runs that were counted as perfect, always at the wall and never a hit: the highest reached 83 % of it. An honest result can never be above that; the most seen without the wall in the count was 80 %.
 - **In the browser:** best time, section times and ghosts stay. The best points start at zero; the old number is kept beside it as `was`. The best single drift starts again too.

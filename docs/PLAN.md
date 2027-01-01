@@ -155,6 +155,7 @@ The rules agreed in the first plan, with the new drift points since 2027-01-01: 
 - Runs: upper half (0.09 to 3.8 km), lower half (3.8 to 7.7 km), whole road, and free drive without a clock. The clock starts when the car moves. Each section has its own time.
 - Points each second: `100 x speed (0.5 to 2) x angle (0.5 to 1.7)`, from 10 degrees and 29 km/h, up to x2 with the **rear** close to the wall (x1.6 at the kerb of the circuit). The multiplier climbs in steps of 0.1: x5 after 10 s of drifting, x10 after 35 s. 1.5 seconds to connect the next drift.
 - Extras for a change of side, a quick angle, a light touch of the wall and speed, with one pause of 6 s for all of them.
+- Time bonus, since 2027-01-01: a drift run that is as fast as bronze for the clock (`limitOf` in `src/game/run.js`, upper half 2:46, on snow 3:38) gets 10 % more points at the finish (`swift` in `src/drift/points.js`). Start values, to change after driving. The server works it out again from the time of the run.
 - A hit over 2.5 m/s halves the multiplier. A hard hit (5 m/s) or a spin loses the open points, never the safe ones. A hit costs up to half of the speed.
 - Saved in the browser for each car and run: best time, best points, best time of each section.
 

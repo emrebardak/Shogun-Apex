@@ -5,9 +5,9 @@
 //   POST /api/score                      { key, name, run, snow, race, kind, score, rules, ghost, day } rules: RULES in src/rules/board.js, points are refused without it. day: only for the run of the day, it is saved on both boards
 //   POST /api/me                         { key, name } a new name, or { key, gone: true } takes all results of the player away
 //   POST /api/owner                      { owner } lists the newest, { owner, gone: id } takes everything of that player away
-// Lists of points from before 2027 (upper, lap-snow) can be looked at, but nothing is added to them: the points were counted in another way. Those of a day (day-2026-12-30) cannot be asked for.
+// Lists of points from before 2027 (upper, lap-snow) are still in the database under their old names. Since 2027-01-01 a list shows both together, by the owner's wish: the best result of each player counts, old or new. Nothing is copied or changed for that, see LIST.
 // key: a random text that only the player's browser knows. OWNER_KEY: a secret of the site; without it nothing can be saved.
-import { check, named, BOARDS, OLD } from './check.js'; import { dayBoard, isDayBoard, today } from '../src/rules/daily.js';
+import { check, named, BOARDS } from './check.js'; import { dayBoard, isDayBoard, today } from '../src/rules/daily.js';
 const TEN = 10, MOST = 340000, DAILY = 150, KEY = /^[0-9a-f]{32}$/; // MOST: letters of the largest message. DAILY: messages a day from one connection, phones of one company can share it
 const SETUP = [`CREATE TABLE IF NOT EXISTS scores (id INTEGER PRIMARY KEY, board TEXT NOT NULL, player TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, value REAL NOT NULL, time REAL NOT NULL, score INTEGER NOT NULL, ghost TEXT, at INTEGER NOT NULL, UNIQUE (board, player))`,
   `CREATE INDEX IF NOT EXISTS best ON scores (board, value DESC, at)`, `CREATE INDEX IF NOT EXISTS whose ON scores (player)`, `CREATE TABLE IF NOT EXISTS tries (who TEXT PRIMARY KEY, day TEXT NOT NULL, n INTEGER NOT NULL)`,
@@ -26,14 +26,15 @@ async function allowed(req, env) { // counts the messages of a connection. Its a
   const { n } = await env.DB.prepare('INSERT INTO tries (who, day, n) VALUES (?1, ?2, 1) ON CONFLICT (who) DO UPDATE SET n = n + 1 RETURNING n').bind(who, day).first(); if (n === 1) await env.DB.prepare('DELETE FROM tries WHERE day < ?1').bind(day).run();
   if (n > DAILY) { if (full.size > 5000) full.clear(); full.set(who, day); } return n <= DAILY;
 }
-const mine = async (env, board, player) => { const r = await env.DB.prepare('SELECT id, name, kind, time, score, value, at FROM scores WHERE board = ?1 AND player = ?2').bind(board, player).first(); if (!r) return null;
-  const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM scores WHERE board = ?1 AND (value > ?2 OR value = ?2 AND (at < ?3 OR at = ?3 AND id < ?4))').bind(board, r.value, r.at, r.id).first(); return { place: n + 1, id: r.id, name: r.name, kind: r.kind, time: r.time, score: r.score }; };
+const LIST = `(SELECT *, ROW_NUMBER() OVER (PARTITION BY player ORDER BY value DESC, at, id) AS nth FROM scores WHERE board IN (?1, ?2))`, was = board => board.replace(/^((?!day).*)-v2$/, '$1'); // one row for each player with nth = 1. was: the name of the list before 2027, or the same name when there was none
+const mine = async (env, board, player) => { const r = await env.DB.prepare(`SELECT id, name, kind, time, score, value, at FROM ${LIST} WHERE nth = 1 AND player = ?3`).bind(board, was(board), player).first(); if (!r) return null;
+  const { n } = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${LIST} WHERE nth = 1 AND (value > ?3 OR value = ?3 AND (at < ?4 OR at = ?4 AND id < ?5))`).bind(board, was(board), r.value, r.at, r.id).first(); return { place: n + 1, id: r.id, name: r.name, kind: r.kind, time: r.time, score: r.score }; };
 // Only the ten best keep their run, the others need no room
 const trim = (env, board) => env.DB.prepare('UPDATE scores SET ghost = NULL WHERE board = ?1 AND ghost IS NOT NULL AND id NOT IN (SELECT id FROM scores WHERE board = ?1 ORDER BY value DESC, at, id LIMIT ?2)').bind(board, TEN).run();
 
 const DO = {
   async 'GET top'(req, env, url) {
-    const board = url.searchParams.get('board'), key = req.headers.get('x-player') || ''; if (!BOARDS.has(board) && !OLD.has(board) && !isDayBoard(board)) return no('board'); const { results } = await env.DB.prepare('SELECT id, name, kind, time, score, ghost IS NOT NULL AS run FROM scores WHERE board = ?1 ORDER BY value DESC, at, id LIMIT ?2').bind(board, TEN).all();
+    const board = url.searchParams.get('board'), key = req.headers.get('x-player') || ''; if (!BOARDS.has(board) && !isDayBoard(board)) return no('board'); const { results } = await env.DB.prepare(`SELECT id, name, kind, time, score, ghost IS NOT NULL AS run FROM ${LIST} WHERE nth = 1 ORDER BY value DESC, at, id LIMIT ?3`).bind(board, was(board), TEN).all();
     return say({ top: results, me: KEY.test(key) ? await mine(env, board, await hash(key)) : null });
   },
   async 'GET ghost'(req, env, url) { const id = url.searchParams.get('id') || ''; if (!/^\d{1,12}$/.test(id)) return no('id'); const r = await env.DB.prepare('SELECT ghost FROM scores WHERE id = ?1').bind(+id).first(); return r?.ghost ? say(r.ghost) : no('gone', 404); },

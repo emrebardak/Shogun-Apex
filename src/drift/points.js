@@ -7,6 +7,7 @@ export const SCORE = { // the city test page has a slider for each
   switch: 150, snap: 100, kiss: 100, flow: 50, again: 0.2, // extras, and how much less the same one is worth each time in one chain
   grown: 10, // degrees more within 0.35 s that make a snap. With full steering the slowest turning cars add about 12 (measured)
   pause: 6, turned: 15, fast: 80, every: 6, // s after any extra until the next one of any kind, degrees on both sides of a switch, km/h and s for flow
+  swift: 0.1, // how much more all points of a run are worth when it was fast enough
   link: 1.5, rest: 1, light: 2.5, hard: 5, small: 100 }; // s to start the next drift, s without points after losing them, m/s into the wall: up to light a kiss, over hard all is lost. A chain below small does not count
 const WITHIN = 0.35, OLD = 1, SHORT = 0.35, GONE = 0.15, PATIENCE = 3, AHEAD = 10; // s, and m along the road
 
@@ -20,6 +21,7 @@ function end(p, safe, why) { // why it is lost: hit, spin or reset
   const sum = round(p.chain * p.times), low = round(p.chain * min(5, p.times)), counts = sum >= SCORE.small; if (counts) { p.won = sum; if (safe) { p.total += sum; p.coin += low; p.best = max(p.best, sum); } tell(p, safe ? 'bank' : 'lost', sum, 0, why); }
   p.chain = p.time = p.link = p.off = 0; Object.assign(p, fresh()); p.times = p.near = 1; return counts ? safe ? 1 : -1 : 0;
 }
+export const swift = (points, time, limit) => time <= limit ? round(points * SCORE.swift) : 0; // the points on top for a fast run. limit: limitOf in src/game/run.js, s
 export const finish = p => p.chain ? end(p, true) : 0, drop = (p, why = 'reset') => { p.rest = SCORE.rest; p.touch = null; return p.chain ? end(p, false, why) : 0; }; // the finish line makes the open points safe, R loses them
 
 // c: the car, with touch, wall, grass, tail and kerb from src/game/run.js. hard: how fast it hit, m/s. way: metres along the road, only in a run with a finish. Returns 1 when a chain is banked, -1 when it is lost, else 0

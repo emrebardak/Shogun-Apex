@@ -1,8 +1,7 @@
 // Could this result be true? The game runs in the player's browser, so nobody can know for sure. But a result needs its whole run, and that run has to follow the road, at a speed a car can have, and slide enough for its points.
-import { unpackRun, N } from '../src/game/pack.js'; import { SCORE, runScore, newScore, finish } from '../src/drift/points.js'; import { CAR } from '../src/drift/cars.js'; import { boardOf, oldBoardOf, NAME, tidy, RULES } from '../src/rules/board.js'; import { RUNS, ROADS } from './roads.js'; import { daily, accepted } from '../src/rules/daily.js'; import { rude, contact } from './words.js';
+import { unpackRun, N } from '../src/game/pack.js'; import { SCORE, runScore, newScore, finish, swift } from '../src/drift/points.js'; import { CAR } from '../src/drift/cars.js'; import { boardOf, NAME, tidy, RULES } from '../src/rules/board.js'; import { RUNS, ROADS } from './roads.js'; import { daily, accepted } from '../src/rules/daily.js'; import { rude, contact } from './words.js';
 const { abs, hypot, atan2, sin, cos, floor, min, max } = Math, FAST = 95, WIDE = 48, own = Object.hasOwn; // FAST: m/s, no car reaches it. WIDE: m from the middle of the road, with the parking areas
 export const BOARDS = new Set(Object.keys(RUNS).flatMap(r => [0, 1].flatMap(s => [0, 1].map(g => boardOf(r, s, g)))));
-export const OLD = new Set(Object.keys(RUNS).flatMap(r => [0, 1].map(s => oldBoardOf(r, s))));
 export const named = v => { const name = tidy(v); return NAME.test(name) && !rude(name) && !contact(name) ? name : null; };
 
 export function check(q, now = Date.now()) { // the row to save, or a text: why not. q.day: it was also the run of that day
@@ -21,7 +20,7 @@ export function check(q, now = Date.now()) { // the row to save, or a text: why 
     way += far; if (race) continue; const to = atan2(dx, dz); c.b = far > 0.3 ? max(slide(at(i - 1, 3) - to), slide(at(i, 3) - to)) : 0; if (c.b) c.b += 0.03; c.v = far / dt * 1.03; runScore(score, c, dt, 0, s);
     wait -= dt; if (score.chain) { if (score.link < SCORE.link) score.link += dt / 4; if (wait <= 1e-6) { score.chain += EXTRA; wait = SCORE.pause; } }
   }
-  if (jumps > 100 || way < (R.to - R.from) * 0.75) return 'result'; finish(score);
-  const points = race ? 0 : q.score; if (!race && !(Number.isInteger(points) && points >= 0 && points <= score.total * 1.05 + 400)) return 'result'; if (!race && !points) return 'result'; // and a little for the coarse steps
-  return { board: boardOf(q.run, snow, race), name, kind: q.kind, time: Math.round(time * 1000) / 1000, score: points, value: race ? -time : points, ghost: q.ghost, most: score.total, day: q.day };
+  if (jumps > 100 || way < (R.to - R.from) * 0.75) return 'result'; finish(score); const most = score.total + swift(score.total, time, R.limit[+snow]);
+  const points = race ? 0 : q.score; if (!race && !(Number.isInteger(points) && points >= 0 && points <= most * 1.05 + 400)) return 'result'; if (!race && !points) return 'result'; // and a little for the coarse steps
+  return { board: boardOf(q.run, snow, race), name, kind: q.kind, time: Math.round(time * 1000) / 1000, score: points, value: race ? -time : points, ghost: q.ghost, most, day: q.day };
 }
