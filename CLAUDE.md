@@ -18,6 +18,8 @@ npm run build    # what goes on the site, into dist/
 
 If you help somebody who is not the owner: work in their fork, on a branch, one car or one map for each branch, and finish with a pull request. The way is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+**The owner says "you are the CEO" or another agent?** Read the top, "For everybody" and your own section in [AGENTS.md](AGENTS.md), and work as that agent from then on.
+
 | Task | Read, before writing anything |
 |---|---|
 | Add a car | [docs/ADD-A-CAR.md](docs/ADD-A-CAR.md), for the model itself [docs/CAR-MODEL-GUIDE.md](docs/CAR-MODEL-GUIDE.md) |
@@ -35,6 +37,18 @@ If you help somebody who is not the owner: work in their fork, on a branch, one 
 7. **Add files to git by name**, never `git add -A`. `incoming/` is for downloaded originals and stays out of git.
 8. **Speed:** a picture should take under 10 ms on an ordinary computer, and phones play too. Everything must be in the scene before `view.warm()`, or the game stops for a moment when it first appears.
 9. No keys, passwords, email addresses or folder names of your computer in a commit.
+
+## Save tokens
+
+Everything you print is read again in every later step of the chat. So:
+
+- **Search first, then read only that part.** Many lines here are very long, one has 5,000 letters. Cut around the word: `grep -o ".\{0,150\}word.\{0,150\}" file`. Never print a whole file of `src/` or a whole plan to find one thing.
+- **Do not read** `lib/`, `data/`, `assets/`, `dist/`, `server/roads.js`: made by tools, or not ours.
+- **Tests print only the result:** `node --test tests/run.test.mjs 2>&1 | grep -E "^ℹ (pass|fail)|^✖"`. While you work only the tests of your files, all of them once before you hand over.
+- **Several things in one step,** when they do not need each other.
+- **Pictures of the screen** only to judge looks, and small ones.
+- **No extra agents,** unless the owner asks or a skill of the owner says so.
+- **One task for one chat.** When another task comes, or the chat is long: write what is open into the owner's notes or the plan, and suggest a new chat.
 
 ## Where things are
 
