@@ -81,7 +81,7 @@ Measured on 2027-01-01 on the owner's computer (RTX 4060, small window). A phone
 | Very many single draw orders | 474 in a picture at km 5.1. 136 of them are small things with only 21,000 triangles together | Join small things of the same material. About a quarter of the orders |
 | The place of every object is worked out again in every picture, also of things that never move | 3,441 objects, 0.4 ms | Work it out once for everything that stands still |
 | Four cars are fetched and unpacked twice: once for the row of parked cars, once to drive | 2.2 MB | Keep the first one and copy it |
-| Model and road files are not packed tightly | 7.8 MB, could be 4.0 MB | Check if Cloudflare packs them; if not, pack them in `npm run build` |
+| Model and road files are not packed tightly | The six largest of a start on Haruna: 8.3 MB, could be 4.3 MB | Check if Cloudflare packs them; if not, pack them in `npm run build` |
 | The new points display | 0.2 ms | Nothing to do |
 
 First measure on a real phone in M2, then change, then measure again.
