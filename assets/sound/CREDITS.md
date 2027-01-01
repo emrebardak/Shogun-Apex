@@ -1,6 +1,6 @@
 # Where the sounds come from
 
-The engines of the Suzume, Raijin, Kitsune, Kabuto and Kuma, the idles of these five and of the Hotaru, the blow-offs of the Raijin (the Kabuto has them too) and the Kitsune and the bangs of the Kitsune and the Hotaru (the Kuma has both) are recordings by the owner of this game. All others are from [Freesound](https://freesound.org), fetched as the site's MP3 previews. `tools/bake-car-sound.mjs` cuts and changes them.
+The engines of the Suzume, Raijin, Kitsune, Kabuto and Kuma, the idles of these five and of the Hotaru, the blow-offs of the Raijin (the Kabuto has them too) and the Kitsune and the bangs of the Kitsune and the Hotaru (the Kuma has both) are recordings by the owner of this game. The Fukuro Sedan uses the engine of the Suzume for now. All others are from [Freesound](https://freesound.org), fetched as the site's MP3 previews. `tools/bake-car-sound.mjs` cuts and changes them.
 
 | Used for | Recording | By | Licence |
 |---|---|---|---|

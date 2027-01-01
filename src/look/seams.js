@@ -24,6 +24,7 @@ export const SEAMS = {
   hilux: { side: [[[-0.2, 1.815], [-0.227, 1.615], [-0.238, 1.385], [-0.238, 0.846], [-0.22, 0.785], [-0.185, 0.769], [0.777, 0.769], [0.83, 0.79], [0.858, 0.885], [0.896, 1.146], [0.9, 1.27], [0.88, 1.385]], [[-0.22, 1.023], [0.87, 1.023]], [[-0.91, 1.023], [-0.38, 1.023]]], // door, the fold along it and along the bed. On the thin lines of the model too
     right: [[[-0.965, 1.1], [-0.965, 1.21], [-0.985, 1.225], [-1.12, 1.225], [-1.14, 1.2], [-1.145, 1.1], [-1.12, 1.068], [-0.985, 1.068], [-0.965, 1.1]]],
     top: [[[0.705, 1], [0.687, 1.94]]], rear: [[[0.695, 1.26], [0.695, 0.94], [0, 0.94]]] }, // tailgate
+  fukuro: {}, // its panel lines are in the model itself
 };
 const KINDS = Object.keys(SEAMS), gaps = (list, p) => (list || []).flatMap(c => c.slice(1).map((b, i) => `d = min(d, gap(${p}, J, vec4(${[...c[i], ...b].map(v => v.toFixed(3)).join(', ')})));`)).join(' ');
 // For pixelate, one shader for all cars: skin is the number of the car on its body, 0 on everything else

@@ -1,6 +1,6 @@
 # Shōgun Apex
 
-A drift game in 3D pixel art, in the browser, on three maps: a real mountain road in Japan, Mount Haruna, the whole 7.7 km downhill or one half of it, Kirifuri Circuit, a small drift track made from the line of a real one, and a night city to drive freely in. In spring or in snowy winter, at sunset, at night, in rain or in snowfall. Six cars, runs for time and points, free drive, five cameras and a free one, replays with slow motion, a ghost of your fastest run, and a garage with an old cherry tree where cars get their colour, wheels, spoiler and exhaust. With music. English and Turkish, with a keyboard or on a phone. See [docs/PLAN.md](docs/PLAN.md).
+A drift game in 3D pixel art, in the browser, on three maps: a real mountain road in Japan, Mount Haruna, the whole 7.7 km downhill or one half of it, Kirifuri Circuit, a small drift track made from the line of a real one, and a night city to drive freely in. In spring or in snowy winter, at sunset, at night, in rain or in snowfall. Seven cars, runs for time and points, free drive, five cameras and a free one, replays with slow motion, a ghost of your fastest run, and a garage with an old cherry tree where cars get their colour, wheels, spoiler and exhaust. With music. English and Turkish, with a keyboard or on a phone. See [docs/PLAN.md](docs/PLAN.md).
 
 ```
 npm run dev     # then open http://localhost:8125   (needs Node 22 or newer, nothing to install)
@@ -25,6 +25,7 @@ Want to add a car or a map? Start with [CONTRIBUTING.md](CONTRIBUTING.md). Claud
 - RX7 type: ["Mazda RX7 Stylised"](https://sketchfab.com/3d-models/mazda-rx7-stylised-898e9be8c8964f6298188a2901216e80) by SheldonJ99, CC BY 4.0, changed (wheels separated, colours)
 - Beetle type: [Volkswagen Beetle Turbo A5 2012](https://www.cgtrader.com/free-3d-models/car/car/volkswagen-beetle-turbo-a5-2012-84cfa0ac8c2b13b73c37517e9c47ce7b) by dennisp, after an original by Alabassiry, changed by the owner of this game with the permission of both: no badges, fewer triangles, other colours, the brakes of the RX7 type
 - Pickup: modelled by the owner of this game from their own photos
+- Sedan: modelled for the owner of this game from their own photos
 - BRZ type: ["VEHICLE - SUBARU BRZ ROCKET BUNNY"](https://sketchfab.com/3d-models/vehicle-subaru-brz-rocket-bunny-1563ba1fc4594e4298ac79cb376bbbbb) by thcyrax, **Sketchfab Standard licence, not CC BY: see docs/PLAN.md section 8**, not in the game, only in the test world, changed (plate emptied, wheels of the RX7 type)
 - Mesh wheel: ["BBS RS"](https://sketchfab.com/3d-models/bbs-rs-3f63962286f140d6bc19786767e25aac) by Lauri Grekula, CC BY 4.0, changed (logos removed, plain colours, common size, backs left out)
 - Cross wheel: ["[FREE] BBS LM Gold Wheels - Low poly"](https://sketchfab.com/3d-models/free-bbs-lm-gold-wheels-low-poly-3aac505aa9484d088204fabef6a8a4c2) by WastingMyCars, CC BY 4.0, changed (logos removed, plain colours, common size, backs left out)
