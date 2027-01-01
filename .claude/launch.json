@@ -1,0 +1,85 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "game",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/dev.mjs"
+      ],
+      "port": 8125
+    },
+    {
+      "name": "ceo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/dev.mjs",
+        "ceo"
+      ],
+      "port": 8301
+    },
+    {
+      "name": "tester",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/dev.mjs",
+        "tester"
+      ],
+      "port": 8302
+    },
+    {
+      "name": "modeling",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/dev.mjs",
+        "modeling"
+      ],
+      "port": 8303
+    },
+    {
+      "name": "importer",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/dev.mjs",
+        "importer"
+      ],
+      "port": 8304
+    },
+    {
+      "name": "engine",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/dev.mjs",
+        "engine"
+      ],
+      "port": 8305
+    },
+    {
+      "name": "map",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/dev.mjs",
+        "map"
+      ],
+      "port": 8306
+    },
+    {
+      "name": "driving",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/dev.mjs",
+        "driving"
+      ],
+      "port": 8307
+    },
+    {
+      "name": "sound",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/dev.mjs",
+        "sound"
+      ],
+      "port": 8308
+    }
+  ]
+}

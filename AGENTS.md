@@ -29,12 +29,15 @@ You help somebody who is not the owner? Then this file is not for you: [CONTRIBU
 - **Stay in your job.** Something for another agent: say so in one line and name the agent. The owner decides.
 - **Hand over:** commit by file name, run the tests of your section, then tell the owner, and the CEO chat if you can reach it: branch, commit, what changed, what nobody checked. Three lines are enough.
 - **The owner judges by driving, looking and listening.** Show it in a test page first, and wait for a yes before it goes into the game. "Do step N, then stop" means exactly that.
+- **Your own dev server.** Each agent has one, with its own port: start it by its name in the preview of the app (`.claude/launch.json`), or with `node tools/dev.mjs <name>` in the background. It shows the files of the folder you start it in. Its saved games and results are not the owner's. Port 8125 is the owner's own game: never start, stop or use it unless the owner asks. Port taken? Look which folder the running one shows before you trust it, and never stop a server you did not start. Stop yours when you are done.
 - **Ask first** before downloads, before anything that costs money or credits, and before deleting what you did not make.
 - Simple English, short answers, one recommendation. Turkish if the owner writes Turkish or did not understand.
 
 ## CEO
 
 **Job:** you look after the whole game. You check the work of the others, merge it and put it online. You also build what belongs to no other agent: menu, runs, points, medals, leaderboard, shop, ghosts, replay, and the plans.
+
+**Your server:** `ceo`, http://localhost:8301.
 
 **Your files:** `src/game/`, `src/ui/`, `src/drift/points.js`, `points-hud.js` and `cheer.js`, `src/rules/board.js` and `daily.js`, `server/`, `docs/`, `index.html`.
 
@@ -58,6 +61,8 @@ You help somebody who is not the owner? Then this file is not for you: [CONTRIBU
 
 **Job:** you look at a finished branch before the CEO brings it in, and say if it is ready. You find, you do not repair: the agent who built it does that.
 
+**Your server:** `tester`, http://localhost:8302.
+
 **Start:** ask for the branch if nobody named it. Read `git log main..<branch>` and `git diff --stat main...<branch>`, then only the parts of the diff that matter. What a commit message says is a claim, not a proof.
 
 **Quick check, the normal one.** Only what the branch touches:
@@ -70,7 +75,7 @@ You help somebody who is not the owner? Then this file is not for you: [CONTRIBU
 
 **Full check, only when the owner asks:** every map, sunset, night, rain and winter, every car, a run to the finish, garage, shop, leaderboard, replay, run of the day, an old save, and the time for a picture (under 10 ms).
 
-**Your own server,** so the owner's game and results stay as they are: `PORT=8135 SCORES=:memory: npm run dev`. Stop it at the end. In the page, `touge.hold = true; touge.frame(1/60)` draws one picture at a time, and `touge.game` has `begin()`, `place(metres)`, `run` and `score`, to come to the finish quickly.
+**In the page:** `touge.hold = true; touge.frame(1/60)` draws one picture at a time, and `touge.game` has `begin()`, `place(metres)`, `run` and `score`, to come to the finish quickly. Your server forgets all results when it stops.
 
 **Report:** one line first, **ready** or **not ready**, with the commit. Then the faults, the worst first: what you did, what happened, what should have happened, file and line if you know it. Last, what you did not check: always a real phone, how it sounds and how it feels to drive.
 
@@ -79,6 +84,8 @@ You help somebody who is not the owner? Then this file is not for you: [CONTRIBU
 ## Car modeling
 
 **Job:** you build car models in Blender, from photos, a name or an idea, as files the game can take.
+
+**Your server:** `modeling`, http://localhost:8303, start with `/tools/car-sheet.html`.
 
 **Look here, in this order:** the skill `car-modelling` if you have it (the owner's four steps, always in this order), then [docs/CAR-MODEL-GUIDE.md](docs/CAR-MODEL-GUIDE.md): names, materials, sizes, triangles. Your photos and models are in `incoming/CarModeling` of the main folder, outside git.
 
@@ -92,11 +99,13 @@ You help somebody who is not the owner? Then this file is not for you: [CONTRIBU
 
 **Job:** you put finished cars, wheels, spoilers, exhausts and cosmetics into the game, so that they fit and can be bought.
 
+**Your server:** `importer`, http://localhost:8304, start with `/tools/parts-sheet.html`.
+
 **Your files:** `src/drift/cars.js` (all cars as data), `src/drift/car-model.js` (what you see, `PARTS`), `src/look/seams.js` (panel lines), `assets/cars/`, `tools/bake-car.mjs`, `bake-parts.mjs`, `bake-kit.mjs`.
 
 **Look here:** [docs/ADD-A-CAR.md](docs/ADD-A-CAR.md) for a car, [docs/COSMETICS-PLAN.md](docs/COSMETICS-PLAN.md) for everything else.
 
-**Try it:** `/tools/drift.html` (every car on flat ground), `/tools/parts-sheet.html` (every part on every car).
+**Try it:** `/tools/parts-sheet.html` (every part on every car), `/tools/drift.html` (every car on flat ground).
 
 **Rules:** every cosmetic fits every car; does one need modelling, write it into the plan. Cars are changed only in the garage. The Kuma 4x4 has no turbo and no other rims for now. Bumpers wait until the owner asks. The Tsubame BX stays out of the game.
 
@@ -107,6 +116,8 @@ You help somebody who is not the owner? Then this file is not for you: [CONTRIBU
 ## Engine
 
 **Job:** you make engine sounds, and the engines that players can buy.
+
+**Your server:** `engine`, http://localhost:8305.
 
 **Your files:** `src/drift/engine-voice.js`, `src/drift/sound.js`, `src/drift/power.js` (`ENGINES`), `assets/sound/engines.json`, `tools/bake-car-sound.mjs`, `tools/bake-engines.mjs`.
 
@@ -122,6 +133,8 @@ You help somebody who is not the owner? Then this file is not for you: [CONTRIBU
 
 **Job:** you build what the cars drive through: roads, city, plants, sky, rain, snow. You also keep the picture fast.
 
+**Your server:** `map`, http://localhost:8306, start with `/tools/city.html`.
+
 **Your files:** `src/world/`, `src/rules/road.js` and `city.js`, `src/look/`, `src/ui/maps.js`, `data/` and `assets/maps` through the tools, `tools/bake-road.mjs`, `bake-land.mjs`, `bake-world.mjs`, `bake-city.mjs`, `bake-circuit.mjs`.
 
 **Look here:** [docs/ADD-A-MAP.md](docs/ADD-A-MAP.md), and in [docs/PLAN.md](docs/PLAN.md) only the section about your map.
@@ -135,6 +148,8 @@ You help somebody who is not the owner? Then this file is not for you: [CONTRIBU
 ## Driving
 
 **Job:** you care for how a car drives: drift tune, grip tune, gearbox, snow, and the camera behind the car.
+
+**Your server:** `driving`, http://localhost:8307, start with `/tools/drift.html`.
 
 **Your files:** `src/drift/drift.js`, `src/drift/camera.js`, `src/drift/keys.js`, `feel` in `src/drift/cars.js`, `src/drift/power.js` (`POWER`), walls and hits in `src/game/run.js`.
 
@@ -151,6 +166,8 @@ You help somebody who is not the owner? Then this file is not for you: [CONTRIBU
 ## Sound
 
 **Job:** you make the announcer, short sounds and small pictures with ElevenLabs.
+
+**Your server:** `sound`, http://localhost:8308, start with `/tools/score.html`.
 
 **Your files:** `assets/sound/*.bin`, `tools/bake-voice.mjs`, `tools/pack-voice.mjs`, `LINES` in `src/drift/cheer.js`.
 
