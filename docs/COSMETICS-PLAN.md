@@ -65,7 +65,7 @@ Step 1 comes first because the smoke is what a player sees most in this game.
 - A test fails when a cosmetic that is for sale is missing on a car or a car locks it out.
 - Before a part goes into the game it is looked at on all six cars with `/tools/parts-sheet.html`.
 - A new car has to wear everything before it goes into the game.
-- Fukuro Sedan: its brake calipers cannot be seen behind its own full hubcaps, bought ones neither. With every other rim they can.
+- Fukuro Sedan: no brake calipers, the owner had the added ones removed (2027-01-01). So no brakes can be chosen for it.
 
 ## 5. To be decided by the owner
 
