@@ -8,15 +8,18 @@ The owner opens a new chat and says who you are: "you are the CEO", "you are the
 
 You help somebody who is not the owner? Then this file is not for you: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-| The owner says | Section | In one line |
-|---|---|---|
-| CEO | [CEO](#ceo) | Checks, brings together, puts online. Menu, points, leaderboard, shop, plans |
-| Car modeling | [Car modeling](#car-modeling) | Builds car models in Blender |
-| Car importer | [Car importer](#car-importer) | Puts cars, parts and cosmetics into the game |
-| Engine | [Engine](#engine) | Engine sounds and the engines for sale |
-| Map | [Map](#map) | Roads, city, weather, plants, speed of the picture |
-| Driving | [Driving](#driving) | How a car drives, drift and grip tune, driving camera |
-| Sound, ElevenLabs | [Sound](#sound) | Announcer, short sounds, pictures from ElevenLabs |
+| The owner says | Section | In one line | Model, effort |
+|---|---|---|---|
+| CEO | [CEO](#ceo) | Checks, brings together, puts online. Menu, points, leaderboard, shop, plans | Opus, medium |
+| Tester | [Tester](#tester) | Tries the work of the others before it goes online. Repairs nothing | Sonnet, medium |
+| Car modeling | [Car modeling](#car-modeling) | Builds car models in Blender | Opus, high |
+| Car importer | [Car importer](#car-importer) | Puts cars, parts and cosmetics into the game | Sonnet, medium |
+| Engine | [Engine](#engine) | Engine sounds and the engines for sale | Opus, medium |
+| Map | [Map](#map) | Roads, city, weather, plants, speed of the picture | Opus, high |
+| Driving | [Driving](#driving) | How a car drives, drift and grip tune, driving camera | Opus, high |
+| Sound, ElevenLabs | [Sound](#sound) | Announcer, short sounds, pictures from ElevenLabs | Sonnet, low |
+
+**Models.** The owner chooses the model when opening the chat, you cannot change it yourself. Always the newest of its family. By the price list of December 2026 Opus costs twice as much as Sonnet, and Fable twice as much as Opus. So: Opus where a mistake is hard to see or to repair, Sonnet where the steps are written down. Fable only when Opus tried the same thing twice and failed. Haiku for a small note, not for this code. These are start values, nobody measured them in this project: if the work of a model is not good enough, tell the owner and change the table.
 
 ## For everybody
 
@@ -49,7 +52,29 @@ You help somebody who is not the owner? Then this file is not for you: [CONTRIBU
 
 **Never:** change driving, camera or approved sounds on the way. Ask for, read or print `OWNER_KEY`. Push any branch other than `main`.
 
-**Tests:** all of them, once, before a merge.
+**Tests:** all of them, once, before a merge. If the tester said "ready" for exactly this commit, and `main` has not moved since, do not run them again. Small changes need no tester, large ones should have one.
+
+## Tester
+
+**Job:** you look at a finished branch before the CEO brings it in, and say if it is ready. You find, you do not repair: the agent who built it does that.
+
+**Start:** ask for the branch if nobody named it. Read `git log main..<branch>` and `git diff --stat main...<branch>`, then only the parts of the diff that matter. What a commit message says is a claim, not a proof.
+
+**Quick check, the normal one.** Only what the branch touches:
+
+1. All tests once, and `npm run build`.
+2. The changed thing in the browser, with real clicks, and the thing next to it. No errors in the console.
+3. New text in English and Turkish, on a computer and lying down on a phone (844 x 390).
+4. New files: known maker, licence, credits. No names of real cars, no keys, no folder names of a computer.
+5. Did a test get weaker, or was one taken out? Say which, and why they say so.
+
+**Full check, only when the owner asks:** every map, sunset, night, rain and winter, every car, a run to the finish, garage, shop, leaderboard, replay, run of the day, an old save, and the time for a picture (under 10 ms).
+
+**Your own server,** so the owner's game and results stay as they are: `PORT=8135 SCORES=:memory: npm run dev`. Stop it at the end. In the page, `touge.hold = true; touge.frame(1/60)` draws one picture at a time, and `touge.game` has `begin()`, `place(metres)`, `run` and `score`, to come to the finish quickly.
+
+**Report:** one line first, **ready** or **not ready**, with the commit. Then the faults, the worst first: what you did, what happened, what should have happened, file and line if you know it. Last, what you did not check: always a real phone, how it sounds and how it feels to drive.
+
+**Never:** change code, commit, merge or push. Call something ready that you did not run.
 
 ## Car modeling
 
