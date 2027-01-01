@@ -116,7 +116,8 @@ Everybody's own car is drawn with all of it. Ghosts of other players keep plain 
 
 - Three tries a day for each player. Who wants more pays with coins or watches an ad before the start.
 - It should pay extra coins. Today it pays 200, once a day, on top of the coins for driving.
-- To decide before building: the price of another try; whether the 200 get more, or a good place pays too; whether a try counts from the start or only when it is finished (proposal: from the start, or everybody starts again before the finish line).
+- Decided by the owner on 2027-01-01: another try costs 100 coins, the run of the day pays 200 coins, and a try is used up at the start.
+- Still open: the owner also said "300 for lap". It is not clear yet what pays or costs 300: ask before building. A bonus for the three best of the day was proposed and not answered.
 - The limit has to be counted on the server. In the browser alone it is gone after clearing the data, and a new browser is a new player without accounts, so it can be made harder to get around, not impossible.
 - Ads need a provider, the consent of players in many countries, and the licences of section 6. So first the three tries and coins, the ad later. An ad before the start fits the rule "no ads during a drive".
 
