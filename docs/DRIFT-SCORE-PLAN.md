@@ -33,7 +33,7 @@ Changed from the owner's file: no sounds made by code; no "strict types", the pr
 
 ## 2. The rules
 
-All numbers are **starting values**. Each one is a slider in step B.
+All numbers are **starting values**. Each one is a slider on the city test page (`SCORE` in `src/drift/points.js`), except how long a short touch and a snap may last (0.35 s), how old a drift must be for a snap (1 s), and the 3 s of patience against circles.
 
 ### Points each second
 

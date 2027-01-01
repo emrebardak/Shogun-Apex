@@ -6,7 +6,7 @@ const go = (p, c, seconds, { fps = 60, hard = 0, way = null } = {}) => { let got
 
 test('multiplier: steps of 0.1, x5 after 10 s, x10 after 35 s and no more, 1 again after the points are safe', () => {
   const p = newScore(), at = {}; for (let i = 1; i <= 60 * 50; i++) { runScore(p, car(), 1 / 60); near(p.times * 10, Math.round(p.times * 10), 1e-9); if (p.times >= 5) at[5] ??= i / 60; if (p.times >= 10) at[10] ??= i / 60; assert.ok(p.times >= 1 && p.times <= 10); } near(at[5], 10, 0.1); near(at[10], 35, 0.1);
-  assert.deepEqual(took(p, 'step').map(n => n.points).slice(0, 2), [2, 2]); const sum = Math.round(p.chain * 10); assert.equal(go(p, car(0), 2), 1); assert.equal(p.total, sum); assert.equal(p.best, sum); assert.equal(p.times, 1); assert.equal(p.chain, 0);
+  assert.deepEqual(took(p, 'step').map(n => n.points).slice(0, 3), [1.5, 2, 2.5]); const sum = Math.round(p.chain * 10); assert.equal(go(p, car(0), 2), 1); assert.equal(p.total, sum); assert.equal(p.best, sum); assert.equal(p.times, 1); assert.equal(p.chain, 0);
   const q = newScore(); go(q, car(), 11); assert.equal(took(q, 'step').length, 8, 'a cheer at every half up to x5');
 });
 test('points each second: speed, angle and the limits where a drift begins', () => {
@@ -53,6 +53,9 @@ test('the rear at the wall pays up to x2, at the kerb up to x1.6, the nose nothi
 });
 const TOP = 35 / DEG; function robot(c, R) { const k = follow(c, R, R.loop ? 30 : 26), v = max(c.v, 1), q = R.point(c.s + 5 + v * 0.55), rate = wrap(atan2(q[0] - c.x, q[2] - c.z) - c.h) * 2.2; let bend = 0; for (let a = 4; a < 8 + v * 0.8; a += 4) { const b = R.bendAt(c.s + a); if (abs(b) > abs(bend)) bend = b; } // the drifting robot of run.test.mjs
   if (c.side) { const need = rate * (v * v + 9) / (9.5 * v) * c.side, want = TOP * (1 - Math.sqrt(1 - max(0, min(0.97, need)))), g = c.goal * c.side; return { gas: 1, brake: +(c.v > 24), hand: false, steer: need < -0.25 || g > want + 0.06 ? -c.side : g < want - 0.05 ? c.side : 0 }; } return abs(bend) > 0.012 && c.v > 11 && rate * bend > 0 ? { gas: 1, brake: 0, steer: sign(bend), hand: abs(bend) > 0.02 } : k; }
+test('a kiss is told with the side of the wall', () => {
+  for (const R of [hill, ring]) for (const left of [1, -1]) for (const turn of [0.3, -0.3]) { const c = put(R, 700, left * (R.halfAt(700) - 0.95), turn); c.x += R.dir(700)[1] * left * 0.5; c.z -= R.dir(700)[0] * left * 0.5; border(c, R, 1 / 60); assert.equal(c.touch, 0.4); assert.equal(c.wall, left); }
+});
 test('fair cars: one careful lap, the best car gets at most 1.5 times the worst', () => {
   choose(ring); const all = ['ae86', 'r34', 's14', 'rx7', 'beetle', 'hilux'].map(kind => { const r = newRun('lap'), c = put(ring, r.from, 0, 0, 0, kind), p = newScore(); for (let i = 0; i < 60 * 200 && !r.done; i++) { runDrift(c, robot(c, ring), 1 / 60); const h = border(c, ring, 1 / 60); runScore(p, c, 1 / 60, h > SCORE.light ? 0 : h, c.s); runRun(r, c, 1 / 60, ring); } assert.ok(r.done); finish(p); return p.total; }); console.log('one lap', all); assert.ok(max(...all) / min(...all) < 1.5, `${all}`);
 });

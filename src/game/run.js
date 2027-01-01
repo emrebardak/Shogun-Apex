@@ -33,7 +33,7 @@ function strike(c, dx, dz, soft, dt) {
     if (!c.touch && hurt > 1.2) { hard = hurt; c.hit = min(1, hurt / 12); c.v *= 1 - 0.5 * c.hit; if (hurt > HARD) c.side = c.goal = 0; }
     const turn = wrap(atan2(vx + nx * into, vz + nz * into) + (c.v < 0 ? PI : 0) - c.h) * (1 - exp(-14 * dt)); c.h += turn; if (!c.spun) c.b = wrap(c.b - turn); c.a = c.h + c.b; // it slides on along the border, the nose follows later
   }
-  c.v -= Math.sign(c.v) * min(abs(c.v), (c.snow ? 5 : 3) * dt); c.touch = 0.4; return hard;
+  c.v -= Math.sign(c.v) * min(abs(c.v), (c.snow ? 5 : 3) * dt); c.touch = 0.4; c.wall = nz * sin(c.a) > nx * cos(c.a) ? 1 : -1; /* the wall is on its left: 1 */ return hard;
 }
 
 // Both below also tell c.tail for the new points (src/drift/points.js): metres between the rear and the wall or kerb, and 9 when the rear does not point there
