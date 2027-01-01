@@ -1,6 +1,6 @@
 # New drift points: plan
 
-Written on 2026-12-31 from the owner's notes and answers, changed the same day after their first reading. Step A is done: the sounds are chosen. Step B is built since 2027-01-01, to try on the city test page; the game itself still counts the old way. Each step ends with something the owner can try, and the next step waits for a yes.
+Written on 2026-12-31 from the owner's notes and answers, changed the same day after their first reading. Step A is done: the sounds are chosen. Step B is built since 2027-01-01, to try on the city test page. Step C is built the same day and waits for the owner's eyes and ears: the display is `src/drift/points-hud.js`, who speaks when is `src/drift/cheer.js`, both only on `tools/score.html`. The game itself still counts the old way. Each step ends with something the owner can try, and the next step waits for a yes.
 
 **In short:** points come from speed, angle and how close the **rear** is to the wall. A multiplier climbs smoothly while the drift goes on: x5 after 10 seconds, x10 after 35. Small extras reward direction changes, a quick angle, a light wall touch and speed. A light hit is a bonus, a medium hit costs multiplier, a hard crash or a spin costs the open points. Every event has its own small pixel animation, most have a sound or a spoken line, and the owner sees and hears all of them on a review page before anything goes into the game.
 
@@ -59,12 +59,14 @@ All numbers are **starting values**. Each one is a slider on the city test page 
 
 ### Extras, straight into the open points
 
-| Extra | When | Points | Again after |
-|---|---|---|---|
-| Switch | The drift changes side, at least 15 degrees on both sides, without the chain ending | 150 | 1.5 s |
-| Snap | 10 degrees more within 0.35 s, in a drift that is already 1 s old, and not at the wall. (First planned with 15 degrees and 0.5 s: three of the six cars cannot do 15, even with full steering, and a deep start of a drift counted as a snap.) Not within 1 s after a switch | 100 | 3 s |
-| Kiss | A light touch of the wall, shorter than 0.35 s, and the drift goes on | 100 | 2 s |
-| Flow | Every 2 s of drifting above 80 km/h | 50 | |
+**After any extra, no other one comes for 6 s**, whatever the driver does (the owner, 2027-01-01, after driving: there was an extra for everything).
+
+| Extra | When | Points |
+|---|---|---|
+| Switch | The drift changes side, at least 15 degrees on both sides, without the chain ending | 150 |
+| Snap | 10 degrees more within 0.35 s, in a drift that is already 1 s old, and not at the wall. (First planned with 15 degrees and 0.5 s: three of the six cars cannot do 15, even with full steering, and a deep start of a drift counted as a snap.) | 100 |
+| Kiss | A light touch of the wall, shorter than 0.35 s, and the drift goes on | 100 |
+| Flow | 6 s of drifting above 80 km/h without another extra | 50 |
 
 **The same extra again in one chain is worth 20 % less each time, never less than 20 %.** Without this rule, swinging left and right on open ground paid nearly twice as much as a normal drift (measured). With it, 12 % more.
 
