@@ -36,10 +36,12 @@ function strike(c, dx, dz, soft, dt) {
   c.v -= Math.sign(c.v) * min(abs(c.v), (c.snow ? 5 : 3) * dt); c.touch = 0.4; return hard;
 }
 
+// Both below also tell c.tail for the new points (src/drift/points.js): metres between the rear and the wall or kerb, and 9 when the rear does not point there
 // The same as border, for the city: many streets instead of one road (src/rules/city.js)
 export function walls(c, city, dt) {
   c.hit = max(0, c.hit - 2 * dt); c.touch = max(0, (c.touch || 0) - dt); c.gap = 9; let hard = 0; const q = city.hold(c.x, c.z, 2.17, c.y), l = q ? hypot(q[0] - c.x, q[1] - c.z) : 0; // 2.17: when it stands across
   if (l > 1e-6) { const m = 0.92 + 1.25 * abs(sin(c.a) * (q[0] - c.x) + cos(c.a) * (q[1] - c.z)) / l, p = city.hold(c.x, c.z, m, c.y); if (p && hypot(p[0] - c.x, p[1] - c.z) > 1e-4) hard = strike(c, p[0] - c.x, p[1] - c.z, 1, dt); c.gap = max(0, city.wall(c.x, c.z, c.y)[0] - m); }
+  const [far, foot] = city.wall(c.x, c.z, c.y), nose = foot ? (sin(c.a) * (foot[0] - c.x) + cos(c.a) * (foot[1] - c.z)) / max(far, 1e-6) : 0; c.tail = nose < 0 ? max(0, far - 0.92 + 1.25 * nose) : 9;
   const on = c.left || 0; c.y = city.height(c.x + sin(c.h) * c.v * on, c.z + cos(c.h) * c.v * on, c.y); // the height of the place where the car is drawn, a little ahead of its last step: otherwise it shakes on a ramp
   return hard;
 }
@@ -53,7 +55,7 @@ export function border(c, road, dt) {
     const ds = q.s - at.s, dd = q.d - at.d, dx = t[0] * ds + t[1] * dd, dz = t[1] * ds - t[0] * dd; /* from the road's own directions: road.point() rounds a little differently, and for a light touch that difference would be the larger part */ hard = strike(c, dx, dz, soft, dt); at = q;
   }
   c.s = at.s; c.d = at.d; c.y = road.height(at.s, at.d); c.gap = at.d > 0 && at.s > road.park.s0 && at.s < road.park.s1 && !road.loop ? 9 : road.trackAt(at.s) - abs(at.d) - m;
-  if (road.loop) { c.gap += KERB; c.grass = road.paved(at.s, at.d) ? 0 : clamp((abs(at.d) - road.trackAt(at.s) - KERB) / 1.2, 0, 1); if (c.grass) c.v -= Math.sign(c.v) * min(max(0, abs(c.v) - 6), c.grass * 7 * dt); if (c.gap < -1.3) c.gap = 9; } // on a circuit the kerb is the rail that counts for points; beyond it lies grass, which slows down to walking pace, never to a stop
+  if (road.loop) { c.gap += KERB; c.grass = road.paved(at.s, at.d) ? 0 : clamp((abs(at.d) - road.trackAt(at.s) - KERB) / 1.2, 0, 1); if (c.grass) c.v -= Math.sign(c.v) * min(max(0, abs(c.v) - 6), c.grass * 7 * dt); if (c.gap < -1.3) c.gap = 9; } c.kerb = !!road.loop; c.tail = (sin(c.a) * t[1] - cos(c.a) * t[0]) * at.d < 0 ? max(0, c.gap) : 9; // on a circuit the kerb is the rail that counts for points; beyond it lies grass, which slows down to walking pace, never to a stop
   return hard;
 }
 export const HARD = 5; // m/s into the border that costs the open chain

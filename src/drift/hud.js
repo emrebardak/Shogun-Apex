@@ -2,7 +2,7 @@
 // The gauges are drawn small, brought to a few fixed colours and shown larger (--size), so they are pixel art like the game
 import { CARS } from './engine-voice.js';
 import { tuned } from './drift.js';
-import { LINK } from './score.js'; import { touch } from '../ui/touch.js';
+import { LINK } from './score.js'; import { SCORE } from './points.js'; import { touch } from '../ui/touch.js';
 const { PI, sin, cos, min, max, abs, round } = Math, RAD = PI / 180, INK = '#1b1424', PLUM = '#43335c', LILAC = '#8f7bab', CREAM = '#ffeccb', SUN = '#ff9a4a', WINE = '#7a2338', HOT = '#ff4238';
 const WORDS = { turbo: 'bar', total: 'Total', best: 'Best drift', lost: 'Spin!' }, BAR = 1.2; // the boost of the strongest car
 
@@ -39,6 +39,6 @@ export function makeHud(page = document.body) {
   box.innerHTML = `<div class="drift"><div class="chain"><span></span> <b></b></div><div class="link"><i></i></div><div class="won"></div></div><div class="sum">${WORDS.total} <b class="total"></b><br>${WORDS.best} <b class="best"></b></div>`; const $ = s => box.querySelector(s), say = (s, t) => { const e = $(s); if (e.textContent !== t) e.textContent = t; }; box.append(style, angle.el, dial.el); page.append(box); let news = 0, lost = false;
   return { box, update(c, e, gas, kind, p, banked, dt) { // the car, its engine, the gas key, which car it is, the points, and 1 when a chain was banked just now, -1 when it was lost
     const deg = c.b / RAD, T = tuned(kind, c.snow, false, c.parts), red = CARS[kind].red; drawDial(dial, { red, rpm: e.rpm, gear: c.gear < 0 ? 'R' : e.gear + 1, kmh: round(abs(c.v) * 3.6), turbo: CARS[kind].boost > 0, boost: e.boost * CARS[kind].boost * BAR, hot: gas > 0 && e.rpm >= red * 0.985 }); drawAngle(angle, abs(deg) < 1 ? 0 : deg, abs(deg) >= 10, !!c.spun || c.over > 0.3 * T.spin, T.max);
-    news = banked ? 1.8 : max(0, news - dt); if (banked) { lost = banked < 0; $('.won').style.color = lost ? HOT : ''; } const open = p.chain >= 1; $('.chain').hidden = $('.link').hidden = !open; $('.won').hidden = open || !news; $('.drift').hidden = !open && !news; if (open) { say('.chain span', n(p.chain)); say('.chain b', `x${p.times}`); $('.link i').style.width = `${p.link / LINK * 100}%`; } else if (news) say('.won', lost ? `${WORDS.lost} -${n(p.won)}` : `+${n(p.won)}`);
+    news = banked ? 1.8 : max(0, news - dt); if (banked) { lost = banked < 0; $('.won').style.color = lost ? HOT : ''; } const open = p.news ? p.chain * p.times >= SCORE.small : p.chain >= 1; /* news: the new points of points.js */ $('.chain').hidden = $('.link').hidden = !open; $('.won').hidden = open || !news; $('.drift').hidden = !open && !news; if (open) { say('.chain span', n(p.chain)); say('.chain b', `x${p.news ? p.times.toFixed(1) : p.times}`); $('.link i').style.width = `${p.link / (p.news ? SCORE.link : LINK) * 100}%`; } else if (news) say('.won', lost ? `${WORDS.lost} -${n(p.won)}` : `+${n(p.won)}`);
     say('.total', n(p.total)); say('.best', n(p.best)); } };
 }
