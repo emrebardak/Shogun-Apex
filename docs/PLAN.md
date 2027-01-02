@@ -286,10 +286,23 @@ Height above the sea, in metres, with a soft line between: s 0: 40, 520: 43, 950
 - Its own picture in `src/world/coast.js`. Nothing of Haruna's `src/world/` is changed for it.
 - Loaded only when it is chosen.
 
+### Trees and plants
+
+The owner does not want many cherry trees again (2027-01-02). So the coast gets its own look:
+
+| Where | What |
+|---|---|
+| Cliffs, headland, harbour | **Coast pine**, the main tree: 5 to 9 m, leaning away from the sea, crooked trunk, flat dark green layers. New, made in code |
+| Canyon | Cedars, as on Haruna, with some green leafy trees and a few maples |
+| Village | Single pines, small green trees, blue hydrangeas at walls and fences. At most two cherry trees on the whole map, both here |
+| Edges of cliffs, beach | Low bushes bent by the wind, dune grass. Much bare rock |
+
+Few and in groups: the sea must stay visible. No falling petals.
+
 ### Stages, each ends with the owner's yes
 
-1. Grey map on `tools/coast.html`: ground, sea as a flat plane, walls, boxes for houses, pillars and the lighthouse. Free drive, places to jump to. Change the shape now.
-2. Models, made by ourselves, shown on a page of their own beside a car. At the same time as stage 1.
+1. (done, the owner drove it on 2027-01-02 and likes the shape) Grey map on `tools/coast.html`: ground, sea as a flat plane, walls, boxes for houses, pillars and the lighthouse. Free drive, places to jump to. Change the shape now.
+2. (done, approved the same day without the nets and with more rocks) Models, made by ourselves, shown on a page of their own beside a car. At the same time as stage 1.
 3. One finished place in the full look: the harbour with the bridge. Sunset, night, rain, winter. **Measure the speed here**, sea and far views are the risk for phones.
 4. Everything else, place by place.
 5. Into the game, by [ADD-A-MAP.md](ADD-A-MAP.md). `RUNS` in `src/game/run.js` gives every open road the numbers of Haruna (90 to 7,700): this needs its own set then. Medals and leaderboard after the driving is approved.
