@@ -52,8 +52,6 @@ function rock(x, z, rows, { n = 7, seed = 1, rz = 1, lean = [0, 0], green = 99, 
 const model = (name, most, make) => { tris = []; put = p => p; make(); MODELS[name] = { tris: tris.filter(t => t.color), most }; };
 const crate = (x, y, z, turn, color) => at(x, y, z, turn, () => { taper(0, 0, 0, 0.66, 0.44, 0.34, 0.74, 0.5, color); flat(rect(0, 0.345, 0, 0.56, 0.34), 'pale', [0, 1, 0]); });
 
-// A heap of nets with three floats on it
-function netpile() { const r = seeded(6), A = ring(0, 0, 0, 1.3, 9, 1).map(([x, y, z]) => { const k = 0.8 + r() * 0.36; return [x * k, y, z * k]; }), B = ring(0.1, 0.42, 0, 0.8, 9, 0.6).map(([x, y, z]) => { const k = 0.8 + r() * 0.4; return [x * k, y + (r() - 0.5) * 0.24, z * k]; }), top = [0.05, 0.72, 0]; for (let i = 0; i < 9; i++) { const k = (i + 1) % 9, tone = i % 3 === 1 ? 'weed' : 'teal'; for (const t of [[A[i], A[k], B[k]], [A[i], B[k], B[i]]]) flat(t, tone, sub(mean(t), [0, -0.6, 0])); flat([B[i], B[k], top], i % 3 ? 'teal' : 'sea', [0, 1, 0]); } for (const [x, y, z, c] of [[0.6, 0.55, 0.42, 'orange'], [-0.6, 0.52, 0.3, 'orange'], [0.15, 0.72, -0.4, 'yellow']]) ball(x, y, z, 0.21, c, 6); }
 
 // 3. THE MODELS. The number is the most triangles it may have
 model('lighthouse', 900, () => { const n = 12;
@@ -87,7 +85,7 @@ model('netshed', 600, () => { const w = 9, d = 6; box(0, -1, 0, w + 0.2, 1.15, d
   flat([[-4.5, 0.15, -2.94], [4.5, 0.15, -2.94], [4.5, 3.3, -2.94], [-4.5, 3.3, -2.94]], 'black', [0, 0, 1]); // open at the front: a dark room
   box(-4.25, 0.15, 2.9, 0.5, 3.15, 0.2, 'slate'); box(4.25, 0.15, 2.9, 0.5, 3.15, 0.2, 'slate'); box(1, 0.15, 2.9, 0.3, 3.15, 0.2, 'slate'); box(0, 2.75, 2.92, 9, 0.55, 0.2, 'grey', ''); for (let i = 0; i < 3; i++) flat([[1.15 + i * 0.95, 0.2, 3], [2.1 + i * 0.95, 0.2, 3], [2.1 + i * 0.95, 2.75, 3], [1.15 + i * 0.95, 2.75, 3]], i % 2 ? 'sea' : 'teal', [0, 0, 1]);
   gable(w, d, 3.3, 1.1, 0.5, 'clay', { ribs: 1.1, rib: 'rust', wall: 'grey', side: 0.35, t: 0.12 });
-  at(-1.7, 0.15, 0.9, 0.3, netpile); for (let i = 0; i < 3; i++) ball(4.72, 2.35 - i * 0.55, 1.6 + i * 0.35, 0.3, i % 2 ? 'yellow' : 'orange', 6); beam([-3.7, 0, 3.35], [-3.3, 2.7, 3.05], 0.12, 'tan'); });
+  for (let i = 0; i < 3; i++) ball(4.72, 2.35 - i * 0.55, 1.6 + i * 0.35, 0.3, i % 2 ? 'yellow' : 'orange', 6); beam([-3.7, 0, 3.35], [-3.3, 2.7, 3.05], 0.12, 'tan'); });
 
 model('hall', 1000, () => { const w = 24, d = 11; box(0, -1, 0, w + 1, 1.3, d + 1, 'concrete'); for (let i = 0; i < 5; i++) for (const s of [1, -1]) { const x = -11 + i * 5.5; box(x, 0.3, 5 * s, 0.34, 4.2, 0.34, 'teal', '-+'); beam([x, 3.4, 5 * s], [x, 4.45, 3.8 * s], 0.2, 'teal'); } for (const s of [1, -1]) box(0, 4.3, 5 * s, 22.8, 0.35, 0.3, 'teal', ''); for (let i = 0; i < 5; i++) { const x = -11 + i * 5.5; box(x, 4.35, 0, 0.26, 0.3, 10, 'teal', ''); beam([x, 4.6, 0], [x, 6.2, 0], 0.2, 'teal'); }
   gable(w - 1, 10, 4.65, 1.9, 0.9, 'grey', { ribs: 2, rib: 'slate', wall: 'pale', side: 0.9, ridge: '' }); box(0, 6.35, 0, 13, 0.85, 1.7, 'pale', '-+'); gable(13, 1.7, 7.2, 0.4, 0.45, 'grey', { ribs: 0, wall: 'pale', ridge: 'slate' });
@@ -120,12 +118,17 @@ model('rock1', 200, () => { rock(0, 0, [[-1, 1.9], [0.4, 1.7], [1.1, 1.25], [1.9
 model('rock2', 200, () => { rock(0, 0, [[-1.2, 3.2], [0.7, 3.1], [1.6, 2.1], [3.1, 1.5], [3.9, 0.6]], { seed: 21, n: 8, rz: 0.65, lean: [0.15, 0] }); rock(-2.7, 1.3, [[-1.2, 1.6], [0.5, 1.4], [1.7, 0.6]], { n: 6, seed: 5 }); });
 model('rock3', 200, () => { rock(0, 0, [[-1.5, 4.4], [0.6, 4.3], [1.7, 3.5], [3.6, 2.9], [4.6, 2.2], [5.1, 1.2]], { seed: 12, n: 8, rz: 0.8, green: 4.5, lean: [0.1, 0] }); rock(3.9, -1, [[-1.5, 2], [0.7, 1.9], [1.9, 1.1], [2.2, 0.5]], { n: 6, seed: 31 }); });
 model('stack', 200, () => { rock(0, 0, [[-1.5, 3.7], [0.6, 3.5], [2, 2.6], [5, 2.3], [7.4, 1.8], [9.8, 2.1], [11.2, 1.9], [12, 1.1]], { seed: 44, n: 8, green: 10.8, rz: 0.85, lean: [0.05, 0.02], rough: 0.22 }); rock(-3.3, 1.4, [[-1.5, 1.8], [0.6, 1.7], [2.2, 0.9], [2.8, 0.4]], { n: 6, seed: 9 }); });
+// Sharper ones: few corners, steep sides, a narrow top that leans
+model('rock4', 200, () => { rock(0, 0, [[-1.5, 2.6], [0.6, 2.4], [2.6, 1.5], [5.2, 0.9], [6.8, 0.15]], { n: 5, seed: 17, rz: 0.7, lean: [0.16, 0.03], rough: 0.3 }); rock(-2.2, 0.9, [[-1.5, 1.7], [0.5, 1.5], [2, 0.8], [3.1, 0.12]], { n: 5, seed: 23, lean: [0.2, 0] }); rock(2.4, -0.9, [[-1.5, 1.3], [0.4, 1.1], [1.5, 0.15]], { n: 5, seed: 27, lean: [0.25, 0] }); });
+model('rock5', 200, () => { for (const [x, z, h, r, seed] of [[-5, 0.4, 0.9, 1.7, 41], [-2.3, -0.5, 1.6, 2, 42], [0.9, 0.3, 2.3, 2.1, 43], [3.9, -0.3, 1.3, 1.8, 46], [6.2, 0.5, 0.6, 1.2, 45]]) rock(x, z, [[-1.5, r], [0.25, r * 0.9], [h, 0.2]], { n: 6, seed, rz: 0.6, lean: [0.3, 0], rough: 0.28 }); });
+model('rock6', 200, () => { rock(-1.9, 0, [[-1.5, 3.1], [0.7, 2.9], [3.4, 2], [6.3, 1.2], [8.2, 0.3]], { n: 6, seed: 52, rz: 0.75, lean: [-0.06, 0], rough: 0.28 }); rock(2.3, 0.5, [[-1.5, 2.6], [0.6, 2.4], [2.9, 1.5], [5, 0.25]], { n: 5, seed: 57, rz: 0.8, lean: [0.12, 0], rough: 0.28 }); });
+model('rock7', 200, () => { rock(0, 0, [[-1.5, 5.6], [0.8, 5.3], [3.5, 4.3], [6.5, 3.6], [8.2, 2.2]], { n: 7, seed: 63, rz: 0.5, green: 7.4, lean: [0.12, 0], rough: 0.26 }); rock(-5, 1.2, [[-1.5, 2.3], [0.6, 2.1], [2.8, 1.1], [3.9, 0.2]], { n: 5, seed: 66, lean: [0.1, 0] }); rock(4.9, 1, [[-1.5, 1.9], [0.5, 1.7], [1.9, 0.3]], { n: 5, seed: 69 }); });
+model('rock8', 200, () => { for (const [x, z, h, r, seed] of [[-2.1, 0.5, 0.8, 1, 71], [-0.6, -0.9, 1.5, 1.1, 72], [0.7, 0.7, 0.6, 0.8, 73], [1.9, -0.4, 1.1, 1, 74]]) rock(x, z, [[-1.5, r], [0.2, r * 0.9], [h, r * 0.25]], { n: 5, seed, lean: [0.12, 0], rough: 0.3 }); });
 
 model('torii', 200, () => { for (const s of [1, -1]) { loft(ring(1.45 * s, -0.6, 0, 0.27, 8), ring(1.45 * s, 0.5, 0, 0.25, 8), 'black', '-'); loft(ring(1.44 * s, 0.5, 0, 0.19, 8), ring(1.28 * s, 3.1, 0, 0.17, 8), 'bright', '-+'); } box(0, 2.3, 0, 3.5, 0.26, 0.2, 'bright', ''); box(0, 2.55, 0, 0.3, 0.55, 0.16, 'bright', '-+');
   const bar = (y, h, d, l, up, color) => { const p = [[-l, up], [-l * 0.45, 0], [l * 0.45, 0], [l, up]]; for (let i = 0; i < 3; i++) { const [a, b] = [p[i], p[i + 1]]; const end = q => [0, 1, 2, 3].map(j => [q[0], y + q[1] + [0, h, h, 0][j], j < 2 ? -d / 2 : d / 2]); loft(end(a), end(b), color); } }; bar(3.05, 0.26, 0.3, 2.05, 0.14, 'bright'); bar(3.31, 0.16, 0.46, 2.3, 0.18, 'black'); });
 
 model('crates', 120, () => { crate(-0.4, 0, 0, 0.05, 'blue'); crate(-0.42, 0.34, 0.02, -0.06, 'blue'); crate(-0.38, 0.68, 0, 0.12, 'yellow'); crate(0.42, 0, 0.05, -0.1, 'blue'); crate(0.44, 0.34, 0.03, 0.05, 'orange'); crate(0.1, 0, 0.62, 0.5, 'pale'); });
-model('nets', 120, netpile);
 model('buoys', 120, () => { ball(0, 0.42, 0, 0.42, 'orange', 8); tube(0, 0.8, 0, 0.1, 0.18, 'black', 5); ball(0.8, 0.34, 0.25, 0.34, 'yellow', 7); ball(0.2, 0.3, 0.75, 0.3, 'bright', 7); });
 model('drum', 120, () => { tube(0, 0, 0, 0.3, 0.9, 'blue', 10); for (const y of [0.27, 0.58]) tube(0, y, 0, 0.335, 0.07, 'sky', 10, 0.335, ''); });
 model('bollard', 120, () => { box(0, -0.1, 0, 0.7, 0.18, 0.7, 'concrete'); tube(0, 0.08, 0, 0.17, 0.34, 'black', 8, 0.15, '-+'); tube(0, 0.42, 0, 0.27, 0.18, 'black', 8, 0.24, ''); });
