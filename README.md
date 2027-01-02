@@ -94,5 +94,5 @@ Want to add a car or a map? Start with [CONTRIBUTING.md](CONTRIBUTING.md). Claud
   - Rain: ["Medium heavy rain"](https://freesound.org/s/583468/) by jekyll123, CC0
   - Crow: ["Hooded crow"](https://freesound.org/s/404687/) by straget, CC0
 - The engines to buy: made with the simulator [Firing Order](https://github.com/Meenic/firing-order) by Meenic, MIT; their pictures with [ElevenLabs](https://elevenlabs.io) (Muse Image 2)
-- Clicks, chimes, night and winter sounds, thunder and the announcer (Kurumin): made with [ElevenLabs](https://elevenlabs.io)
+- Clicks, chimes, night, winter and coast sounds, thunder and the announcer (Kurumin): made with [ElevenLabs](https://elevenlabs.io)
 - Music by DOS-88: Race To Mars, Synthetic Dreams, Captain's Log, City Lights, from the [full discography music pack](https://dos88.itch.io/dos-88musicpack), "free to use for all including commercial use", with credit. The maker asks to consider a donation.

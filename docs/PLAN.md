@@ -323,6 +323,8 @@ Built on 2027-01-02, waits for the owner. The heights are the ones in the line a
 - What the ground is made of is decided in numbers for each corner (`zone`), not in the picture. Every mark on the rock hangs on its place in the world and goes away at its own distance. Nothing may look at the size of a screen point there (the concrete of the village still does), that was the crawling.
 - Around the village (`at.old`) the ground keeps its first formula, or houses would move.
 
+After the next drive, same evening: the owner likes the cliffs and looked everywhere. Out: the nets on the canyon walls and the kerbs after the bridge. In: sounds around you. Surf from the nearest water (`coast.surf`), gulls by day near the sea, the harbour at the boats, the stream in the canyon, wind, rain, insects and the other birds as on the other maps (`src/sound.js`, `assets/sound/shore.bin`).
+
 ### Stages, each ends with the owner's yes
 
 1. (done, the owner drove it on 2027-01-02 and likes the shape) Grey map on `tools/coast.html`: ground, sea as a flat plane, walls, boxes for houses, pillars and the lighthouse. Free drive, places to jump to. Change the shape now.
