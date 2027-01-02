@@ -303,6 +303,19 @@ Few and in groups: the sea must stay visible. No falling petals.
 
 The owner wants the sunset on the sea side and fog at the horizon (2027-01-02). `view.course = 2` puts the evening sun in the east-south-east, over the sea; the moon stays where it is on the other maps. `U.uBank` and `U.uFar` make the fog. These, `U.uMist`, `U.uFloodTop`, `U.uHaze` and the map of the floodlights are global: at stage 5 they must go back when another map is loaded.
 
+### After the owner's drive of the finished map (2027-01-02, evening)
+
+This wins over the tables above.
+
+- **Cliffs:** no bushes stuck on the rock and no grass on it. Only rock, with a better texture that stays still while you drive.
+- **Start:** the ridge between road and sea goes away. The shore there is a flat beach of sand, so the road starts low beside it and climbs later, towards the canyon.
+- **River:** its beginning is hidden, it comes out of the mountain. No torn ground and no trees in the water.
+- **Mountain tops:** smooth ridges, not a row of teeth.
+- **After the bridge:** the road goes down close to the sea and ends beside a sandy beach. The empty plain inside the headland gets filled.
+- **Detail everywhere** as rich as on Mount Haruna.
+
+Heights for this, a first proposal: s 0: 4, 400: 5, 700: 12, 950: 24, 1,600: 66, 1,830: 82, 2,050: 82, 3,140: 7, 3,420: 6, 3,600: 13, 3,820: 16, 4,290: 7, from 4,600: 4. The line and the widths stay.
+
 ### Stages, each ends with the owner's yes
 
 1. (done, the owner drove it on 2027-01-02 and likes the shape) Grey map on `tools/coast.html`: ground, sea as a flat plane, walls, boxes for houses, pillars and the lighthouse. Free drive, places to jump to. Change the shape now.
