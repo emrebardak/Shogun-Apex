@@ -251,3 +251,45 @@ A free-roam map after a sketch by the owner: a night city with a ring road, a ne
 Not planned for now: traffic, streets over streets inside the city, parking on several floors.
 
 **How it works:** `src/rules/city.js` has the streets in pixels of the sketch; `K` (metres for a pixel) makes the city bigger or smaller while the streets keep their width. A car may be wherever it is near enough to a piece of a street, so crossings need no rule of their own. Every point of a street has a height, and only pieces within 2 m of the height of the car count, so one road can run above another. Walls are worked out once along the edges of all roads together, wherever no other road goes on, and the car touches these same walls: what you see is what you hit. `walls()` in `src/game/run.js` keeps it there, with the same feel for a hit as on the other maps. `tests/city.test.mjs` checks that every street can be reached and that no house stands on one.
+
+## 13. The coast road (planned on 2027-01-02, grey map being built)
+
+After the owner's sketch. One open road from a cliff top through a canyon, past a fishing village, over the sea and out to a lighthouse. Owner, 2027-01-02: **no tunnel**, **more bends** than in the sketch, first a grey map, and own models for it. Key `coast`; the name "Coast Road" is a working name. The place is invented: no map data, no heights from outside.
+
+### The road
+
+Numbers only, in `src/rules/coast.js`. Points in metres, x east, z south, in driving order:
+
+```
+[[-74,15],[0,0],[93,-31],[170,-35],[231,13],[287,83],[361,105],[422,61],[481,13],[551,28],[620,35],[685,-17],[655,-92],[570,-135],[511,-203],[518,-265],[564,-265],[596,-203],[642,-172],[679,-216],[648,-287],[577,-324],[551,-387],[485,-424],[437,-494],[472,-557],[551,-538],[601,-483],[666,-498],[722,-464],[729,-394],[792,-357],[851,-350],[877,-290],[847,-228],[897,-172],[995,-191],[1021,-133],[956,-92],[875,-55],[838,13],[857,93],[897,157],[966,209],[1055,216],[1134,172],[1178,93],[1234,22],[1323,-9],[1388,-68],[1428,-148],[1508,-203],[1610,-198],[1684,-129],[1706,-28],[1732,65],[1795,120],[1869,94],[1909,24],[1883,-50],[1924,-117],[1994,-146],[2031,-207],[2002,-268],[1933,-287],[1850,-294],[1758,-298]]
+```
+
+A Catmull-Rom curve through them (the two ends doubled, 30 steps for each piece), cut into steps of 2 m, smoothed 160 times with `(before + 2 x point + after) / 4` while the ends stay, then cut into 2 m again. That gives 5,198 m, 22 bends, the tightest 28 m (Haruna: 11 m), and no two legs closer than 63 m. Start line at s = 80, finish at s = 5,030; the rest is room to stop.
+
+| s, about | Place | What is there | Half width |
+|---|---|---|---|
+| 0 to 950 | Cliff sweepers | Four long bends left and right, sea on the right, rock on the left | 5 |
+| 950 to 2,800 | Canyon | Hairpins up to the top at 1,830, then quick bends down. Rock walls, a small river at the bottom. No sea to be seen | 5, in hairpins 6.5 |
+| 2,800 to 3,420 | Fishing village | One long left bend past the houses, not through them: houses outside, harbour inside. Side streets are only for looks and are closed | 5.5 |
+| 3,420 to 3,820 | Bridge | An S over the water, rails on both sides, pillars in the sea | 5.5 |
+| 3,820 to 4,290 | Long drift bend | One right bend of 146 degrees, radius about 150 m. The widest piece | 7 |
+| 4,290 to 5,198 | Headland | Turn around the point, two bends, lighthouse at the finish | 6, last bend 6.5 |
+
+Widths change over 40 m, never in a step. Kerbs, tilt in the bends and the exact widths are judged by driving.
+
+Height above the sea, in metres, with a soft line between: s 0: 40, 520: 43, 950: 50, 1,600: 76, 1,830: 90, 2,050: 90, 3,140: 7, 3,420: 6, 3,600: 13, 3,820: 18, 4,180: 30, 4,450: 30, 4,780: 26, from 5,000: 30. Steepest about 8 % down into the village (Haruna: almost 10 %).
+
+### How it is built
+
+- One road with s and d, so it uses `makeRoad` in `src/rules/road.js` with a line and heights made by code, and not the many streets of the city. Runs, medals and the leaderboard can then follow later.
+- `makeRoad` gives every open road the parking area and the gorge bridge of Haruna (`PARK`, `BRIDGE`). A line must be able to say that it has none; without a word from the line everything stays as it is for Haruna.
+- Its own picture in `src/world/coast.js`. Nothing of Haruna's `src/world/` is changed for it.
+- Loaded only when it is chosen.
+
+### Stages, each ends with the owner's yes
+
+1. Grey map on `tools/coast.html`: ground, sea as a flat plane, walls, boxes for houses, pillars and the lighthouse. Free drive, places to jump to. Change the shape now.
+2. Models, made by ourselves, shown on a page of their own beside a car. At the same time as stage 1.
+3. One finished place in the full look: the harbour with the bridge. Sunset, night, rain, winter. **Measure the speed here**, sea and far views are the risk for phones.
+4. Everything else, place by place.
+5. Into the game, by [ADD-A-MAP.md](ADD-A-MAP.md). `RUNS` in `src/game/run.js` gives every open road the numbers of Haruna (90 to 7,700): this needs its own set then. Medals and leaderboard after the driving is approved.
