@@ -252,7 +252,7 @@ Not planned for now: traffic, streets over streets inside the city, parking on s
 
 **How it works:** `src/rules/city.js` has the streets in pixels of the sketch; `K` (metres for a pixel) makes the city bigger or smaller while the streets keep their width. A car may be wherever it is near enough to a piece of a street, so crossings need no rule of their own. Every point of a street has a height, and only pieces within 2 m of the height of the car count, so one road can run above another. Walls are worked out once along the edges of all roads together, wherever no other road goes on, and the car touches these same walls: what you see is what you hit. `walls()` in `src/game/run.js` keeps it there, with the same feel for a hit as on the other maps. `tests/city.test.mjs` checks that every street can be reached and that no house stands on one.
 
-## 13. The coast road (planned on 2027-01-02, grey map being built)
+## 13. The coast road (planned on 2027-01-02, built, not in the game yet)
 
 After the owner's sketch. One open road from a cliff top through a canyon, past a fishing village, over the sea and out to a lighthouse. Owner, 2027-01-02: **no tunnel**, **more bends** than in the sketch, first a grey map, and own models for it. Key `coast`; the name "Coast Road" is a working name. The place is invented: no map data, no heights from outside.
 
@@ -277,7 +277,7 @@ A Catmull-Rom curve through them (the two ends doubled, 30 steps for each piece)
 
 Widths change over 40 m, never in a step. Kerbs, tilt in the bends and the exact widths are judged by driving.
 
-Height above the sea, in metres, with a soft line between: s 0: 40, 520: 43, 950: 50, 1,600: 76, 1,830: 90, 2,050: 90, 3,140: 7, 3,420: 6, 3,600: 13, 3,820: 18, 4,180: 30, 4,450: 30, 4,780: 26, from 5,000: 30. Steepest about 8 % down into the village (Haruna: almost 10 %).
+Height above the sea, in metres, with a soft line between: s 0 to 250: 4, 450: 10, 700: 24, 950: 38, 1,600: 70, 1,830: 84, 2,050: 84, 2,700: 40.5, 3,140: 7, 3,420: 6, 3,600: 13, 3,820: 18, 4,290: 7, from 4,600: 4. Steepest 7.6 %, down into the village (Haruna: almost 10 %).
 
 ### How it is built
 
@@ -314,7 +314,14 @@ This wins over the tables above.
 - **After the bridge:** the road goes down close to the sea and ends beside a sandy beach. The empty plain inside the headland gets filled.
 - **Detail everywhere** as rich as on Mount Haruna.
 
-Heights for this, a first proposal: s 0: 4, 400: 5, 700: 12, 950: 24, 1,600: 66, 1,830: 82, 2,050: 82, 3,140: 7, 3,420: 6, 3,600: 13, 3,820: 16, 4,290: 7, from 4,600: 4. The line and the widths stay.
+- **Close to the sea** (owner's reference photo, the same evening): nothing but the rail and a narrow strip between road and water. Flat sand to s 350, then the road climbs onto a cliff. Warm rock above, dark wet rock at its foot, reefs and white surf.
+
+Built on 2027-01-02, waits for the owner. The heights are the ones in the line above; the line and the widths stay. How it works now:
+
+- The shore follows the road: `NEAR` in `src/rules/coast.js` says how many metres the water is away. At s 100, 300, 500, 700, 900: 26, 25, 15, 20, 23 m from the edge of the road; from 4,000 to the end 24 to 34 m, except behind the lighthouse.
+- The ground is a net of 5 m (`coast.net`), smoothed, each square split along the crest, so there are no teeth. Beside the road lie finer strips (`coast.strips`) from the road's edge outwards. A rock face in a strip is built layer by layer, `LAYER` and `shift` are the same in the shape and in the shader.
+- What the ground is made of is decided in numbers for each corner (`zone`), not in the picture. Every mark on the rock hangs on its place in the world and goes away at its own distance. Nothing may look at the size of a screen point there (the concrete of the village still does), that was the crawling.
+- Around the village (`at.old`) the ground keeps its first formula, or houses would move.
 
 ### Stages, each ends with the owner's yes
 
