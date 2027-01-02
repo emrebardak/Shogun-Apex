@@ -299,6 +299,10 @@ The owner does not want many cherry trees again (2027-01-02). So the coast gets 
 
 Few and in groups: the sea must stay visible. No falling petals.
 
+### Sky and fog
+
+The owner wants the sunset on the sea side and fog at the horizon (2027-01-02). `view.course = 2` puts the evening sun in the east-south-east, over the sea; the moon stays where it is on the other maps. `U.uBank` and `U.uFar` make the fog. These, `U.uMist`, `U.uFloodTop`, `U.uHaze` and the map of the floodlights are global: at stage 5 they must go back when another map is loaded.
+
 ### Stages, each ends with the owner's yes
 
 1. (done, the owner drove it on 2027-01-02 and likes the shape) Grey map on `tools/coast.html`: ground, sea as a flat plane, walls, boxes for houses, pillars and the lighthouse. Free drive, places to jump to. Change the shape now.

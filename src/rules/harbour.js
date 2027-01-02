@@ -10,7 +10,7 @@ export const KINDS = { cedar: 0, cedar2: 1, green: 2, leaf: 3, maple: 4, cherry:
 export const PINE = [7.6, 5.6, 8.8]; // m: how high the three pines are as made there. In the world they get 5.2 to 8.8 m
 
 export function placeHarbour({ road, land, shore, inSea, bridge }) {
-  const r = seeded(41), pick = a => a[floor(r() * a.length)], out = { houses: [], things: {}, lanes: LANES, walls: [], plinths: [], quay: [], mole: [], boats: [], lamps: [], poles: [], trees: [], shrubs: [], grass: [], pillars: [], foam: [] };
+  const r = seeded(41), b = seeded(77), pick = a => a[floor(r() * a.length)], out = { houses: [], things: {}, lanes: LANES, walls: [], plinths: [], quay: [], mole: [], boats: [], lamps: [], poles: [], trees: [], shrubs: [], grass: [], pillars: [], foam: [] };
   const put = (name, x, y, z, turn = 0, size = 1, more) => { (out.things[name] ||= []).push({ x, y, z, turn, size, ...more }); };
   const gone = (x, z) => { let d = 1e9; for (let i = 0; i < road.N; i += 2) d = min(d, hypot(road.x[i] - x, road.z[i] - z)); return d; }; // m to the middle of the road
   const beside = (s, e, side = -1) => { const p = road.point(s, side * (road.halfAt(s) + e)), m = road.point(s, 0), l = hypot(p[0] - m[0], p[2] - m[2]); return { x: p[0], z: p[2], ox: (p[0] - m[0]) / l, oz: (p[2] - m[2]) / l }; }; // ox oz: away from the road
@@ -55,8 +55,9 @@ export function placeHarbour({ road, land, shore, inSea, bridge }) {
   for (const [L, tint, seaward] of [[[[1127, -90], [1132, -48], [1141, 0]], 2, 1], [[[1114, 138], [1126, 104], [1132, 62]], 1, -1]]) { const m = walk(L), n = round(m.long / 6), P = Array.from({ length: n + 1 }, (_, i) => m.at(i * m.long / n)); // seaward: which side of the line is the open sea
     for (let i = 0; i < n; i++) for (const w of [1, -1]) { const nx = P[i][3], nz = -P[i][2], p = piece(P[i], P[i + 1], w); p.x += nx * w * 1.5; p.z += nz * w * 1.5; out.mole.push(p); }
     const [tx, tz, dx, dz] = P[n]; put(tint === 2 ? 'beacon' : 'beacon green', tx - dx * 2, QUAY - 0.1, tz - dz * 2, 0, 1.15); out.lamps.push({ x: tx - dx * 2, y: QUAY + 5.4, z: tz - dz * 2, r: 3.4, tint, always: true, sea: true });
-    for (let u = 9; u < m.long + 3; u += 2.5) for (const [o, y] of [[5.1, -0.5], [7.4, -1.7]]) { const [x, z, ax, az] = m.at(min(u, m.long)), f = max(0, u - m.long), nx = az * seaward, nz = -ax * seaward; put('tetrapod', x + ax * f + nx * (o + r() * 0.7), y + r() * 0.3, z + az * f + nz * (o + r() * 0.7), r() * 6.3, 1.45 + r() * 0.25); }
-    for (let a = -1.2; a <= 1.3; a += 0.42) for (const [o, y] of [[4.6, -0.6], [6.8, -1.8]]) put('tetrapod', tx + (dx * cos(a) - dz * sin(a)) * o, y + r() * 0.3, tz + (dz * cos(a) + dx * sin(a)) * o, r() * 6.3, 1.45 + r() * 0.25); }
+    for (let i = Math.ceil((m.long - 6) / 2.5) * 10 + 36; i > 0; i--) r(); // as many numbers as the blocks took before they had their own: boats and trees stay where they are
+    for (let u = 9, k = 0; u < m.long + 3; u += 3.1, k++) { const [o, y] = k % 2 ? [7.2, -1.5] : [5.2, -0.5]; /* one in front, one behind, no wall of them */ const [x, z, ax, az] = m.at(min(u, m.long)), f = max(0, u - m.long), nx = az * seaward, nz = -ax * seaward; put('tetrapod', x + ax * f + nx * (o + b() * 0.7), y + b() * 0.3, z + az * f + nz * (o + b() * 0.7), b() * 6.3, 1.25 + b() * 0.45, { rise: (b() - 0.5) * 1.3, roll: (b() - 0.5) * 1.3 }); }
+    for (let a = -1.2, k = 0; a <= 1.3; a += 0.5, k++) { const [o, y] = k % 2 ? [6.6, -1.6] : [4.7, -0.6]; put('tetrapod', tx + (dx * cos(a) - dz * sin(a)) * o, y + b() * 0.3, tz + (dz * cos(a) + dx * sin(a)) * o, b() * 6.3, 1.25 + b() * 0.45, { rise: (b() - 0.5) * 1.3, roll: (b() - 0.5) * 1.3 }); } }
 
   // 4. The north side: a strip of beach, one row of houses below the hill, boats pulled out of the water
   const beach = walk(shore.slice(30, 34)), bu = (u, b) => { const [x, z, dx, dz] = beach.at(u), k = inSea(x + dz * 9, z - dx * 9) ? 1 : -1, wx = k * dz, wz = -k * dx; return { x: x - wx * b, z: z - wz * b, turn: atan2(wx, wz) }; };

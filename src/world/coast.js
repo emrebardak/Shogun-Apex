@@ -15,7 +15,7 @@ export const stoneMaterial = () => pixelate(new THREE.MeshStandardMaterial({ col
 
 export async function makeCoastWorld(view, coast) {
   const { scene, renderer } = view, { road, land, river } = coast, [x0, z0, x1, z1] = coast.box, last = road.N - 1, ground = groundMaterial(), street = streetMaterial(), stone = stoneMaterial();
-  U.uMist.value.set(-3000, -2000); U.uFloodTop.value = 6; // no banks of mist at the sea; the light of a street lamp ends 6 m above its ground
+  U.uMist.value.set(-3000, -2000); U.uFloodTop.value = 6; U.uBank.value = 0.85; U.uFar.value = 3000; view.course = 2; /* the sun goes down over the sea, in front of the cliffs and beside the bridge */ // no banks of mist at the sea; the light of a street lamp ends 6 m above its ground
   const earth = () => { const pos = [], zone = [], idx = []; return { strip(rows) { const W = rows[0].length, n = zone.length; for (const r of rows) for (const q of r) { pos.push(q[0], q[1], q[2]); zone.push(q[3] || 0); } for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < W - 1; j++) { const k = n + i * W + j; idx.push(k, k + 1, k + W, k + W, k + 1, k + W + 1); } }, add() { if (!idx.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('zone', new THREE.Float32BufferAttribute(zone, 1)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, ground); m.castShadow = m.receiveShadow = true; scene.add(m); return m; } }; };
   const edge = coast.harbour.edge, paved = (x, z, y) => y > 1.9 && y < 2.3 && x > 850 && x < 1172 && z > -62 && z < 216 && edge.some(q => hypot(q.x - x, q.z - z) < 24 + 7 * noise(x * 0.05, z * 0.05)) ? 1 : 0; // concrete behind the quay, grass behind that
 
@@ -51,5 +51,5 @@ export async function makeCoastWorld(view, coast) {
   // 4. Water, the harbour, and the air
   const sea = makeSea(scene, river, high, W, H, [x0, z0], CELL), harbour = await makeHarbour(view, coast, { stone, ground, earth }), smoke = makeSmoke(scene), drops = makeRain(scene), flakes = makeFlakes(scene); cells.push(...harbour.cells); let cold = false, thick = false, wet = false; const air = () => { drops.visible = wet && !cold; flakes.set(cold, thick); }; air();
   return { smoke, sea, lights: harbour.lights, cells, count: harbour.count, get cold() { return cold; }, rain: { get visible() { return wet; }, set visible(v) { wet = v; air(); } }, winter(on, much) { cold = on; thick = much; for (const b of banks) b.visible = on; harbour.winter(on); air(); },
-    update(camera, dt, time) { const px = renderer.domElement.height / 2 / tan(camera.fov * PI / 360); U.uHaze.value = U.uWet.value > 0.5 ? (cold ? 0.0042 : 0.0021) : 0.00055; flakes.px.value = px; blow(camera.position, dt); harbour.update(camera.position, dt, px, time); show(cells, camera.position); } };
+    update(camera, dt, time) { const px = renderer.domElement.height / 2 / tan(camera.fov * PI / 360); U.uHaze.value = U.uWet.value > 0.5 ? (cold ? 0.0042 : 0.0021) : 0.0008; flakes.px.value = px; blow(camera.position, dt); harbour.update(camera.position, dt, px, time); show(cells, camera.position); } };
 }
