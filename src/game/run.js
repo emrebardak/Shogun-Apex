@@ -8,6 +8,7 @@ export let SECTIONS = [[w('The pass'), 0], [w('The view'), 2600], [w('The hairpi
 // The circuit has its own runs. The page is loaded again for another map, so this is called once at the start. The line of start and finish is at road.start; the sections are laps
 export function choose(road) {
   if (road.city) { RUNS = { free: [w('Free drive'), 0, Infinity] }; SECTIONS = road.starts.map(([name, at], i) => [name, i, at]); GOALS = {}; return; } /* the city: nothing but driving. Its sections are the places to start at */
+  if (road.places) { RUNS = { free: [w('Free drive'), road.start, Infinity] }; SECTIONS = road.places; GOALS = {}; return; } /* the coast: free drive first, runs with a clock later */
   if (!road.loop) return; const a = road.start, L = road.length; RUNS = { lap: [w('One lap'), a - 2.6, a + L], three: [w('Three laps'), a - 2.6, a + 3 * L], free: [w('Practice'), a - 2.6, Infinity] }; SECTIONS = [[w('Lap 1'), 0], [w('Lap 2'), a + L], [w('Lap 3'), a + 2 * L]];
   // a robot that only follows the track needs 57 s for one lap from standing; one that drifts every bend gets 9,000 to 27,000 points in three (section 7 of docs/DRIFT-SCORE-PLAN.md)
   GOALS = { lap: [2000, 4000, 8000], three: [6500, 13000, 22000] }; COLD = { lap: [1500, 3000, 5500], three: [4500, 9000, 16500] }; CLOCK = [{ lap: [-56, -51, -47.5], three: [-162, -149, -139] }, { lap: [-73, -67, -62.5], three: [-212, -197, -184] }]; } // COLD: on snow. One lap is a third of three: the robot that drifts gets 3,000 to 9,000 points in it

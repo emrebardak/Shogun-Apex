@@ -301,7 +301,7 @@ Few and in groups: the sea must stay visible. No falling petals.
 
 ### Sky and fog
 
-The owner wants the sunset on the sea side and fog at the horizon (2027-01-02). `view.course = 2` puts the evening sun in the east-south-east, over the sea; the moon stays where it is on the other maps. `U.uBank` and `U.uFar` make the fog. These, `U.uMist`, `U.uFloodTop`, `U.uHaze` and the map of the floodlights are global: at stage 5 they must go back when another map is loaded.
+The owner wants the sunset on the sea side and fog at the horizon (2027-01-02). `view.course = 2` puts the evening sun in the east-south-east, over the sea; the moon stays where it is on the other maps. `U.uBank` and `U.uFar` make the fog. These, `U.uMist`, `U.uFloodTop`, `U.uHaze` and the map of the floodlights are global. They need not go back: another map loads the page again.
 
 ### After the owner's drive of the finished map (2027-01-02, evening)
 
@@ -330,5 +330,6 @@ After the next drive, same evening: the owner likes the cliffs and looked everyw
 1. (done, the owner drove it on 2027-01-02 and likes the shape) Grey map on `tools/coast.html`: ground, sea as a flat plane, walls, boxes for houses, pillars and the lighthouse. Free drive, places to jump to. Change the shape now.
 2. (done, approved the same day without the nets and with more rocks) Models, made by ourselves, shown on a page of their own beside a car. At the same time as stage 1.
 3. One finished place in the full look: the harbour with the bridge. Sunset, night, rain, winter. **Measure the speed here**, sea and far views are the risk for phones.
-4. (built on 2027-01-02, waits for the owner) Everything else, place by place. What stands where: `src/rules/shoreside.js`, its picture: `src/world/shoreside.js`. The river falls 19 m at s 1,450 and can be seen from the road there; the headland is flat, so the lighthouse shows from the bridge on. The harbour keeps its own random numbers: new things get a generator of their own.
-5. Into the game, by [ADD-A-MAP.md](ADD-A-MAP.md). `RUNS` in `src/game/run.js` gives every open road the numbers of Haruna (90 to 7,700): this needs its own set then. Medals and leaderboard after the driving is approved.
+4. (done, the owner accepted the look on 2027-01-02) Everything else, place by place. What stands where: `src/rules/shoreside.js`, its picture: `src/world/shoreside.js`. The river falls 19 m at s 1,450 and can be seen from the road there; the headland is flat, so the lighthouse shows from the bridge on. The harbour keeps its own random numbers: new things get a generator of their own.
+5. (built on 2027-01-02, waits for the owner) Into the game: key `coast`, free drive from six places, no clock. Saved names end in `-coast`. The finished ground lies in `assets/coast/ground.bin` (166 kB, `node tools/bake-ground.mjs`), which saves about 0.3 s of 1.1 s on the owner's computer; without the file, or in an old browser, the page makes the same ground itself. The announcer has no line for the name of this map yet.
+6. Later: runs with a clock, medals, leaderboard and the way back (reverse).
