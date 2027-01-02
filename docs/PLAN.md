@@ -269,7 +269,7 @@ A Catmull-Rom curve through them (the two ends doubled, 30 steps for each piece)
 | s, about | Place | What is there | Half width |
 |---|---|---|---|
 | 0 to 950 | Cliff sweepers | Four long bends left and right, sea on the right, rock on the left | 5 |
-| 950 to 2,800 | Canyon | Hairpins up to the top at 1,830, then quick bends down. Rock walls, a small river at the bottom. No sea to be seen | 5, in hairpins 6.5 |
+| 950 to 2,800 | Canyon | Hairpins up to the top at 1,830, then quick bends down. Rock walls, a small river at the bottom. It reaches the sea west of the village and never crosses the road. No sea to be seen | 5, in hairpins 6.5 |
 | 2,800 to 3,420 | Fishing village | One long left bend past the houses, not through them: houses outside, harbour inside. Side streets are only for looks and are closed | 5.5 |
 | 3,420 to 3,820 | Bridge | An S over the water, rails on both sides, pillars in the sea | 5.5 |
 | 3,820 to 4,290 | Long drift bend | One right bend of 146 degrees, radius about 150 m. The widest piece | 7 |

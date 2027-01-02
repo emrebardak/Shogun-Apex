@@ -8,11 +8,12 @@ export const PITS = { s0: -14, s1: 92, d: 40, lane: 13, wide: 3, ramp: 28, end: 
 export const pitLane = s => { const P = PITS; if (s < P.s0 || s > P.s1) return null; const k = Math.min(1, (s - P.s0) / P.ramp, (P.s1 - s) / P.ramp); return 1.5 + (P.lane - 1.5) * k * k * (3 - 2 * k); }; // metres to the left of the middle of the track
 export const EDGE = { kerb: [[0, 0.004], [0.12, 0.05], [KERB, 0.07], [KERB + 0.06, -0.03]], snow: [[0, 0], [0.25, 0.05], [0.65, 0.08], [1.4, -0.03]], grass: [[0, 0], [0.6, -0.03]] }; // across the edge of a circuit: [metres outside the asphalt, height]
 const NOWHERE = { s0: -1e9, s1: -1e9, d: 0 };
+// line.park and line.bridge: false for an open road without the parking area and the gorge of Haruna
 // line.loop: the road is a closed circuit. s then runs on, lap after lap: the same place is s, s + length, s + 2 length. half is the distance to the barrier; line.track, only on a circuit, half the width of the asphalt
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
 
 export function makeRoad(line, ground) {
-  const { x, z, bend, half, tilt, step } = line, { y, left, right } = ground, N = x.length, last = N - 1, loop = !!line.loop, length = (loop ? N : last) * step, park = loop ? PITS : PARK, bridge = loop ? NOWHERE : BRIDGE, wrap = i => loop ? (i % N + N) % N : i;
+  const { x, z, bend, half, tilt, step } = line, { y, left, right } = ground, N = x.length, last = N - 1, loop = !!line.loop, length = (loop ? N : last) * step, park = loop ? PITS : line.park === false ? NOWHERE : PARK, bridge = loop || line.bridge === false ? NOWHERE : BRIDGE, wrap = i => loop ? (i % N + N) % N : i;
   const tan = x.map((_, i) => { const a = loop ? wrap(i - 1) : Math.max(0, i - 1), b = loop ? wrap(i + 1) : Math.min(last, i + 1), l = Math.hypot(x[b] - x[a], z[b] - z[a]); return [(x[b] - x[a]) / l, (z[b] - z[a]) / l]; });
   const place = s => { let f = s / step; if (loop) { f -= N * Math.floor(f / N); if (f >= N) f = 0; } else f = clamp(f, 0, last - 1e-6); const i = f | 0; return [i, loop && i === last ? 0 : i + 1, f - i]; };
   const val = (a, s) => { const [i, j, t] = place(s); return mix(a[i], a[j], t); };
