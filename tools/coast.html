@@ -15,26 +15,27 @@ button { font: inherit; color: var(--cream); background: #43335c; border: 0; pad
 </head>
 <body>
 <canvas id="view"></canvas><canvas id="map" width="1120" height="568"></canvas>
-<div id="panel"><div id="cars"></div><div id="places"></div><button id="tune">Tune: drift</button><p><b>W A S D</b> drive, <b>Space</b> handbrake</p><p><b>R</b> back on the road, <b>T</b> drift or grip tune, <b>M</b> big map, <b>H</b> hide this, <b>F</b> FPS</p><p>Click on the map to jump there</p><label>Volume <input id="volume" type="range" min="0" max="100" step="5"> <span></span></label></div>
+<div id="panel"><div id="cars"></div><div id="places"></div><div id="sky"></div><button id="tune">Tune: drift</button><p><b>W A S D</b> drive, <b>Space</b> handbrake</p><p><b>R</b> back on the road, <b>T</b> drift or grip tune, <b>M</b> big map, <b>H</b> hide this, <b>F</b> FPS</p><p>Click on the map to jump there</p><label>Volume <input id="volume" type="range" min="0" max="100" step="5"> <span></span></label></div>
 <div id="fps"></div><div id="now"><div></div><span></span></div>
 <script type="module">
-// The grey map of the coast road: drive it, jump to its places, judge its shape. Not a part of the game.  node tools/dev.mjs map, then /tools/coast.html
+// The coast road: drive it, jump to its places, change sky and season. Finished is only the harbour with the bridge (stage 3), the rest waits. Not a part of the game.  node tools/dev.mjs map, then /tools/coast.html
 import * as THREE from '/lib/three.module.min.js';
 import { CAR } from '/src/drift/cars.js'; import { newDrift, runDrift } from '/src/drift/drift.js'; import { keys, used, onKey } from '/src/drift/keys.js'; import { makeDriftCamera } from '/src/drift/camera.js'; import { makeSound, newEngine, turnEngine, LOUD } from '/src/drift/sound.js'; import { loadCar } from '/src/drift/car-model.js'; import { CARS } from '/src/drift/engine-voice.js'; import { makeMarks } from '/src/drift/marks.js'; import { makeFlames } from '/src/drift/flames.js'; import { makeHud } from '/src/drift/hud.js';
 import { makeCoast } from '/src/rules/coast.js'; import { border, follow } from '/src/game/run.js'; import { createPixelView, pixelate, U } from '/src/look/pixel.js'; import { makeCoastWorld } from '/src/world/coast.js'; import { makeFps } from '/src/ui/fps.js';
 const $ = s => document.querySelector(s), { PI, sin, cos, hypot, atan2, round, abs } = Math, coast = makeCoast(), { road } = coast; let c = newDrift();
 
 const view = createPixelView($('#view')), { renderer, scene, camera } = view, spot = new THREE.Vector3(), clouds = await new THREE.TextureLoader().loadAsync('/assets/sky/clouds.jpg'); clouds.wrapS = THREE.RepeatWrapping; U.uClouds.value = clouds; view.setSky('sunset');
-const world = makeCoastWorld(view, coast), { smoke } = world;
+const world = await makeCoastWorld(view, coast), { smoke } = world;
 const marks = makeMarks(road, new THREE.MeshBasicMaterial({ color: '#8a8299', fog: false, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); scene.add(marks.mesh);
 const cars = (await Promise.all(Object.keys(CAR).filter(k => !CAR[k].out).map(k => loadCar(k, x => pixelate(x)).catch(e => (console.error('No car:', k, e), null))))).filter(Boolean);
 cars.forEach((m, i) => { m.paint(0); m.root.traverse(o => { o.castShadow = false; }); m.root.visible = !i; scene.add(m.root); }); const flames = cars.map(makeFlames), calm = matchMedia('(prefers-reduced-motion: reduce)'); let shown = cars[0], engine = newEngine(), race = false;
-const chase = makeDriftCamera(camera), hud = makeHud(), place = s => { const p = road.point(s), t = road.dir(s); c = newDrift(p[0], p[2], atan2(t[0], t[1]), 0, shown.kind); c.s = s; c.y = p[1]; c.race = race; engine = newEngine(); marks.clear(); smoke.clear(); chase.reset(); };
+const chase = makeDriftCamera(camera), hud = makeHud(), place = s => { const p = road.point(s), t = road.dir(s); c = newDrift(p[0], p[2], atan2(t[0], t[1]), 0, shown.kind); c.s = s; c.y = p[1]; c.race = race; c.snow = world.cold; engine = newEngine(); marks.clear(); smoke.clear(); chase.reset(); };
 const jump = (x, z) => { let best = 1e9, s = 0; for (let i = 0; i < road.N; i++) { const q = hypot(road.x[i] - x, road.z[i] - z); if (q < best) { best = q; s = i * road.step; } } place(Math.min(road.length - 20, Math.max(12, s))); };
 place(road.start);
 function pick(i) { shown.root.visible = false; shown = cars[i]; shown.root.visible = true; c.kind = shown.kind; c.spec = CAR[c.kind].spec; engine.gear = 0; sound?.car(c.kind).catch(e => console.error('No sound:', e)); [...$('#cars').children].forEach((b, j) => b.classList.toggle('on', i === j)); }
 const swap = () => { race = c.race = !race; $('#tune').textContent = `Tune: ${race ? 'grip' : 'drift'}`; $('#tune').blur(); }; $('#tune').onclick = swap;
 const button = (text, f) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { f(); b.blur(); }; return b; }; $('#cars').append(...cars.map((m, i) => button(CAR[m.kind].name, () => pick(i)))); $('#cars').firstChild.classList.add('on'); $('#places').append(...coast.jumps.map(([n, s]) => button(n, () => place(s))));
+let sky = 'sunset', cold = false; const SKY = {}, paintSky = (v = sky, winter = cold) => { sky = v; cold = winter; view.setSky(v, cold); world.winter(cold, v === 'rain'); world.rain.visible = v === 'rain'; c.snow = cold; world.lights.all(); for (const [k, b] of Object.entries(SKY)) b.classList.toggle('on', k === sky || k === 'winter' && cold); }; for (const k of ['sunset', 'night', 'rain', 'winter']) SKY[k] = button(k[0].toUpperCase() + k.slice(1), () => k === 'winter' ? paintSky(sky, !cold) : paintSky(k)); $('#sky').append(...Object.values(SKY)); paintSky();
 // Browsers allow sound only after a key or a click
 const volume = $('#volume'), loud = () => { LOUD.volume = +volume.value; $('#panel span').textContent = volume.value; }; volume.value = localStorage.getItem('coast-volume') ?? LOUD.volume; loud(); volume.oninput = () => { loud(); localStorage.setItem('coast-volume', volume.value); }; // kept on this computer, apart from the game's own volume
 let sound = null, ctx = null; const wake = () => { if (!ctx) { ctx = new AudioContext(); makeSound(ctx, shown.kind, loud => flames[cars.indexOf(shown)].fire(loud)).then(s => { sound = s; s.car(shown.kind); }, e => console.error('No sound:', e)); } else if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); }; for (const n of ['keydown', 'pointerdown']) addEventListener(n, wake); document.addEventListener('visibilitychange', () => { if (document.hidden) ctx?.suspend(); else ctx?.resume(); });
@@ -51,9 +52,9 @@ let time = 0; function frame(dt, k = keys()) {
   time += dt; runDrift(c, k, dt); used(); const hard = border(c, road, dt);
   marks.update(c); shown.update(c, road, dt); turnEngine(engine, c, k.gas, dt); chase.update(c, shown.root.position, dt, !calm.matches && k.gas > 0 && engine.rpm >= CARS[shown.kind].red * 0.985); const p = camera.position, at = road.find(p.x, p.z, c.s), q = road.hold(at.s, at.d, 0.4); if (q) { const w = road.point(q.s, q.d); p.x = w[0]; p.z = w[2]; } /* the camera stays between the barriers, or it would look out of the rock */
   for (const f of flames) f.update(dt); sound?.update(engine, c, k); const m = shown.root; m.updateMatrixWorld(true); U.uCar.value.copy(m.matrixWorld).invert(); U.uBeam.value.set(0, 0.68, 2.05).applyMatrix4(m.matrixWorld); U.uBeamDir.value.set(0, -0.07, 1).transformDirection(m.matrixWorld); smoke.update(c, dt); view.focus(spot.set(c.x + sin(c.h) * 25, c.y, c.z + cos(c.h) * 25));
-  tell(); hud.update(c, engine, k.gas, shown.kind); showMap(); view.render(time); return hard;
+  world.update(camera, dt, time); tell(); hud.update(c, engine, k.gas, shown.kind); showMap(); view.render(time); return hard;
 }
-frame(0); await view.warm(); window.coast = { view, coast, road, scene, camera, renderer, follow, get car() { return c; }, get time() { return time; }, place, pick, jump, frame, hold: false }; // for tests
+frame(0); await view.warm(); paintSky(); window.coast = { view, world, paintSky, coast, road, scene, camera, renderer, follow, get car() { return c; }, get time() { return time; }, place, pick, jump, frame, hold: false }; // for tests
 const fps = makeFps($('#fps')); let last = performance.now(); requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); const gap = now - last, dt = Math.min(0.1, gap / 1000); last = now; if (window.coast.hold) return; frame(dt); fps.add(now); });
 </script>
 </body>

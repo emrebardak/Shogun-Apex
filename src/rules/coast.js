@@ -1,7 +1,7 @@
 // The coast road as numbers: a line and heights made here, no map data. Section 13 of docs/PLAN.md. No graphics in here.
-//   makeCoast() gives { road, land, houses, quays, tower, river, sea, jumps, where }. road comes from makeRoad, so s, d, find, hold and the rest are the same as on every other road.
+//   makeCoast() gives { road, land, harbour, houses, tower, river, sea, jumps, where }. road comes from makeRoad, so s, d, find, hold and the rest are the same as on every other road.
 // x is east, z is south, y is metres above the sea. The sketch of the owner has its own pixels; at() brings them into metres.
-import { makeRoad } from './road.js'; import { noise } from '../world/land.js';
+import { makeRoad } from './road.js'; import { noise } from '../world/land.js'; import { placeHarbour } from './harbour.js';
 const { abs, min, max, hypot, atan2, sign, round, PI } = Math, clamp = (v, a, b) => max(a, min(b, v)), soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, at = ([x, y]) => [(x - 90) * 1.85, (y - 455) * 1.85];
 export const STEP = 2, CELL = 5, START = 80, FINISH = 5030, BRIDGE = [3420, 3820]; // CELL: metres between two points of the ground
 // The line, in driving order
@@ -12,8 +12,8 @@ const PLACES = [['Cliff sweepers', 0], ['Canyon', 950], ['Fishing village', 2800
 export const JUMPS = [['Start', START], ['Canyon', 960], ['Top', 1760], ['Village', 2810], ['Bridge', 3400], ['Long drift bend', 3800], ['Lighthouse', 4700]];
 // What the land may do beside the road: [from s, to s, side (1 left, -1 right), kind]. Everywhere else rock rises
 const SIDES = [[0, 930, -1, 'sea'], [2800, 3440, 1, 'harbour'], [2840, 3440, -1, 'town'], [3800, 5300, -1, 'sea']];
-// The edge of the sea on the sketch, from west to east, with the harbour: it goes below the bridge twice
-const SHORE = [[-400,540],[-60,525],[40,520],[90,512],[140,492],[178,490],[205,512],[235,545],[285,560],[335,545],[372,512],[410,520],[450,512],[485,520],[500,545],[508,575],[545,605],[610,622],[665,625],[705,612],[742,575],[738,545],[718,522],[695,520],[655,543],[622,540],[598,520],[580,490],[578,462],[592,440],[622,425],[660,420],[700,408],[740,402],[780,400],[815,395],[853,392],[872,405],[905,385],[940,385],[970,400],[985,430],[992,470],[1000,510],[1025,548],[1062,558],[1105,545],[1140,520],[1155,475],[1142,440],[1160,418],[1195,408],[1222,370],[1228,320],[1215,275],[1180,262],[1140,264],[1105,258],[1080,225],[1068,170],[1080,110],[1130,70],[1170,30],[1185,-60],[1200,-400],[2200,-400],[2200,1300],[-400,1300]].map(at), HARBOUR = [22, 34];
+// The edge of the sea on the sketch, from west to east, with the harbour (23 to 34): it goes below the bridge twice
+const SHORE = [[-400,540],[-60,525],[40,520],[90,512],[140,492],[178,490],[205,512],[235,545],[285,560],[335,545],[372,512],[410,520],[450,512],[485,520],[500,545],[508,575],[545,605],[610,622],[665,625],[705,612],[742,575],[738,545],[718,522],[691,531],[653,553],[618,548],[591,524],[580,490],[578,462],[592,440],[622,425],[660,420],[700,408],[740,402],[780,400],[815,395],[853,392],[872,405],[905,385],[940,385],[970,400],[985,430],[992,470],[1000,510],[1025,548],[1062,558],[1105,545],[1140,520],[1155,475],[1142,440],[1160,418],[1195,408],[1222,370],[1228,320],[1215,275],[1180,262],[1140,264],[1105,258],[1080,225],[1068,170],[1080,110],[1130,70],[1170,30],[1185,-60],[1200,-400],[2200,-400],[2200,1300],[-400,1300]].map(at);
 // The small river: where it runs on the sketch, and the height of its water. It reaches the sea west of the village, so it never meets the road
 const RIVER = [[368,190,66],[395,222,60],[425,250,52],[462,278,44],[492,300,37],[508,330,30],[508,370,20],[505,410,11],[500,450,5],[498,490,1],[492,530,-2]].map(([x, y, h]) => [...at([x, y]), h]);
 
@@ -33,7 +33,8 @@ const COAST = [...SHORE, SHORE[0]], inSea = (x, z) => { let on = false; for (let
 // The land as it would be without a road: a slope up from the sea, steep rock, then hills, with the valley of the river cut into it
 function wild(x, z) {
   const far = nearest(COAST, x, z)[0]; if (inSea(x, z)) return -min(8, far * 0.8); const [r, water] = nearest(RIVER, x, z), rough = noise(x * 0.012, z * 0.012) - 0.5;
-  return min(0.75 * min(far, 45) + 1.6 * clamp(far - 45, 0, 28) + 0.38 * clamp(far - 73, 0, 190) + 0.08 * max(0, far - 263) + rough * min(46, far * 0.4), water - 1.6 + 0.95 * max(0, r - 5));
+  const beach = z < -30 ? soft((x - 972) / 14) * soft((1212 - x) / 26) : 0, shelf = beach && min(0.3 * far, 2.4 + 0.03 * far) + 2.2 * max(0, far - 23) + 90 * (1 - beach); // north of the harbour: room for one row of houses below the hill
+  return min(0.75 * min(far, 45) + 1.6 * clamp(far - 45, 0, 28) + 0.38 * clamp(far - 73, 0, 190) + 0.08 * max(0, far - 263) + rough * min(46, far * 0.4), water - 1.6 + 0.95 * max(0, r - 5), beach ? shelf : 1e9);
 }
 
 export function makeCoast() {
@@ -41,27 +42,22 @@ export function makeCoast() {
   const kindOf = (s, side) => SIDES.find(q => s >= q[0] && s < q[1] && q[2] === side)?.[3] || 'rock';
   for (let i = 0; i < N - 1; i += BACK) { const j = min(N - 1, i + BACK), s = (i + j) / 2 * STEP; segs.push({ x: line.x[i], z: line.z[i], ux: line.x[j] - line.x[i], uz: line.z[j] - line.z[i], y: y[i], y2: y[j], h: line.half[i], h2: line.half[j], over: s > BRIDGE[0] + 3 && s < BRIDGE[1] - 3, left: kindOf(s, 1), right: kindOf(s, -1), first: !i, last: j === N - 1 }); }
   for (let i = 0; i < segs.length; i += 24) { const S = segs.slice(i, i + 24), m = S[S.length >> 1]; blocks.push({ S, x: m.x, z: m.z, r: max(...S.map(q => hypot(q.x - m.x, q.z - m.z))) + 15 }); }
+  const bank = y => 1.2 + 3.8 * soft((12.5 - y) / 3); // where the road is low the harbour ends at a steep sea wall, higher up at a slope
   // How high the ground may stand above the road, e metres outside its edge
-  const UP = { rock: e => 1.6 * clamp(e - 1.2, 0, 6) + 0.75 * max(0, e - 7.2), sea: e => -0.7 * clamp(e - 2, 0, 28) + 2 * max(0, e - 40), harbour: (e, y) => max(2.2 - y, -1.2 * max(0, e - 1.5)) + 1.5 * max(0, e - 90), town: e => 0.08 * e + 1.2 * max(0, e - 58) };
+  const UP = { rock: e => 1.6 * clamp(e - 1.2, 0, 6) + 0.75 * max(0, e - 7.2), sea: e => -0.7 * clamp(e - 2, 0, 28) + 2 * max(0, e - 40), harbour: (e, y) => max(2.2 - y, -bank(y) * max(0, e - 1.3)) + 1.5 * max(0, e - 90), town: e => 0.08 * e + 0.2 * max(0, e - 14) + 1.2 * max(0, e - 58) }; // the village climbs the hill, row by row
   // Height of the ground. Every piece of road near by allows a height between two slopes, so at the edge of each road the ground is exactly as high as the road, and between two legs it goes over softly.
   // grid: for the points of the large net. Close to a road they lie deep below it, because the net is too coarse there; the strips beside the road cover that
   function land(x, z, grid = false) {
     let lo = -1e9, hi = 1e9, low = 1e9; for (const b of blocks) { if (hypot(x - b.x, z - b.z) - b.r > MOST) continue; for (const q of b.S) {
       const t = ((x - q.x) * q.ux + (z - q.z) * q.uz) / (q.ux * q.ux + q.uz * q.uz), u = clamp(t, 0, 1), ex = x - q.x - q.ux * u, ez = z - q.z - q.uz * u, e = hypot(ex, ez) - q.h - (q.h2 - q.h) * u, h = q.y + (q.y2 - q.y) * u; if (e > MOST) continue;
       if (e < CELL * 1.45 && !(q.first && t < 0) && !(q.last && t > 1)) low = min(low, h - 2.5); if (q.over) continue;
-      lo = max(lo, h - 1.25 * max(0, e - 1.5)); const kind = ex * q.uz - ez * q.ux > 0 ? q.left : q.right; if (kind === 'rock' || e < 2 || t > -0.7 && t < 1.7) hi = min(hi, h + UP[kind](max(0, e), h)); } } /* the other kinds only count straight beside their piece of road, or the harbour would pull down the far side of its own bend */
+      const kind = ex * q.uz - ez * q.ux > 0 ? q.left : q.right; lo = max(lo, h - (kind === 'harbour' ? bank(h) + 0.05 : 1.25) * max(0, e - 1.5)); if (kind === 'rock' || e < 2 || t > -0.7 && t < 1.7) hi = min(hi, h + UP[kind](max(0, e), h)); } } /* the other kinds only count straight beside their piece of road, or the harbour would pull down the far side of its own bend */
     const v = max(min(wild(x, z), hi), lo); return grid ? min(v - 0.15, low) : v;
   }
   const bare = makeRoad(line, { y, left: [], right: [] }), beside = side => blur(y.map((h, i) => [5, 9].reduce((q, e) => { const p = bare.point(i * STEP, side * (line.half[i] + e)); return q + (land(p[0], p[2]) - h) / 2; }, 0)), 6);
   const road = makeRoad(line, { y, left: beside(1), right: beside(-1) });
 
-  // Boxes of the village: turn is the direction of the road beside them. Nothing stands in the water or near the road
-  const gone = (x, z) => { let d = 1e9; for (const q of segs) d = min(d, hypot(x - q.x, z - q.z)); return d; }, houses = [], free = (x, z, r) => gone(x, z) > r + 11 && !houses.some(h => hypot(h.x - x, h.z - z) < r + 7.5) && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => land(x + a, z + b) > 1.5);
-  const house = (x, z, turn, k) => { const w = 7 + k * 5 % 4, d = 7 + k * 3 % 3; if (free(x, z, 6)) houses.push({ x, z, y: land(x, z) - 1.5, w, d, h: 6.5 + k * 7 % 4, turn }); };
-  for (const [row, off] of [16, 31, 46].entries()) for (let s = 2850 + row * 5, k = row; s < 3415; s += 15, k++) { const p = road.point(s, -road.halfAt(s) - off), t = road.dir(s); house(p[0], p[2], atan2(t[0], t[1]), k); }
-  const quays = [], edge = SHORE.slice(...HARBOUR); let n = 0; for (let i = 1; i < edge.length; i++) { const [a, b] = [edge[i - 1], edge[i]], l = hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, turn = atan2(ux, uz), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, side = inSea(mx + uz * 6, mz - ux * 6) ? 1 : -1, wx = side * uz, wz = -side * ux; // wx wz: towards the water
-    if (i > 1) quays.push({ x: mx, z: mz, y: -5, w: 12, d: l + 5, h: 7.2, turn }); /* the quay itself, 2.2 m above the water */ if (i > 2 && i % 2) quays.push({ x: mx + wx * 22, z: mz + wz * 22, y: -5, w: 4, d: 34, h: 6.6, turn: turn + PI / 2 }); // piers
-    if (i > 6) for (let u = 8; u < l - 4; u += 15) for (const back of [17, 33]) house(a[0] + ux * u - wx * back, a[1] + uz * u - wz * back, turn, n++); } // houses on the north side of the harbour
+  const harbour = placeHarbour({ road, land, shore: SHORE, inSea, bridge: BRIDGE });
   const [tx, tz] = at([1203, 300]), tower = { x: tx, z: tz, y: land(tx, tz) - 1, w: 6, d: 6, h: 27, turn: 0 };
-  return { road, land, houses, quays, tower, river: RIVER, sea: SHORE, jumps: JUMPS, where: s => PLACES.findLast(p => s >= p[1])?.[0] || PLACES[0][0], box: [-400, -1000, 2400, 420] };
+  return { road, land, harbour, houses: harbour.houses, tower, river: RIVER, sea: SHORE, jumps: JUMPS, where: s => PLACES.findLast(p => s >= p[1])?.[0] || PLACES[0][0], box: [-400, -1000, 2400, 420] };
 }
