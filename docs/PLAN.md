@@ -308,5 +308,5 @@ The owner wants the sunset on the sea side and fog at the horizon (2027-01-02). 
 1. (done, the owner drove it on 2027-01-02 and likes the shape) Grey map on `tools/coast.html`: ground, sea as a flat plane, walls, boxes for houses, pillars and the lighthouse. Free drive, places to jump to. Change the shape now.
 2. (done, approved the same day without the nets and with more rocks) Models, made by ourselves, shown on a page of their own beside a car. At the same time as stage 1.
 3. One finished place in the full look: the harbour with the bridge. Sunset, night, rain, winter. **Measure the speed here**, sea and far views are the risk for phones.
-4. Everything else, place by place.
+4. (built on 2027-01-02, waits for the owner) Everything else, place by place. What stands where: `src/rules/shoreside.js`, its picture: `src/world/shoreside.js`. The river falls 19 m at s 1,450 and can be seen from the road there; the headland is flat, so the lighthouse shows from the bridge on. The harbour keeps its own random numbers: new things get a generator of their own.
 5. Into the game, by [ADD-A-MAP.md](ADD-A-MAP.md). `RUNS` in `src/game/run.js` gives every open road the numbers of Haruna (90 to 7,700): this needs its own set then. Medals and leaderboard after the driving is approved.
