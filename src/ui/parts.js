@@ -30,6 +30,14 @@ export function partsSheet({ kind, name, shop, look, whole, btn, on, back }) {
     el('div', { className: 'big' }, ...(mine ? [] : [buy]), btn(t('Garage'), mine, back), el('p', { className: 'does' }, `${t(s).replace('{a}', a).replace('{b}', b)}.`))];
 }
 
+// The cars: a picture and the bars of the chosen one, and a list of all. All are free for now. face(k): the picture of a car, says(k, e): what the announcer calls it
+export function carsSheet({ kind, cars, shop, face, says, btn, pick, back }) {
+  const ps = k => `${psOf(k, shop.fitted(k))} PS`, pic = k => el('img', { className: 'face', src: face(k), alt: '' }), now = shop.fitted(kind);
+  return [el('h1', {}, t('Cars')), el('div', { className: 'show' }, pic(kind), el('div', {}, el('b', {}, CAR[kind].name), el('p', {}, `${t(CAR[kind].what)}.`), ...(now ? [el('p', {}, t('with power parts'))] : []))),
+    el('div', { className: 'stats' }, bar(0, kind, now, now), bar(1, kind, now, now)), el('div', { className: 'motors' }, ...cars.map(k => says(k, el('button', { className: `motor${k === kind ? ' on' : ''}`, ariaPressed: String(k === kind), onclick: () => pick(k) }, pic(k), el('span', {}, CAR[k].name, el('small', {}, t(CAR[k].what))), el('em', {}, ps(k)))))),
+    el('div', { className: 'big' }, btn(t('Garage'), true, back))];
+}
+
 // The engine shop: a picture and the bars of the engine on show, and a list of all. look: { n } the engine on show, 0 is the car's own. on(what): 'look', 'fit', 'buy', 'poor'
 const OWN = { name: w('Own engine'), what: w('As it left the factory') }, ALL = [0, ...Object.keys(ENGINES)], about = n => n ? ENGINES[n] : OWN, art = (n, file) => { const e = el('i', { className: `art ${file}` }); e.style.setProperty('--n', ALL.indexOf(n)); return e; }; // the strips have the same order, see tools/bake-engines.mjs
 export const engineOf = (shop, kind) => shop.fitted(kind)?.engine || 0, engineName = n => t(about(n).name), engineArt = art;
