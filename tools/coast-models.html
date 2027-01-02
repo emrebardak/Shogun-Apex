@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- Only for looking, not a part of the game: all models of the coast road beside a car. /tools/coast-models.html while the game's server runs -->
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Shōgun Apex coast models</title><base href="/"><link rel="icon" href="data:,">
+<style>
+@font-face { font-family: Jersey; src: url(assets/font/jersey-latin.woff2) format('woff2'); }
+* { box-sizing: border-box; } html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1d4e; color: #ffeccb; font: 20px/1.15 Jersey, monospace; user-select: none; }
+#view { display: block; cursor: grab; touch-action: none; } #panel { position: fixed; left: 12px; top: 12px; bottom: 12px; width: 236px; overflow-y: auto; scrollbar-width: thin; background: #1b1424d9; padding: 10px 12px; z-index: 2; } #panel p { margin: 8px 0 6px; } #sky, #far { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+button { font: inherit; color: inherit; background: #43335c; border: 0; padding: 2px 8px 3px; cursor: pointer; } button.on { background: #ff9a4a; color: #1b1424; } button:hover:not(.on) { background: #5b4579; } button:focus-visible { outline: 2px solid #ffeccb; } #list button { display: flex; justify-content: space-between; width: 100%; margin-bottom: 3px; } #list span { opacity: 0.7; }
+#names span { position: fixed; left: 0; top: 0; white-space: nowrap; text-shadow: 2px 2px 0 #1b1424; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas><div id="names"></div><div id="panel"><div id="sky"></div><div id="far"></div><p>Drag to turn, wheel to zoom. H hides this. Triangles on the right.</p><div id="list"></div></div>
+<script type="module">
+import * as THREE from '/lib/three.module.min.js'; import { createPixelView, pixelate, ID, U } from '/src/look/pixel.js'; import { loadCoastKit } from '/src/world/coast-kit.js'; import { makeRain } from '/src/world/light.js'; import { loadCar } from '/src/drift/car-model.js'; import { newDrift } from '/src/drift/drift.js';
+const $ = s => document.querySelector(s), { PI, sin, cos, min, max, hypot } = Math, view = createPixelView($('#view')), { scene, camera } = view, clouds = await new THREE.TextureLoader().loadAsync('/assets/sky/clouds.jpg'); clouds.wrapS = THREE.RepeatWrapping; U.uClouds.value = clouds;
+
+// name: where it stands (x, z), turned by how much, and how often it repeats along its length. Ground is where z > 0, water where z < 0
+const PLACE = { lighthouse: [-34, 30], house: [-20, 26], shop: [-9, 26], house2: [3, 26], netshed: [16, 26], hall: [38, 24],
+  quay: [2, -1.5, PI / 2, 5], pier: [17, -12, 0, 3], boat: [-5, -8, 0.5], fisher: [6, -10, 0.4], trawler: [30, -14, 0.5], pillar: [44, -12, 0], pillarfoot: [44, -12, 0], beacon: [-14, -7], rock1: [-22, -9], rock2: [-33, -12], rock3: [-42, -7], stack: [-46, -19], rock4: [-60, -10], rock5: [-30, -21], rock6: [-74, -12], rock7: [-92, -12], rock8: [-16, -18], torii: [-20, 9],
+  rail: [34, 7, PI / 2, 3], barrier: [-13, 9], tetrapod: [-7, 9], crates: [-2, 9], buoys: [5, 9], drum: [8, 9], bollard: [10.5, 9] };
+const kit = await loadCoastKit(), marks = [], size = {}; for (const [name, [x, z, turn = z > 20 ? PI : 0 /* the houses look to the sea, where the sun is */, times = 1]] of Object.entries(PLACE)) for (let i = 0; i < times; i++) { const m = kit.get(name), L = { quay: 6, pier: 6, rail: 4 }[name], k = L ? (i - (times - 1) / 2) * L : 0; m.position.set(x + sin(turn) * k, 0, z + cos(turn) * k); m.rotation.y = turn; scene.add(m); if (i) continue; const s = kit.index[name].size; size[name] = max(...s.map(([a, b]) => b - a), (L || 0) * times); marks.push({ name, at: new THREE.Vector3(x, s[1][1] + 0.7, z), look: new THREE.Vector3(x, s[1][1] * 0.45, z), el: $('#names').appendChild(Object.assign(document.createElement('span'), { textContent: name })) }); }
+const missing = Object.keys(kit.index).filter(n => !PLACE[n]); if (missing.length) console.error('Not on the page:', missing);
+const plane = (z0, z1, seat, ink) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(400, z1 - z0).rotateX(-PI / 2), pixelate(new THREE.MeshStandardMaterial(), { seat, ink })); m.position.z = (z0 + z1) / 2; m.receiveShadow = true; scene.add(m); return m; }; plane(0, 200, `st = vec2(${ID.stone}, 2.6); if (uSnow > 0.5) st = vec2(${ID.snow}, 3.2); wet = 1.0;`, 'full'); plane(-200, 0, `st = vec2(${ID.sea}, 1.8 + 1.4 * step(0.62, noise(vW.xz * vec2(0.35, 0.9) + uTime * vec2(0.15, 0.3))));`, 'none');
+
+const car = await loadCar('beetle', m => pixelate(m)), flat = { length: 1e6, tilt: null, val: () => 0, slope: () => 0, height: () => 0, dir: () => [0, 1], find: () => ({ s: 0, d: 0 }) }; car.paint(0); const c = newDrift(-3, 17.5, PI / 2, 0, 'beetle'); c.y = 0; car.update(c, flat, 0); car.root.updateMatrixWorld(true); scene.add(car.root); marks.push({ name: 'car', at: new THREE.Vector3(-3, 1.9, 17.5), look: new THREE.Vector3(-3, 0.6, 17.5), el: $('#names').appendChild(Object.assign(document.createElement('span'), { textContent: 'car' })) }); size.car = 4.3;
+const rain = makeRain(scene);
+
+// The camera turns around `to`. "As the driver sees it": 1.5 m above the ground, 22 m away
+let turn = PI - 0.25, tilt = 0.35, far = 84, picked = '', names = true; const to = new THREE.Vector3(0, 2, 8), goal = to.clone(), press = (box, text, f) => { const b = Object.assign(document.createElement('button'), { textContent: text, onclick() { f(b); b.blur(); } }); $(box).append(b); return b; };
+function pick(m) { picked = m.name; goal.copy(m.look); to.copy(goal); far = max(3.5, size[m.name] * 1.7); tilt = 0.3; turn = PI - 0.5; for (const b of $('#list').children) b.classList.toggle('on', b.firstChild.textContent === picked); }
+for (const m of marks) { const b = press('#list', '', () => pick(m)); b.append(m.name, Object.assign(document.createElement('span'), { textContent: kit.index[m.name]?.n ?? '' })); }
+press('#far', 'All', () => { to.set(0, 2, 8); far = 84; tilt = 0.35; turn = PI - 0.25; }); press('#far', 'As the driver sees it', () => { far = 22; tilt = 0; to.y = 1.5; }); press('#far', 'Names', b => { names = !names; b.classList.toggle('on', names); }).classList.add('on');
+let sky = 'sunset', cold = false; const buttons = {}; function paint(v, w) { sky = v; cold = w; view.setSky(sky, cold); rain.visible = sky === 'rain' && !cold; for (const [k, b] of Object.entries(buttons)) b.classList.toggle('on', k === sky || (k === 'winter' && cold)); } for (const k of ['sunset', 'night', 'rain']) buttons[k] = press('#sky', k[0].toUpperCase() + k.slice(1), () => paint(k, cold)); buttons.winter = press('#sky', 'Winter', () => paint(sky, !cold));
+const canvas = $('#view'); let held = false; canvas.onpointerdown = e => { held = true; canvas.setPointerCapture(e.pointerId); }; canvas.onpointerup = canvas.onpointercancel = () => { held = false; }; canvas.onpointermove = e => { if (!held) return; turn -= e.movementX * 0.006; tilt = min(1.45, max(-0.03, tilt + e.movementY * 0.005)); }; canvas.addEventListener('wheel', e => { far = min(160, max(2.5, far * Math.exp(e.deltaY * 0.001))); }, { passive: true }); addEventListener('keydown', e => { if (e.code === 'KeyH') $('#panel').hidden = !$('#panel').hidden; });
+
+const P = new THREE.Vector3(); let time = 0; function frame(dt) {
+  time += dt; camera.position.set(to.x + sin(turn) * cos(tilt) * far, max(0.5, to.y + sin(tilt) * far), to.z + cos(turn) * cos(tilt) * far); camera.lookAt(to); camera.updateMatrixWorld(true); view.focus(P.copy(to)); view.render(time);
+  for (const m of marks) { P.copy(m.at); const away = P.distanceTo(camera.position); P.project(camera); const on = names && P.z < 1 && Math.abs(P.x) < 1 && (away < max(85, far * 1.6) || m.name === picked); m.el.style.display = on ? '' : 'none'; if (on) m.el.style.transform = `translate(${(P.x + 1) / 2 * innerWidth}px, ${(1 - P.y) / 2 * innerHeight}px) translate(-50%, -100%)`; } }
+paint('sunset', false); frame(0); await view.warm(); paint('sunset', false);
+window.coast = { view, kit, marks, size, paint, frame, pick: n => pick(marks.find(m => m.name === n)), cam(a, b, d, x, y, z) { turn = a; tilt = b; far = d; if (x !== undefined) to.set(x, y, z); }, hold: false }; // for looking from outside
+let last = performance.now(); requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); const dt = min(0.1, (now - last) / 1000); last = now; if (!window.coast.hold) frame(dt); });
+</script>
+</body>
+</html>

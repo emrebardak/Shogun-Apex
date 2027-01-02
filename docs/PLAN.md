@@ -252,11 +252,94 @@ Not planned for now: traffic, streets over streets inside the city, parking on s
 
 **How it works:** `src/rules/city.js` has the streets in pixels of the sketch; `K` (metres for a pixel) makes the city bigger or smaller while the streets keep their width. A car may be wherever it is near enough to a piece of a street, so crossings need no rule of their own. Every point of a street has a height, and only pieces within 2 m of the height of the car count, so one road can run above another. Walls are worked out once along the edges of all roads together, wherever no other road goes on, and the car touches these same walls: what you see is what you hit. `walls()` in `src/game/run.js` keeps it there, with the same feel for a hit as on the other maps. `tests/city.test.mjs` checks that every street can be reached and that no house stands on one.
 
-## 13. The roads in reverse (2027-01-02)
+## 13. The coast road (planned on 2027-01-02, built, not in the game yet)
 
-The owner asked for every map in reverse. Under Type of race stands Direction, Normal or Reverse, for Haruna and the circuit. The city has no single road, so there is nothing to turn round.
+After the owner's sketch. One open road from a cliff top through a canyon, past a fishing village, over the sea and out to a lighthouse. Owner, 2027-01-02: **no tunnel**, **more bends** than in the sketch, first a grey map, and own models for it. Key `coast`; the name "Coast Road" is a working name. The place is invented: no map data, no heights from outside.
+
+### The road
+
+Numbers only, in `src/rules/coast.js`. Points in metres, x east, z south, in driving order:
+
+```
+[[-74,15],[0,0],[93,-31],[170,-35],[231,13],[287,83],[361,105],[422,61],[481,13],[551,28],[620,35],[685,-17],[655,-92],[570,-135],[511,-203],[518,-265],[564,-265],[596,-203],[642,-172],[679,-216],[648,-287],[577,-324],[551,-387],[485,-424],[437,-494],[472,-557],[551,-538],[601,-483],[666,-498],[722,-464],[729,-394],[792,-357],[851,-350],[877,-290],[847,-228],[897,-172],[995,-191],[1021,-133],[956,-92],[875,-55],[838,13],[857,93],[897,157],[966,209],[1055,216],[1134,172],[1178,93],[1234,22],[1323,-9],[1388,-68],[1428,-148],[1508,-203],[1610,-198],[1684,-129],[1706,-28],[1732,65],[1795,120],[1869,94],[1909,24],[1883,-50],[1924,-117],[1994,-146],[2031,-207],[2002,-268],[1933,-287],[1850,-294],[1758,-298]]
+```
+
+A Catmull-Rom curve through them (the two ends doubled, 30 steps for each piece), cut into steps of 2 m, smoothed 160 times with `(before + 2 x point + after) / 4` while the ends stay, then cut into 2 m again. That gives 5,198 m, 22 bends, the tightest 28 m (Haruna: 11 m), and no two legs closer than 63 m. Start line at s = 80, finish at s = 5,030; the rest is room to stop.
+
+| s, about | Place | What is there | Half width |
+|---|---|---|---|
+| 0 to 950 | Cliff sweepers | Four long bends left and right, sea on the right, rock on the left | 5 |
+| 950 to 2,800 | Canyon | Hairpins up to the top at 1,830, then quick bends down. Rock walls, a small river at the bottom. It reaches the sea west of the village and never crosses the road. No sea to be seen | 5, in hairpins 6.5 |
+| 2,800 to 3,420 | Fishing village | One long left bend past the houses, not through them: houses outside, harbour inside. Side streets are only for looks and are closed | 5.5 |
+| 3,420 to 3,820 | Bridge | An S over the water, rails on both sides, pillars in the sea | 5.5 |
+| 3,820 to 4,290 | Long drift bend | One right bend of 146 degrees, radius about 150 m. The widest piece | 7 |
+| 4,290 to 5,198 | Headland | Turn around the point, two bends, lighthouse at the finish | 6, last bend 6.5 |
+
+Widths change over 40 m, never in a step. Kerbs, tilt in the bends and the exact widths are judged by driving.
+
+Height above the sea, in metres, with a soft line between: s 0 to 250: 4, 450: 10, 700: 24, 950: 38, 1,600: 70, 1,830: 84, 2,050: 84, 2,700: 40.5, 3,140: 7, 3,420: 6, 3,600: 13, 3,820: 18, 4,290: 7, from 4,600: 4. Steepest 7.6 %, down into the village (Haruna: almost 10 %).
+
+### How it is built
+
+- One road with s and d, so it uses `makeRoad` in `src/rules/road.js` with a line and heights made by code, and not the many streets of the city. Runs, medals and the leaderboard can then follow later.
+- `makeRoad` gives every open road the parking area and the gorge bridge of Haruna (`PARK`, `BRIDGE`). A line must be able to say that it has none; without a word from the line everything stays as it is for Haruna.
+- Its own picture in `src/world/coast.js`. Nothing of Haruna's `src/world/` is changed for it.
+- Loaded only when it is chosen.
+
+### Trees and plants
+
+The owner does not want many cherry trees again (2027-01-02). So the coast gets its own look:
+
+| Where | What |
+|---|---|
+| Cliffs, headland, harbour | **Coast pine**, the main tree: 5 to 9 m, leaning away from the sea, crooked trunk, flat dark green layers. New, made in code |
+| Canyon | Cedars, as on Haruna, with some green leafy trees and a few maples |
+| Village | Single pines, small green trees, blue hydrangeas at walls and fences. At most two cherry trees on the whole map, both here |
+| Edges of cliffs, beach | Low bushes bent by the wind, dune grass. Much bare rock |
+
+Few and in groups: the sea must stay visible. No falling petals.
+
+### Sky and fog
+
+The owner wants the sunset on the sea side and fog at the horizon (2027-01-02). `view.course = 2` puts the evening sun in the east-south-east, over the sea; the moon stays where it is on the other maps. `U.uBank` and `U.uFar` make the fog. These, `U.uMist`, `U.uFloodTop`, `U.uHaze` and the map of the floodlights are global. They need not go back: another map loads the page again.
+
+### After the owner's drive of the finished map (2027-01-02, evening)
+
+This wins over the tables above.
+
+- **Cliffs:** no bushes stuck on the rock and no grass on it. Only rock, with a better texture that stays still while you drive.
+- **Start:** the ridge between road and sea goes away. The shore there is a flat beach of sand, so the road starts low beside it and climbs later, towards the canyon.
+- **River:** its beginning is hidden, it comes out of the mountain. No torn ground and no trees in the water.
+- **Mountain tops:** smooth ridges, not a row of teeth.
+- **After the bridge:** the road goes down close to the sea and ends beside a sandy beach. The empty plain inside the headland gets filled.
+- **Detail everywhere** as rich as on Mount Haruna.
+
+- **Close to the sea** (owner's reference photo, the same evening): nothing but the rail and a narrow strip between road and water. Flat sand to s 350, then the road climbs onto a cliff. Warm rock above, dark wet rock at its foot, reefs and white surf.
+
+Built on 2027-01-02, waits for the owner. The heights are the ones in the line above; the line and the widths stay. How it works now:
+
+- The shore follows the road: `NEAR` in `src/rules/coast.js` says how many metres the water is away. At s 100, 300, 500, 700, 900: 26, 25, 15, 20, 23 m from the edge of the road; from 4,000 to the end 24 to 34 m, except behind the lighthouse.
+- The ground is a net of 5 m (`coast.net`), smoothed, each square split along the crest, so there are no teeth. Beside the road lie finer strips (`coast.strips`) from the road's edge outwards. A rock face in a strip is built layer by layer, `LAYER` and `shift` are the same in the shape and in the shader.
+- What the ground is made of is decided in numbers for each corner (`zone`), not in the picture. Every mark on the rock hangs on its place in the world and goes away at its own distance. Nothing may look at the size of a screen point there (the concrete of the village still does), that was the crawling.
+- Around the village (`at.old`) the ground keeps its first formula, or houses would move.
+
+After the next drive, same evening: the owner likes the cliffs and looked everywhere. Out: the nets on the canyon walls and the kerbs after the bridge. In: sounds around you. Surf from the nearest water (`coast.surf`), gulls by day near the sea, the harbour at the boats, the stream in the canyon, wind, rain, insects and the other birds as on the other maps (`src/sound.js`, `assets/sound/shore.bin`).
+
+### Stages, each ends with the owner's yes
+
+1. (done, the owner drove it on 2027-01-02 and likes the shape) Grey map on `tools/coast.html`: ground, sea as a flat plane, walls, boxes for houses, pillars and the lighthouse. Free drive, places to jump to. Change the shape now.
+2. (done, approved the same day without the nets and with more rocks) Models, made by ourselves, shown on a page of their own beside a car. At the same time as stage 1.
+3. One finished place in the full look: the harbour with the bridge. Sunset, night, rain, winter. **Measure the speed here**, sea and far views are the risk for phones.
+4. (done, the owner accepted the look on 2027-01-02) Everything else, place by place. What stands where: `src/rules/shoreside.js`, its picture: `src/world/shoreside.js`. The river falls 19 m at s 1,450 and can be seen from the road there; the headland is flat, so the lighthouse shows from the bridge on. The harbour keeps its own random numbers: new things get a generator of their own.
+5. (built on 2027-01-02, waits for the owner) Into the game: key `coast`, free drive from six places, no clock. Saved names end in `-coast`. The finished ground lies in `assets/coast/ground.bin` (166 kB, `node tools/bake-ground.mjs`), which saves about 0.3 s of 1.1 s on the owner's computer; without the file, or in an old browser, the page makes the same ground itself. The announcer has no line for the name of this map yet.
+6. Later: runs with a clock, medals, leaderboard and the way back (reverse).
+
+## 14. The roads in reverse (2027-01-02)
+
+The owner asked for every map in reverse. Under Type of race stands Direction, Normal or Reverse, for Haruna, the circuit and the coast. The city has no single road, so there is nothing to turn round.
 
 - `bothWays()` in `src/rules/back.js` wraps the road: s counts from the other end, left is left of the car again. Driving, points, cameras, the small map and ghosts use it and know nothing of it. The world is built on the road below, `road.road`. `head()` in `src/game/run.js` turns it before each run, in the menu it is never turned.
 - The runs are called `upper-back`, `lap-back` and so on, with their own bests, medals, ghosts and leaderboards. The run of the day stays in the normal direction.
 - Clock goals are the same: a robot needs the same time both ways. For points it gets 60 % on the upper half and 80 % on the whole road, so those goals are lower.
 - The wrong way in a run earns nothing after the first 3 s (`tests/back.test.mjs`). In the free drive every drift counts, in any direction, as before.
+- The coast has only free drive until now, so its reverse is free drive too. Its places are turned round by `sectionsOf()`.

@@ -1,14 +1,15 @@
 # Shōgun Apex
 
-A drift game in 3D pixel art, in the browser, on three maps: a real mountain road in Japan, Mount Haruna, the whole 7.7 km downhill or one half of it, Kirifuri Circuit, a small drift track made from the line of a real one, and a night city to drive freely in. In spring or in snowy winter, at sunset, at night, in rain or in snowfall. Seven cars, runs for time and points, free drive, five cameras and a free one, replays with slow motion, a ghost of your fastest run, and a garage with an old cherry tree where cars get their colour, wheels, spoiler and exhaust. With music. English and Turkish, with a keyboard or on a phone. See [docs/PLAN.md](docs/PLAN.md).
+A drift game in 3D pixel art, in the browser, on four maps: a real mountain road in Japan, Mount Haruna, the whole 7.7 km downhill or one half of it, Kirifuri Circuit, a small drift track made from the line of a real one, a coast road of 5 km with cliffs, a canyon, a fishing village and a bridge, and a night city. Coast and city are for free driving. In spring or in snowy winter, at sunset, at night, in rain or in snowfall. Seven cars, runs for time and points, free drive, five cameras and a free one, replays with slow motion, a ghost of your fastest run, and a garage with an old cherry tree where cars get their colour, wheels, spoiler and exhaust. With music. English and Turkish, with a keyboard or on a phone. See [docs/PLAN.md](docs/PLAN.md).
 
 ```
 npm run dev     # then open http://localhost:8125   (needs Node 22 or newer, nothing to install)
                 # here every start gives you 999,999 coins, so you can try the whole shop. Players never get them
                 # for checking only: http://localhost:8125/tools/debug.html has a mouse camera and a switch for the smoke
-                # the test city: http://localhost:8125/tools/city.html
+                # the test city: http://localhost:8125/tools/city.html, the coast road: http://localhost:8125/tools/coast.html
 npm run bake    # only after changing where things grow: writes data/world.bin
 node tools/bake-circuit.mjs trees   # the same for the circuit: writes data/circuit/world.bin
+node tools/bake-ground.mjs   # only after changing the land of the coast road: writes assets/coast/ground.bin
 npm test        # road, ground, trees, languages, drift, smoke, parts, garage, runs, timing, cameras, replay, ghost, rear lights, panel lines, fingers, maps
 ```
 
@@ -94,5 +95,5 @@ Want to add a car or a map? Start with [CONTRIBUTING.md](CONTRIBUTING.md). Claud
   - Rain: ["Medium heavy rain"](https://freesound.org/s/583468/) by jekyll123, CC0
   - Crow: ["Hooded crow"](https://freesound.org/s/404687/) by straget, CC0
 - The engines to buy: made with the simulator [Firing Order](https://github.com/Meenic/firing-order) by Meenic, MIT; their pictures with [ElevenLabs](https://elevenlabs.io) (Muse Image 2)
-- Clicks, chimes, night and winter sounds, thunder and the announcer (Kurumin): made with [ElevenLabs](https://elevenlabs.io)
+- Clicks, chimes, night, winter and coast sounds, thunder and the announcer (Kurumin): made with [ElevenLabs](https://elevenlabs.io)
 - Music by DOS-88: Race To Mars, Synthetic Dreams, Captain's Log, City Lights, from the [full discography music pack](https://dos88.itch.io/dos-88musicpack), "free to use for all including commercial use", with credit. The maker asks to consider a donation.

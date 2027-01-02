@@ -2,13 +2,15 @@
 
 For Claude, or anybody who writes the code. A map is the biggest thing you can add. Talk to the owner before building, and stop after each stage so a human can drive it.
 
-## The three maps, and which one to learn from
+## The four maps, and which one to learn from
 
 | Map | Key | Kind | Learn from it when |
 |---|---|---|---|
 | Mount Haruna | `haruna` | One open road, from a real map and real heights | |
 | Kirifuri Circuit | `ring` | One closed road, laps | |
 | City | `city` | Free driving on many streets, all made by code | **you add a map: start here** |
+
+The fourth is the coast road, key `coast`: one open road, invented, all made by code. Learn from it for **a second open road**: `line.park: false` and `line.bridge: false` keep Haruna's places out of `makeRoad`, `road.places`, `road.home` and `road.seen` carry its own, and `src/rules/coast.js` stands in `MADE` in `src/main.js`. Another map always loads the page again, so nothing has to be put back.
 
 **Take the way of the city.** It has its own two modules, is loaded only when it is chosen, needs no height data and no baking, and hardly touches the other maps. Haruna and the circuit share `src/rules/road.js` and `src/world/`, and that code knows their places by number (`PARK`, `BRIDGE`, `PITS`, `spotsOf`): a second mountain road or circuit means taking those apart first. That is possible, but plan it with the owner.
 
@@ -53,7 +55,7 @@ grep -rnE "\.city|'city'|-city" src tests tools
 ```
 
 1. `src/ui/maps.js`: a line in `MAPS`.
-2. `src/main.js`: at `const town =`, load your two modules for your key. Make it a small table of maps there instead of a second `if`.
+2. `src/main.js`: a line in `MADE`, which loads your two modules for your key.
 3. `src/game/game.js`: `MAP` is the ending of saved names. It must be different for every map (`-city` now), or two maps overwrite each other's bests.
 4. `src/ui/map.js`: scale and colours of the small map.
 5. `src/ui/lang.js`: Turkish for every new name. `tests/lang.test.mjs` reads a fixed list of files: add yours to it.
@@ -66,7 +68,7 @@ grep -rnE "\.city|'city'|-city" src tests tools
 
 ## Check
 
-- `npm test`, and the other three maps still start and drive.
+- `npm test`, and the other maps still start and drive.
 - Saved bests of the other maps are still there after playing the new one.
 - Key F shows the FPS box. On a drive through the whole map, also at night in the rain, its bars stay below the line (60 pictures a second). The aim is under 10 ms a picture.
 - No stop when a new place comes into view for the first time. If there is one, something was added after `view.warm()`.
