@@ -83,6 +83,7 @@ Want to add a car or a map? Start with [CONTRIBUTING.md](CONTRIBUTING.md). Claud
 - Roof or hook: ["Tires"](https://poly.pizza/m/mmq7GmG1AK) by Quaternius, CC0 1.0, changed (plain colours, no logos, fewer triangles, size)
 - [Three.js](https://threejs.org), MIT. Font Jersey 10, OFL
 - Clouds: made from [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) by Greg Zaal, Poly Haven, CC0
+- Evening sky of the coast road (`assets/sky/sunset.jpg`): made from [Qwantani Sunset (Pure Sky)](https://polyhaven.com/a/qwantani_sunset_puresky) by Greg Zaal and Jarod Guest, Poly Haven, CC0. `noise.webp` beside it is our own
 - Crow: ["Crow"](https://poly.pizza/m/1MIvWQ5Q3R9) by Poly by Google, CC BY 3.0, recoloured
 - Sounds from [Freesound](https://freesound.org), cut and filtered:
   - Waterfall: ["Waterfall, Small, B"](https://freesound.org/s/365921/) by InspectorJ, CC BY 4.0

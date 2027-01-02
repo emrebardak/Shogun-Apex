@@ -60,5 +60,5 @@ export function makeFar(scene) {
       vec3 rock, white, trees; if (uNight > 0.5) { white = tone(${ID.indigo}, 2.6 + t * 2.6 + b * 0.7) * vec3(0.78, 0.84, 1.0); rock = tone(${ID.indigo}, 0.7 + t * 1.7 + b * 0.6); trees = tone(${ID.indigo}, 0.4 + t * 1.2 + b * 0.5); }
       else { white = mix(tone(${ID.indigo}, 3.4 + t * 1.5 + b * 0.7) * vec3(1.0, 0.86, 0.95), tone(${ID.sakura}, 3.6 + t * 2.0 + b * 0.7), smoothstep(0.2, 0.75, t + b * 0.25)); rock = mix(tone(${ID.purple}, 0.8 + t + b * 0.5), tone(${ID.road}, 1.0 + t * 2.4 + b * 0.7) * vec3(1.08, 0.88, 0.84), 0.35 + 0.5 * t); trees = mix(tone(${ID.cedar}, 1.0 + t * 1.8 + b * 0.6), tone(${ID.purple}, 1.0 + t), 0.35); } trees = mix(trees, white, 0.4 * uSnow);
       c = mix(mix(rock, trees, step(0.5, wood)), white, step(0.5, snow)); c = mix(c, sky, 0.2 + 0.55 * (1.0 - smoothstep(200.0, 2000.0, vP.y + b * 160.0)));` : `c = mix(uNight > 0.5 ? tone(${ID.indigo}, 1.0) : tone(${ID.purple}, 2.0), sky, 0.6); if (uSnow > 0.5) c = mix(c, tone(${ID.snow}, uNight > 0.5 ? 0.6 : 2.0), 0.3);`}
-      gl_FragColor = vec4(c, 1.0); }` })); m.frustumCulled = false; m.renderOrder = big ? -30 : -29; scene.add(m); }
+      gl_FragColor = vec4(mix(c, sky, 0.9 * uFog), 1.0); }` })); m.frustumCulled = false; m.renderOrder = big ? -30 : -29; scene.add(m); }
 }
