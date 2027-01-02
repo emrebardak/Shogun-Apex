@@ -3,20 +3,26 @@ import { KERB } from '../rules/road.js'; import { SNOW } from '../drift/drift.js
 const { min, max, abs, sin, cos, exp, sqrt, hypot, atan2, PI } = Math, clamp = (v, a, b) => max(a, min(b, v)), wrap = a => atan2(sin(a), cos(a));
 
 const w = s => s; // marks a text for the language test
-export let RUNS = { upper: [w('Upper half'), 90, 3800], lower: [w('Lower half'), 3800, 7700], full: [w('Whole road'), 90, 7700], free: [w('Free drive'), 76, Infinity] }; // name, start, finish
-export let SECTIONS = [[w('The pass'), 0], [w('The view'), 2600], [w('The hairpins'), 4900], [w('Down to Ikaho'), 5800]]; // name, where it begins
+export let RUNS = { upper: [w('Upper half'), 90, 3800], lower: [w('Lower half'), 3800, 7700], full: [w('Whole road'), 90, 7700], // name, start, finish
+  'upper-back': [w('Upper half, reverse'), 3960, 7670], 'lower-back': [w('Lower half, reverse'), 60, 3960], 'full-back': [w('Whole road, reverse'), 60, 7670], free: [w('Free drive'), 76, Infinity] }; // -back: on the road turned round (src/rules/back.js), so these metres count from its other end at 7760
+const DOWN = [[w('The pass'), 0], [w('The view'), 2600], [w('The hairpins'), 4900], [w('Down to Ikaho'), 5800]], UP = [[w('Up from Ikaho'), 0], [w('The hairpins'), 1960], [w('The view'), 2860], [w('The pass'), 5160]]; // name, where it begins
+export let SECTIONS = DOWN; export const isBack = id => id.endsWith('-back'), sectionsOf = back => back ? UP : DOWN;
+const both = o => ({ ...o, ...Object.fromEntries(Object.entries(o).map(([k, v]) => [k + '-back', v])) }), laps = (a, L) => [[w('Lap 1'), 0], [w('Lap 2'), a + L], [w('Lap 3'), a + 2 * L]];
+// Before a run: which way the road goes now
+export function head(road, back) { if (road.city) return; road.turn(back); if (road.loop) { SECTIONS = laps(road.start, road.length); RUNS.free[1] = road.start - 2.6; } else SECTIONS = sectionsOf(back); }
 // The circuit has its own runs. The page is loaded again for another map, so this is called once at the start. The line of start and finish is at road.start; the sections are laps
 export function choose(road) {
   if (road.city) { RUNS = { free: [w('Free drive'), 0, Infinity] }; SECTIONS = road.starts.map(([name, at], i) => [name, i, at]); GOALS = {}; return; } /* the city: nothing but driving. Its sections are the places to start at */
-  if (!road.loop) return; const a = road.start, L = road.length; RUNS = { lap: [w('One lap'), a - 2.6, a + L], three: [w('Three laps'), a - 2.6, a + 3 * L], free: [w('Practice'), a - 2.6, Infinity] }; SECTIONS = [[w('Lap 1'), 0], [w('Lap 2'), a + L], [w('Lap 3'), a + 2 * L]];
+  if (!road.loop) return; const a = road.start, L = road.length; RUNS = { lap: [w('One lap'), a - 2.6, a + L], three: [w('Three laps'), a - 2.6, a + 3 * L], 'lap-back': [w('One lap, reverse'), L - a - 2.6, 2 * L - a], 'three-back': [w('Three laps, reverse'), L - a - 2.6, 4 * L - a], free: [w('Practice'), a - 2.6, Infinity] }; SECTIONS = laps(a, L);
   // a robot that only follows the track needs 57 s for one lap from standing; one that drifts every bend gets 9,000 to 27,000 points in three (section 7 of docs/DRIFT-SCORE-PLAN.md)
-  GOALS = { lap: [2000, 4000, 8000], three: [6500, 13000, 22000] }; COLD = { lap: [1500, 3000, 5500], three: [4500, 9000, 16500] }; CLOCK = [{ lap: [-56, -51, -47.5], three: [-162, -149, -139] }, { lap: [-73, -67, -62.5], three: [-212, -197, -184] }]; } // COLD: on snow. One lap is a third of three: the robot that drifts gets 3,000 to 9,000 points in it
+  GOALS = both({ lap: [2000, 4000, 8000], three: [6500, 13000, 22000] }); COLD = both({ lap: [1500, 3000, 5500], three: [4500, 9000, 16500] }); CLOCK = [{ lap: [-56, -51, -47.5], three: [-162, -149, -139] }, { lap: [-73, -67, -62.5], three: [-212, -197, -184] }].map(both); } // COLD: on snow. One lap is a third of three: the robot that drifts gets 3,000 to 9,000 points in it
 export const lapAt = (road, s) => Math.max(0, Math.floor((s - road.start) / road.length));
 export const sectionAt = s => SECTIONS.findLastIndex(([, from]) => s >= from);
 
 const PARKED = { s0: 39, s1: 54, d0: 6.9, d1: 11.6 }, DEEP = 31; // the row of parked cars, and where the benches and machines begin
 // The nearest allowed place for a car that needs m metres to each side
 export function allowed(road, s, d, m) {
+  if (road.back) { const q = allowed(road.road, road.length - s, -d, m); return { s: road.length - q.s, d: -q.d }; } // what stands beside the road is known from its own start
   let q = road.hold(s, d, m) || { s, d }; if (road.loop) { for (let twice = 0; twice < 2; twice++) /* a corner between two of them */ for (const [s0, s1, d0, d1] of road.park.solid) q = push(q, road.local(q.s), { s0, s1, d0, d1 }, m); return road.hold(q.s, q.d, m) || q; } q = { s: clamp(q.s, 6 + m, road.length - 8 - m), d: min(q.d, DEEP - m) };
   return push(q, q.s, PARKED, m);
 }
@@ -54,7 +60,7 @@ export function border(c, road, dt) {
   if (hypot(q.s - at.s, q.d - at.d) > 1e-4) {
     const ds = q.s - at.s, dd = q.d - at.d, dx = t[0] * ds + t[1] * dd, dz = t[1] * ds - t[0] * dd; /* from the road's own directions: road.point() rounds a little differently, and for a light touch that difference would be the larger part */ hard = strike(c, dx, dz, soft, dt); at = q;
   }
-  c.s = at.s; c.d = at.d; c.y = road.height(at.s, at.d); c.gap = at.d > 0 && at.s > road.park.s0 && at.s < road.park.s1 && !road.loop ? 9 : road.trackAt(at.s) - abs(at.d) - m;
+  c.s = at.s; c.d = at.d; c.y = road.height(at.s, at.d); const [ps, pd] = road.back ? [road.length - at.s, -at.d] : [at.s, at.d]; c.gap = pd > 0 && ps > road.park.s0 && ps < road.park.s1 && !road.loop ? 9 : road.trackAt(at.s) - abs(at.d) - m;
   if (road.loop) { c.gap += KERB; c.grass = road.paved(at.s, at.d) ? 0 : clamp((abs(at.d) - road.trackAt(at.s) - KERB) / 1.2, 0, 1); if (c.grass) c.v -= Math.sign(c.v) * min(max(0, abs(c.v) - 6), c.grass * 7 * dt); if (c.gap < -1.3) c.gap = 9; } c.kerb = !!road.loop; c.tail = (sin(c.a) * t[1] - cos(c.a) * t[0]) * at.d < 0 ? max(0, c.gap) : 9; // on a circuit the kerb is the rail that counts for points; beyond it lies grass, which slows down to walking pace, never to a stop
   return hard;
 }
@@ -77,9 +83,9 @@ export function better(old, r, total) {
 }
 
 // Medals, for the points of a finished run. What the robots get stands in section 7 of docs/DRIFT-SCORE-PLAN.md. The BRZ type slides less
-export const MEDALS = [w('Bronze'), w('Silver'), w('Gold')]; export let GOALS = { upper: [7000, 14000, 22500], lower: [6000, 12000, 18000], full: [14000, 28000, 45000] }, COLD = null;
+export const MEDALS = [w('Bronze'), w('Silver'), w('Gold')]; export let GOALS = { upper: [7000, 14000, 22500], lower: [6000, 12000, 18000], full: [14000, 28000, 45000], 'upper-back': [5000, 10000, 16000], 'lower-back': [6000, 12000, 18000], 'full-back': [11500, 23000, 37000] }, COLD = null; // uphill the robots get 60 % of the points on the upper half and 80 % on the whole road, in the same time
 // The grip tune is for the clock on every run, dry and on snow. A robot that uses 60 % of the grip gets silver, with 75 % gold (tests/run.test.mjs, tests/ring.test.mjs)
-export let CLOCK = [{ upper: [-166, -153, -144], lower: [-182, -168, -158], full: [-346, -320, -300] }, { upper: [-218, -202, -190], lower: [-240, -223, -210], full: [-456, -423, -397] }];
+export let CLOCK = [{ upper: [-166, -153, -144], lower: [-182, -168, -158], full: [-346, -320, -300] }, { upper: [-218, -202, -190], lower: [-240, -223, -210], full: [-456, -423, -397] }].map(both);
 // A run with the drift tune that is as fast as bronze for the clock gets more points (swift in src/drift/points.js). s, or NaN when the run has no clock
 export const limitOf = (id, snow = false) => -CLOCK[+snow][id]?.[0];
 // For the clock less is better, so those goals and what a time is worth are seconds below zero

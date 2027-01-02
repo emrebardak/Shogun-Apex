@@ -251,3 +251,12 @@ A free-roam map after a sketch by the owner: a night city with a ring road, a ne
 Not planned for now: traffic, streets over streets inside the city, parking on several floors.
 
 **How it works:** `src/rules/city.js` has the streets in pixels of the sketch; `K` (metres for a pixel) makes the city bigger or smaller while the streets keep their width. A car may be wherever it is near enough to a piece of a street, so crossings need no rule of their own. Every point of a street has a height, and only pieces within 2 m of the height of the car count, so one road can run above another. Walls are worked out once along the edges of all roads together, wherever no other road goes on, and the car touches these same walls: what you see is what you hit. `walls()` in `src/game/run.js` keeps it there, with the same feel for a hit as on the other maps. `tests/city.test.mjs` checks that every street can be reached and that no house stands on one.
+
+## 13. The roads in reverse (2027-01-02)
+
+The owner asked for every map in reverse. Under Type of race stands Direction, Normal or Reverse, for Haruna and the circuit. The city has no single road, so there is nothing to turn round.
+
+- `bothWays()` in `src/rules/back.js` wraps the road: s counts from the other end, left is left of the car again. Driving, points, cameras, the small map and ghosts use it and know nothing of it. The world is built on the road below, `road.road`. `head()` in `src/game/run.js` turns it before each run, in the menu it is never turned.
+- The runs are called `upper-back`, `lap-back` and so on, with their own bests, medals, ghosts and leaderboards. The run of the day stays in the normal direction.
+- Clock goals are the same: a robot needs the same time both ways. For points it gets 60 % on the upper half and 80 % on the whole road, so those goals are lower.
+- The wrong way in a run earns nothing after the first 3 s (`tests/back.test.mjs`). In the free drive every drift counts, in any direction, as before.
